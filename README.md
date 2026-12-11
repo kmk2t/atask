@@ -30,14 +30,19 @@ The module path is `github.com/kmk2t/atask`. The repository is public, so `go in
 works (Go then fetches from GitHub directly instead of the public proxy); `go env -u GOPRIVATE` removes it.
 
 `@latest` is the newest release tag (`vX.Y.Z`); `@main` is the head of `main`, and `make install` builds the checkout.
-`atask version` prints the tag (`atask v0.1.2`), or the commit when built with `make`.
+`atask version` prints the tag (`atask v0.0.1`), or the commit when built with `make`.
 
 ### Releases
 
 Nobody pushes a tag by hand. The [Release](.github/workflows/release.yml) workflow (`workflow_dispatch`, run on `main`)
-runs the full checks (`release-check.yml`) and then makes the next patch tag (`v0.1.1` → `v0.1.2`). Inputs: `bump`
-(`patch` by default; `minor` and `major` only when asked for) and `dry_run` (checks and shows the next tag, makes none;
-it may run on any branch).
+runs the full checks (`release-check.yml`) and then makes the next patch tag (`v0.0.1` → `v0.0.2`; the first tag is
+`v0.0.1`). Inputs: `bump` (`patch` by default; `minor` and `major` only when asked for) and `dry_run` (checks and shows
+the next tag, makes none; it may run on any branch).
+
+`v0.1.3` and `v0.1.4` were published before the version history was restarted at `v0.0.1`, and are retracted in
+`go.mod`: `go install …@latest` skips them and `go get` warns when one is asked for. The Go proxy and checksum
+database keep a published version for good, so those numbers are never made again; the workflow skips every
+version listed in `retract`. Keep the `retract` lines in `go.mod`.
 
 ```sh
 gh workflow run release.yml --ref main -f dry_run=true    # look first
@@ -240,14 +245,19 @@ cgo は要りません。
 （公開プロキシを通さず GitHub から直接取ります）。外すときは `go env -u GOPRIVATE` です。
 
 `@latest` は最新のリリースタグ（`vX.Y.Z`）、`@main` は main の先頭、`make install` は手元の checkout を build します。
-`atask version` はタグ（`atask v0.1.2`）を、`make` で build したときはコミットを出します。
+`atask version` はタグ（`atask v0.0.1`）を、`make` で build したときはコミットを出します。
 
 #### リリース
 
 人はタグを打ちません。[Release](.github/workflows/release.yml)（`workflow_dispatch`。main で動かす）が全部の検証
-（`release-check.yml`）をしてから、次のパッチのタグ（`v0.1.1` → `v0.1.2`）を作ります。入力は `bump`（既定は
-`patch`。`minor`・`major` は頼まれたときだけ）と `dry_run`（検証して次のタグを表示するだけ。タグは作らない。
-main 以外でも動く）。
+（`release-check.yml`）をしてから、次のパッチのタグ（`v0.0.1` → `v0.0.2`。最初のタグは `v0.0.1`）を作ります。
+入力は `bump`（既定は `patch`。`minor`・`major` は頼まれたときだけ）と `dry_run`（検証して次のタグを表示するだけ。
+タグは作らない。main 以外でも動く）。
+
+`v0.1.3` と `v0.1.4` は、版を `v0.0.1` から始め直す前に出したもので、`go.mod` の `retract` で取り下げています
+（`go install …@latest` は選ばず、指定して取ると `go get` が警告します）。Go のプロキシとチェックサムのデータベースは
+一度出した版を消さないので、その番号は二度と作りません。workflow は `retract` にある版を飛ばします。`go.mod` の
+`retract` の行は消さないでください。
 
 ```sh
 gh workflow run release.yml --ref main -f dry_run=true    # 先に確かめる

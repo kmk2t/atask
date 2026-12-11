@@ -1038,8 +1038,8 @@ $ atask version
 atask 24e0a7b
 ```
 
-The version is set when the binary is built (`make build`, `make install`); a plain `go build` prints
-`atask dev`.
+The version is set when the binary is built (`make build`, `make install`); `go install …@v0.0.1` prints the
+tag (`atask v0.0.1`), and a plain `go build` prints `atask dev`.
 
 ## help
 

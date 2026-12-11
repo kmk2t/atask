@@ -983,7 +983,8 @@ $ atask version
 atask 24e0a7b
 ```
 
-版はビルドのときに入ります（`make build`・`make install`）。素の `go build` では `atask dev` と出ます。
+版はビルドのときに入ります（`make build`・`make install`）。`go install …@v0.0.1` ではタグ（`atask v0.0.1`）が、
+素の `go build` では `atask dev` と出ます。
 
 ## help
 
