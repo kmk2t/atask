@@ -27,6 +27,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make test vet
+      - run: scripts/next-tag_test.sh
       - run: make build
       - run: make plugin-lint
       - run: make plugin-test

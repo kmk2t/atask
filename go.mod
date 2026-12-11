@@ -2,6 +2,13 @@ module github.com/kmk2t/atask
 
 go 1.26.0
 
+// Keep these lines in every later version: the Go proxy reads retractions from the highest
+// version it knows.
+retract (
+	v0.1.4 // Contains retractions only.
+	v0.1.3 // Published before the version history was restarted at v0.0.1.
+)
+
 require (
 	github.com/BurntSushi/toml v1.6.0
 	modernc.org/sqlite v1.63.0
