@@ -1,0 +1,50 @@
+# Example .atask/config.toml for agent sessions run in herdr tabs by a session
+# manager script (one tab = one task = one thread). See README.md.
+# Copy it to <your work root>/.atask/config.toml (after `atask init <root>`)
+# and change the names and paths to yours.
+
+[identity]
+# The session manager starts each agent with its role in this variable
+# (designer / worker here; the manager itself has none, so it is the default).
+# Use the variable your agents already have if there is one.
+role_env = "ATASK_ROLE"
+default_role = "manager"
+
+[thread]
+# The session manager passes the thread name when it starts a session
+# (ATASK_THREAD=<repo>__<task>). The rules below are a fallback for sessions
+# started by hand: the first pattern that matches the cwd (with the home
+# directory written as ~) names the thread.
+env = "ATASK_THREAD"
+
+# Work outside a repository: ~/work/task/[yyyy-MM-dd/]<task>/… → task__<task>
+[[thread.rules]]
+pattern  = '^~/work/task/(?:\d{4}-\d{2}-\d{2}/)?(?P<task>[^/]+)'
+template = "task__{task}"
+
+# A git worktree per task: ~/work/<repo>/<task>/… → <repo>__<task>
+# (names starting with "_" or "." are notes and inboxes, not repositories)
+[[thread.rules]]
+pattern  = '^~/work/(?P<repo>[^/_.][^/]*)/(?P<task>[^/]+)'
+template = "{repo}__{task}"
+
+# What `atask post <name>` creates. Reports that need no answer are filed as
+# done; the others wait for the manager.
+[post]
+start    = { status = "done" }
+decision = { status = "done" }
+question = { status = "waiting", assignee = "manager" }
+request  = { status = "waiting", assignee = "manager" }
+blocker  = { status = "waiting", assignee = "manager" }
+done     = { status = "review",  assignee = "manager" }
+
+# What each role may change. Roles not listed may do everything.
+# Workers write reports, comments and keep-open; designers also add items
+# (tickets); the manager answers and closes them.
+[policy.roles.worker]
+deny = ["add", "edit", "done", "cancel", "reopen"]
+ask  = "ask the manager (post a request)"
+
+[policy.roles.designer]
+deny = ["edit", "done", "cancel", "reopen"]
+ask  = "ask the manager (post a request)"

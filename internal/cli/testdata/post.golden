@@ -1,0 +1,313 @@
+$ atask init
+$ROOT/homedir/proj/.atask
+
+$ ATASK_THREAD=demo atask post start started
+1
+
+$ ATASK_THREAD=demo atask post request "PR 作成" --body-file -
+< branch: feature/x
+< checked: go test
+2
+
+$ ATASK_THREAD=demo atask post decision "name it x" -b "OK if nobody objects"
+3
+
+$ ATASK_THREAD=demo atask post question "which name?" --body "a or b"
+4
+
+$ atask post blocker "cannot push" --thread other
+5
+
+$ ATASK_THREAD=demo atask post done finished --reply-to atask-2
+6
+
+$ ATASK_THREAD=demo atask post done x --reply-to 99
+! atask: item atask-99 not found
+!   hint: list items with: atask ls --all
+[exit 2]
+
+$ atask ls
+atask-6       [review] finished +done (demo)
+atask-5       [waiting] cannot push +blocker (other)
+atask-4       [waiting] which name? +question (demo)
+atask-2       [waiting] PR 作成 +request (demo)
+
+$ atask ls --thread demo --all
+atask-1       [done] started +start
+atask-2       [waiting] PR 作成 +request
+atask-3       [done] name it x +decision
+atask-4       [waiting] which name? +question
+atask-6       [review] finished +done
+
+$ atask ls --thread demo --all --format tsv
+1	done	0	started		start	demo	2026-01-02T03:05:00+09:00	2026-01-02T03:05:00+09:00	2026-01-02T03:05:00+09:00
+2	waiting	0	PR 作成		request	demo	2026-01-02T03:06:00+09:00	2026-01-02T03:06:00+09:00	
+3	done	0	name it x		decision	demo	2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00
+4	waiting	0	which name?		question	demo	2026-01-02T03:08:00+09:00	2026-01-02T03:08:00+09:00	
+6	review	0	finished		done	demo	2026-01-02T03:10:00+09:00	2026-01-02T03:10:00+09:00	
+
+$ atask ls -l decision --all
+atask-3       [done] name it x +decision (demo)
+
+$ atask show 2
+atask-2 [waiting] PR 作成
+labels:   request
+thread:   demo
+created:  2026-01-02T03:06:00+09:00
+updated:  2026-01-02T03:06:00+09:00
+
+branch: feature/x
+checked: go test
+
+$ atask show 6
+atask-6 [review] finished
+labels:   done
+thread:   demo
+created:  2026-01-02T03:10:00+09:00
+updated:  2026-01-02T03:10:00+09:00
+
+→ atask-2
+
+$ ATASK_ROLE=lead atask done 2 -m approved
+2
+
+$ atask edit 4 -a carol
+4
+
+$ atask show 2
+atask-2 [done] PR 作成
+labels:   request
+thread:   demo
+created:  2026-01-02T03:06:00+09:00
+updated:  2026-01-02T03:11:00+09:00
+closed:   2026-01-02T03:11:00+09:00
+
+branch: feature/x
+checked: go test
+
+-- lead, 2026-01-02T03:11:00+09:00
+approved
+
+$ atask ls -s waiting,review
+atask-4       [waiting] which name? +question @carol (demo)
+atask-6       [review] finished +done (demo)
+atask-5       [waiting] cannot push +blocker (other)
+
+$ ATASK_THREAD=demo atask post nope x
+! atask: unknown post name "nope"
+!   hint: known names: start, decision, question, request, blocker, done ([post] in config.toml)
+[exit 1]
+
+$ atask post nope x
+! atask: unknown post name "nope"
+!   hint: known names: start, decision, question, request, blocker, done ([post] in config.toml)
+[exit 1]
+
+$ atask post question "no thread"
+! atask: cannot tell which thread to use in ~/proj
+!   hint: pass --thread <name>, set ATASK_THREAD, or add a [[thread.rules]] entry to config.toml that matches this directory
+[exit 1]
+
+$ ATASK_THREAD=demo atask post question
+! atask: expected: atask post <name> "<title>"
+!   hint: run `atask post -h` for usage
+[exit 1]
+
+$ ATASK_THREAD=demo atask post question ""
+! atask: title must not be empty
+!   hint: give a one-line title in quotes
+[exit 1]
+
+$ ATASK_THREAD=demo atask keep-open "dev server running"
+7
+
+$ ATASK_THREAD=demo atask keep-open "dev server running"
+7
+
+$ ATASK_THREAD=demo atask keep-open "dev server and a tunnel"
+7
+
+$ atask ls --thread demo
+atask-4       [waiting] which name? +question @carol
+atask-6       [review] finished +done
+atask-7       dev server and a tunnel +keep
+
+$ atask keep-open --off --thread demo
+7
+
+$ atask keep-open --off --thread demo
+
+$ atask keep-open --off --thread demo --format json
+{
+  "ids": [],
+  "keep_open": null,
+  "thread": "demo"
+}
+
+$ atask keep-open again --thread demo --format json
+{
+  "ids": [
+    8
+  ],
+  "keep_open": "again",
+  "thread": "demo"
+}
+
+$ atask keep-open
+! atask: expected: atask keep-open "<reason>" or atask keep-open --off
+!   hint: run `atask keep-open -h` for usage
+[exit 1]
+
+$ atask keep-open "no thread"
+! atask: cannot tell which thread to use in ~/proj
+!   hint: pass --thread <name>, set ATASK_THREAD, or add a [[thread.rules]] entry to config.toml that matches this directory
+[exit 1]
+
+$ atask ls --thread demo --all
+atask-1       [done] started +start
+atask-2       [done] PR 作成 +request
+atask-3       [done] name it x +decision
+atask-4       [waiting] which name? +question @carol
+atask-6       [review] finished +done
+atask-7       [done] dev server and a tunnel +keep
+atask-8       again +keep
+
+$ ATASK_THREAD=demo atask config show
+workspace: ~/proj/.atask (found by search)
+database:  ~/proj/.atask/atask.db
+config:    ~/proj/.atask/config.toml
+role:      human
+thread:    demo
+
+[identity]
+role_env = "ATASK_ROLE"
+default_role = "human"
+
+[thread]
+env = "ATASK_THREAD"
+
+[post]
+start = { status = "done" }
+decision = { status = "done" }
+question = { status = "waiting" }
+request = { status = "waiting" }
+blocker = { status = "waiting" }
+done = { status = "review" }
+
+[status.open]
+desc = "To do: the assignee moves it forward."
+
+[status.waiting]
+desc = "Waiting for an answer: the assignee is the one to answer."
+
+[status.review]
+desc = "Finished work waiting for a check."
+
+[status.done]
+desc = "Finished."
+
+[status.cancelled]
+desc = "Closed without being done (the reason is a comment)."
+
+$ atask todo ls
+! atask: atask todo is gone: todos are items now
+!   hint: use atask ls / add / edit / done (atask todo set → atask edit)
+[exit 1]
+
+$ atask todo
+! atask: atask todo is gone: todos are items now
+!   hint: use atask ls / add / edit / done (atask todo set → atask edit)
+[exit 1]
+
+$ atask threads --open
+! atask: atask threads is gone
+!   hint: use atask ls -s waiting,review, or atask ls --thread <name> --all
+[exit 1]
+
+$ atask ticket next
+! atask: atask ticket is gone: tickets are items with a label now
+!   hint: use atask add <title> -l <series> and atask ls -l <series>
+[exit 1]
+
+$ atask help
+atask — a small task list for agents and humans, backed by SQLite
+
+Everyday:
+  atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]
+      add an item; prints its number
+  atask ls [-s <status,…>] [-a <who>] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
+      list unfinished items: by priority, then the most recently updated (one thread: by number)
+  atask show <n>
+      show one item with its description and comments
+  atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
+      change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority)
+  atask done <n> [-m <note>]
+      finish one item; the note is kept as a comment (already done: nothing is written; cancelled: becomes done)
+  atask cancel <n> -m <reason>
+      close one item as not done (already cancelled: nothing is written; done: becomes cancelled)
+  atask reopen <n>
+      make a done or cancelled item open again
+  atask comment <n> <text>|--body-file <path|->
+      add a comment to an item
+  atask report <n> [<text>|--body-file <path|->] [--replace]
+      show an item's report (what was done, in words that can go outside), add text to its end, or --replace it
+
+Talking between sessions:
+  atask post <name> <title> [-b <text>|--body-file <path|->] [--thread <name>] [--reply-to <n>]
+      add an item to the current thread from a [post] preset (start, question, done …); prints its number
+  atask keep-open <reason>|--off [--thread <name>]
+      say (or take back) that the thread's session should stay open
+
+Other:
+  atask web [--port <n>] [--no-open] [--interval <duration>] [--lan] [--lan-ip <address>]
+      serve the items to a browser on this machine (127.0.0.1), with done, comment, status, priority and labels (--lan: for phones on the same network too)
+  atask init [dir]
+      create .atask/ (database and config.toml) in dir (default: cwd)
+  atask config show
+      show the workspace in use and the effective config
+  atask statuses
+      list the statuses: kind (built-in, parked, not in config), description and number of items
+  atask labels [add <group> <name> -d <desc> | rm <name> | merge <from> <to> [--apply] | --prune [--apply]]
+      list the labels with what they are for, who puts them on and how many items have them; add / rm register a name in a group of [labels]; merge moves items to another label; --prune takes off the labels config.toml does not allow (merge and --prune write only with --apply)
+  atask backup
+      copy the database to <workspace>/backups/ (VACUUM INTO); prints the file
+  atask migrate [--apply]
+      show what moving an older database (0.x, or schema version 5 or 6) to the current format would do; --apply moves it
+  atask awaiting <thread>
+      for scripts: the name of the thread's newest item when it is waiting or in review (else nothing); --format tsv adds the number (name<TAB>number)
+  atask counts
+      for scripts: thread<TAB>number of items posted as waiting or review, for every thread
+  atask open-count <thread>
+      for scripts: the number of waiting and review items (- if the thread has no items)
+  atask keep <thread>
+      for scripts: the thread's keep-open reason (else nothing)
+  atask version
+      print the version
+  atask help
+      show this help
+
+Statuses: open (to do), waiting (for an answer), review (for a check), done, cancelled;
+  [status] in config.toml adds parked ones (put aside, not in the default list): atask statuses
+Labels: [labels] in config.toml can list the labels that may be used, with what each is for: atask labels
+Item numbers: <n> is atask-12 or 12. Text for people writes atask-12 (not #12, which reads as a GitHub
+  pull request); add, post, tsv and json give the bare number for scripts.
+
+Global flags (before or after the command):
+  --db <path>      database file or workspace directory (else ATASK_DB, .atask/ upwards, $XDG_DATA_HOME/atask)
+  --format <fmt>   text (default), tsv or json
+
+Exit codes: 0 ok, 1 usage, 2 not found, 3 wrong state, 4 refused by policy
+
+$ atask done -h
+Usage: atask done <n> [-m <note>]
+  finish one item; the note is kept as a comment (already done: nothing is written; cancelled: becomes done)
+Flags:
+  -m, --note         note, kept as a comment
+
+$ atask resolve -h
+Usage: atask resolve <n> [--note <text>] [--if open]
+  0.x name of done
+Flags:
+  --if               fail (exit 3) when the item is already finished; only "open" is accepted
+  -m, --note         note, kept as a comment
+

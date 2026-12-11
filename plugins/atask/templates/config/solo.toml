@@ -1,0 +1,61 @@
+# atask configuration written by /atask:setup (solo: a coordinator and workers).
+# Edit freely. Re-running /atask:setup shows a diff and asks before it writes.
+
+[identity]
+# Start a session with ATASK_ROLE=<role> (coordinator or worker).
+role_env     = "ATASK_ROLE"
+default_role = "{{DEFAULT_ROLE}}"
+
+[thread]
+env = "ATASK_THREAD"
+
+# What `atask post <name>` creates. Reports that need no answer are filed as
+# done; the others wait for the coordinator. handoff stays open until the next
+# session in the thread reads it.
+[post]
+start    = { status = "done" }
+decision = { status = "done" }
+question = { status = "waiting", assignee = "{{COORDINATOR}}" }
+request  = { status = "waiting", assignee = "{{COORDINATOR}}" }
+blocker  = { status = "waiting", assignee = "{{COORDINATOR}}" }
+done     = { status = "review",  assignee = "{{COORDINATOR}}" }
+handoff  = { status = "open" }
+
+# Statuses added to the built-in ones (open, waiting, review, done, cancelled).
+# A parked status is put aside: not finished, not in the default lists.
+[status.backlog]
+kind = "parked"
+desc = "Not now; moved back with atask edit <n> -s open."
+
+[status.blocked]
+kind = "parked"
+desc = "A ticket that waits for another item to finish; the coordinator opens it when the blocker is done."
+
+# To allow only the labels you list, each with what it is for, uncomment and
+# edit. Without [labels] any label may be used.
+#
+# [labels]
+# how_to_add = "repositories: atask labels add repo <name> -d '<what it is for>'; other labels: ask the coordinator"
+#
+# [labels.names]
+# improvement = { desc = "makes what exists, or how the work is done, better", by = "coordinator" }
+#
+# [[labels.groups]]
+# name     = "repo"
+# desc     = "the repository where the work is done"
+# by       = "coordinator"
+# register = ["coordinator"]
+#
+# [labels.deny]
+# ready = "ready is not a label any more: leave the ticket open, or -s blocked while it waits"
+
+# {{GUARD_BEGIN}}
+[policy]
+guard_labels = [{{GUARD_LABELS}}]
+
+# Items with a guard label are closed and changed only by roles that are not
+# guarded. A guarded role may still comment and put the item in review.
+[policy.roles.worker]
+guarded = true
+ask     = "Items labelled {{GUARD_TEXT}} are changed and closed by the coordinator only. Comment, put the item in review, and report with atask post request or atask post done."
+# {{GUARD_END}}

@@ -1,0 +1,202 @@
+$ atask init
+$ROOT/homedir/proj/.atask
+
+$ atask add Someday -s backlog
+1
+
+$ atask add Now
+2
+
+$ atask add Next --thread demo
+3
+
+$ atask edit 3 -s blocked
+3
+
+$ atask add x -s foo
+! atask: unknown status "foo"
+!   hint: statuses: open, waiting, review, done, cancelled, backlog, blocked (see: atask statuses)
+[exit 1]
+
+$ atask edit 2 -s foo
+! atask: unknown status "foo"
+!   hint: statuses: open, waiting, review, done, cancelled, backlog, blocked (see: atask statuses)
+[exit 1]
+
+$ atask edit 2 -s ""
+! atask: unknown status ""
+!   hint: statuses: open, waiting, review, done, cancelled, backlog, blocked (see: atask statuses)
+[exit 1]
+
+$ atask ls
+atask-2       Now
+
+$ atask ls -s backlog
+atask-1       [backlog] Someday
+
+$ atask ls -s backlog,blocked --format tsv
+3	blocked	0	Next			demo	2026-01-02T03:07:00+09:00	2026-01-02T03:08:00+09:00	
+1	backlog	0	Someday				2026-01-02T03:05:00+09:00	2026-01-02T03:05:00+09:00	
+
+$ atask ls -s foo
+! atask: warning: status "foo" is not in config.toml (see: atask statuses)
+
+$ atask ls -s +x
+! atask: invalid status "+x": one word without commas, not starting with -, + or @
+!   hint: statuses: open, waiting, review, done, cancelled, backlog, blocked (see: atask statuses)
+[exit 1]
+
+$ atask ls --all
+atask-3       [blocked] Next (demo)
+atask-2       Now
+atask-1       [backlog] Someday
+
+$ atask statuses
+STATUS     KIND           ITEMS  DESCRIPTION
+open       built-in           1  To do: the assignee moves it forward.
+waiting    built-in           0  Waiting for an answer: the assignee is the one to answer.
+review     built-in           0  Finished work waiting for a check.
+done       built-in           0  Finished.
+cancelled  built-in           0  Closed without being done (the reason is a comment).
+backlog    parked             1  Not now; moved back with atask edit <n> -s open
+blocked    parked             1  Waits for another item to finish
+
+$ atask statuses --format tsv
+open	built-in	1	To do: the assignee moves it forward.
+waiting	built-in	0	Waiting for an answer: the assignee is the one to answer.
+review	built-in	0	Finished work waiting for a check.
+done	built-in	0	Finished.
+cancelled	built-in	0	Closed without being done (the reason is a comment).
+backlog	parked	1	Not now; moved back with atask edit <n> -s open
+blocked	parked	1	Waits for another item to finish
+
+$ atask statuses --format json
+[
+  {
+    "name": "open",
+    "kind": "built-in",
+    "desc": "To do: the assignee moves it forward.",
+    "items": 1
+  },
+  {
+    "name": "waiting",
+    "kind": "built-in",
+    "desc": "Waiting for an answer: the assignee is the one to answer.",
+    "items": 0
+  },
+  {
+    "name": "review",
+    "kind": "built-in",
+    "desc": "Finished work waiting for a check.",
+    "items": 0
+  },
+  {
+    "name": "done",
+    "kind": "built-in",
+    "desc": "Finished.",
+    "items": 0
+  },
+  {
+    "name": "cancelled",
+    "kind": "built-in",
+    "desc": "Closed without being done (the reason is a comment).",
+    "items": 0
+  },
+  {
+    "name": "backlog",
+    "kind": "parked",
+    "desc": "Not now; moved back with atask edit <n> -s open",
+    "items": 1
+  },
+  {
+    "name": "blocked",
+    "kind": "parked",
+    "desc": "Waits for another item to finish",
+    "items": 1
+  }
+]
+
+$ atask statuses x
+! atask: statuses takes no positional arguments
+!   hint: run `atask statuses -h` for usage
+[exit 1]
+
+$ atask config show
+workspace: ~/proj/.atask (found by search)
+database:  ~/proj/.atask/atask.db
+config:    ~/proj/.atask/config.toml
+role:      human
+thread:    (none)
+
+[identity]
+role_env = "ATASK_ROLE"
+default_role = "human"
+
+[thread]
+env = "ATASK_THREAD"
+
+[post]
+start = { status = "done" }
+decision = { status = "done" }
+question = { status = "waiting" }
+request = { status = "waiting" }
+blocker = { status = "waiting" }
+done = { status = "review" }
+
+[status.open]
+desc = "To do: the assignee moves it forward."
+
+[status.waiting]
+desc = "Waiting for an answer: the assignee is the one to answer."
+
+[status.review]
+desc = "Finished work waiting for a check."
+
+[status.done]
+desc = "Finished."
+
+[status.cancelled]
+desc = "Closed without being done (the reason is a comment)."
+
+[status.backlog]
+kind = "parked"
+desc = "Not now; moved back with atask edit <n> -s open"
+
+[status.blocked]
+kind = "parked"
+desc = "Waits for another item to finish"
+
+$ atask statuses
+STATUS     KIND           ITEMS  DESCRIPTION
+open       built-in           1  To do: the assignee moves it forward.
+waiting    built-in           0  Waiting for an answer: the assignee is the one to answer.
+review     built-in           0  Finished work waiting for a check.
+done       built-in           0  Finished.
+cancelled  built-in           0  Closed without being done (the reason is a comment).
+backlog    parked             1  Not now; moved back with atask edit <n> -s open
+blocked    not in config      1
+
+$ atask ls -s blocked
+atask-3       [blocked] Next (demo)
+! atask: warning: status "blocked" is not in config.toml (see: atask statuses)
+
+$ atask edit 3 -a alice -l later
+3
+
+$ atask edit 3 -s blocked
+! atask: unknown status "blocked"
+!   hint: statuses: open, waiting, review, done, cancelled, backlog (see: atask statuses)
+[exit 1]
+
+$ atask edit 3 -s open
+3
+
+$ atask statuses
+STATUS     KIND           ITEMS  DESCRIPTION
+open       built-in           2  To do: the assignee moves it forward.
+waiting    built-in           0  Waiting for an answer: the assignee is the one to answer.
+review     built-in           0  Finished work waiting for a check.
+done       built-in           0  Finished.
+cancelled  built-in           0  Closed without being done (the reason is a comment).
+backlog    parked             1  Not now; moved back with atask edit <n> -s open
+

@@ -1,0 +1,199 @@
+$ atask init
+$ROOT/homedir/proj/.atask
+
+$ atask counts
+
+$ atask counts --format json
+[]
+
+$ ATASK_THREAD=a atask post start started
+1
+
+$ atask awaiting a
+
+$ atask open-count a
+0
+
+$ atask counts
+a	0
+
+$ ATASK_THREAD=a atask post request "PR 作成"
+2
+
+$ atask awaiting a
+request
+
+$ atask awaiting a --format tsv
+request	2
+
+$ atask awaiting a --format json
+{
+  "id": 2,
+  "kind": "request",
+  "thread": "a"
+}
+
+$ atask open-count a
+1
+
+$ atask counts
+a	1
+
+$ ATASK_THREAD=a atask post decision "going with x"
+3
+
+$ atask awaiting a
+
+$ atask open-count a
+1
+
+$ ATASK_THREAD=a atask post done merged
+4
+
+$ atask awaiting a
+done
+
+$ atask awaiting a --format tsv
+done	4
+
+$ atask edit 4 -a carol
+4
+
+$ atask awaiting a
+done
+
+$ atask done 4
+4
+
+$ atask awaiting a
+
+$ atask awaiting a --format json
+{
+  "id": null,
+  "kind": null,
+  "thread": "a"
+}
+
+$ atask open-count a
+1
+
+$ ATASK_THREAD=b atask post blocker stuck
+5
+
+$ ATASK_THREAD=b atask keep-open "dev server\trunning"
+6
+
+$ atask awaiting b --format tsv
+blocker	5
+
+$ atask open-count b
+1
+
+$ atask counts
+a	2
+b	1
+
+$ atask counts --format tsv
+a	2
+b	1
+
+$ atask counts --format json
+[
+  {
+    "thread": "a",
+    "count": 2
+  },
+  {
+    "thread": "b",
+    "count": 1
+  }
+]
+
+$ atask keep b
+dev server\trunning
+
+$ atask keep b --format json
+{
+  "keep_open": "dev server\trunning",
+  "thread": "b"
+}
+
+$ atask keep a
+
+$ atask keep a --format json
+{
+  "keep_open": null,
+  "thread": "a"
+}
+
+$ atask add "a todo of this work" --thread c
+7
+
+$ atask open-count c
+0
+
+$ atask awaiting c
+
+$ atask add "asked by hand" --thread c -s waiting
+8
+
+$ atask awaiting c --format tsv
+waiting	8
+
+$ atask add "labelled by hand" --thread c -l question
+9
+
+$ atask awaiting c
+
+$ atask counts
+a	2
+b	1
+c	1
+
+$ atask add "no thread" -s waiting -l question
+10
+
+$ atask counts
+a	2
+b	1
+c	1
+
+$ atask awaiting nope
+
+$ atask awaiting nope --format json
+{
+  "id": null,
+  "kind": null,
+  "thread": "nope"
+}
+
+$ atask open-count nope
+-
+
+$ atask open-count nope --format json
+{
+  "open": null,
+  "thread": "nope"
+}
+
+$ atask open-count b --format json
+{
+  "open": 1,
+  "thread": "b"
+}
+
+$ atask keep nope
+
+$ atask open-count ""
+-
+
+$ atask awaiting
+! atask: expected: atask awaiting <thread>
+!   hint: run `atask awaiting -h` for usage
+[exit 1]
+
+$ atask counts x
+! atask: expected: atask counts
+!   hint: run `atask counts -h` for usage
+[exit 1]
+

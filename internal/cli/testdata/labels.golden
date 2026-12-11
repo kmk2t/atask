@@ -1,0 +1,309 @@
+$ atask init
+$ROOT/homedir/proj/.atask
+
+$ atask add "Old one" -l backlog,heritage
+1
+
+$ atask add "Old two" -l heritage,game
+2
+
+$ atask add "Open one" -l ready,configs
+3
+
+$ atask done 1
+1
+
+$ atask done 2
+2
+
+$ atask labels
+LABEL     KIND          OPEN    ALL  LAST        DESCRIPTION
+kaizen    names            0      0  -           a note on how the work is done (by manager)
+seen      names            0      0  -           a decision the manager has read (by manager)
+判断      names            0      0  -           needs a decision (by manager)
+question  post             0      0  -           an item made by atask post question
+start     post             0      0  -           an item made by atask post start
+feature   guard            0      0  -           a request from the user (by manager)
+keep      keep             0      0  -           atask keep-open: the thread's session should stay open
+backlog   deny             0      1  2026-01-02  refused: backlog is a status: atask edit <n> -s backlog
+ready     deny             1      1  2026-01-02  refused: ready is gone: leave it open
+heritage  not allowed      0      2  2026-01-02  not in [labels]
+configs   not allowed      1      1  2026-01-02  not in [labels]
+game      not allowed      0      1  2026-01-02  not in [labels]
+
+$ ATASK_ROLE=manager atask add Note -l kaizen,feature
+4
+
+$ ATASK_ROLE=manager atask post question Which? --thread t1
+5
+
+$ ATASK_ROLE=manager atask keep-open "dev server" --thread t1
+6
+
+$ ATASK_ROLE=manager atask add Typo -l kaizn
+! atask: label "kaizn" is not in [labels] (config.toml)
+!   hint: did you mean kaizen?
+!         to register it: atask labels add repo kaizn -d '<what it is for>'
+!         ask the manager to add it to [labels] in config.toml
+[exit 1]
+
+$ ATASK_ROLE=manager atask add Later -l backlog
+! atask: label "backlog" is not allowed (labels.deny)
+!   hint: backlog is a status: atask edit <n> -s backlog
+[exit 1]
+
+$ ATASK_ROLE=manager atask add "New repo" -l atask
+! atask: label "atask" is not in [labels] (config.toml)
+!   hint: to register it: atask labels add repo atask -d '<what it is for>'
+!         ask the manager to add it to [labels] in config.toml
+[exit 1]
+
+$ ATASK_ROLE=designer atask add "New series" -l label-status
+! atask: label "label-status" is not in [labels] (config.toml)
+!   hint: to register it: atask labels add <repo|series> label-status -d '<what it is for>'
+!         ask the manager to add it to [labels] in config.toml
+[exit 1]
+
+$ ATASK_ROLE=worker atask edit 3 -l atask
+! atask: label "atask" is not in [labels] (config.toml)
+!   hint: ask the manager to add it to [labels] in config.toml
+[exit 1]
+
+$ atask add Human -l x
+! atask: label "x" is not in [labels] (config.toml)
+!   hint: ask the manager to add it to [labels] in config.toml
+[exit 1]
+
+$ ATASK_ROLE=manager atask labels add repo atask
+! atask: a registered label needs a description (-d)
+!   hint: say what the label is for: atask labels add repo atask -d '<what it is for>'
+[exit 1]
+
+$ ATASK_ROLE=manager atask labels add repo atask -d "the atask repository"
+label atask registered in the group repo: the atask repository
+
+$ ATASK_ROLE=manager atask labels add repo atask -d "atask (kmk2t/atask)"
+label atask (group repo): description changed to: atask (kmk2t/atask)
+
+$ ATASK_ROLE=manager atask labels add series label-status -d "labels and statuses"
+! atask: role "manager" may not register labels in the group "series" (labels.groups register)
+!   hint: ask someone with role designer to do it
+[exit 4]
+
+$ ATASK_ROLE=designer atask labels add series label-status -d "labels and statuses (docs/label-status.md)"
+label label-status registered in the group series: labels and statuses (docs/label-status.md)
+
+$ ATASK_ROLE=designer atask labels add repo label-status -d again
+! atask: label "label-status" is registered in the group "series"
+!   hint: a label belongs to one group; to move it: atask labels rm label-status, then add it again
+[exit 1]
+
+$ ATASK_ROLE=designer atask labels add repo kaizen -d listed
+! atask: label "kaizen" is in labels.names
+!   hint: it is allowed already; its description is in config.toml
+[exit 1]
+
+$ ATASK_ROLE=designer atask labels add repo backlog -d denied
+! atask: label "backlog" is in labels.deny
+!   hint: remove it from [labels.deny] in config.toml first
+[exit 1]
+
+$ ATASK_ROLE=designer atask labels add repo start -d post
+! atask: label "start" is a label atask uses (post)
+!   hint: it is allowed already
+[exit 1]
+
+$ ATASK_ROLE=designer atask labels add nope x -d "no group"
+! atask: unknown label group "nope"
+!   hint: groups: repo, series ([[labels.groups]] in config.toml)
+[exit 1]
+
+$ ATASK_ROLE=manager atask add "New repo" -l atask
+7
+
+$ ATASK_ROLE=manager atask edit 3 -l atask --unlabel configs
+3
+
+$ ATASK_ROLE=manager atask edit 3 -p 1
+3
+
+$ atask ls -l ready --all
+atask-3    P1 Open one +atask +ready
+
+$ ATASK_ROLE=manager atask labels rm atask
+! atask: label "atask" is on 2 item(s)
+!   hint: see them with: atask ls -l atask --all; take it off with atask edit <n> --unlabel atask, or move it with atask labels merge atask <label>
+[exit 3]
+
+$ ATASK_ROLE=manager atask labels rm nothing
+! atask: label "nothing" is not registered
+!   hint: see the registered labels: atask labels
+[exit 2]
+
+$ ATASK_ROLE=manager atask labels rm label-status
+! atask: role "manager" may not register labels in the group "series" (labels.groups register)
+!   hint: ask someone with role designer to do it
+[exit 4]
+
+$ atask labels
+LABEL         KIND           OPEN    ALL  LAST        DESCRIPTION
+kaizen        names             1      1  2026-01-02  a note on how the work is done (by manager)
+seen          names             0      0  -           a decision the manager has read (by manager)
+判断          names             0      0  -           needs a decision (by manager)
+atask         group:repo        2      2  2026-01-02  atask (kmk2t/atask) (by manager, designer)
+label-status  group:series      0      0  -           labels and statuses (docs/label-status.md) (by designer)
+question      post              1      1  2026-01-02  an item made by atask post question
+start         post              0      0  -           an item made by atask post start
+feature       guard             1      1  2026-01-02  a request from the user (by manager)
+keep          keep              1      1  2026-01-02  atask keep-open: the thread's session should stay open
+backlog       deny              0      1  2026-01-02  refused: backlog is a status: atask edit <n> -s backlog
+ready         deny              1      1  2026-01-02  refused: ready is gone: leave it open
+heritage      not allowed       0      2  2026-01-02  not in [labels]
+game          not allowed       0      1  2026-01-02  not in [labels]
+
+$ atask labels --format tsv
+kaizen	names	1	1	2026-01-02T03:10:00+09:00	a note on how the work is done	manager	
+seen	names	0	0		a decision the manager has read	manager	
+判断	names	0	0		needs a decision	manager	
+atask	group:repo	2	2	2026-01-02T03:28:00+09:00	atask (kmk2t/atask)	manager, designer	
+label-status	group:series	0	0		labels and statuses (docs/label-status.md)	designer	
+question	post	1	1	2026-01-02T03:11:00+09:00	an item made by atask post question		
+start	post	0	0		an item made by atask post start		
+feature	guard	1	1	2026-01-02T03:10:00+09:00	a request from the user	manager	
+keep	keep	1	1	2026-01-02T03:12:00+09:00	atask keep-open: the thread's session should stay open		
+backlog	deny	0	1	2026-01-02T03:08:00+09:00			backlog is a status: atask edit <n> -s backlog
+ready	deny	1	1	2026-01-02T03:28:00+09:00			ready is gone: leave it open
+heritage	not allowed	0	2	2026-01-02T03:09:00+09:00			
+game	not allowed	0	1	2026-01-02T03:09:00+09:00			
+
+$ atask labels merge game atask
+merge game into atask: 1 item(s) have game (0 of them have atask too); updated_at is kept
+nothing was written; to merge: atask labels merge game atask --apply
+
+$ atask labels merge game heritage
+! atask: label "heritage" is not in [labels] (config.toml)
+!   hint: ask the manager to add it to [labels] in config.toml
+[exit 1]
+
+$ atask labels merge game game
+! atask: nothing to merge: "game" into itself
+!   hint: give two different labels
+[exit 1]
+
+$ ATASK_ROLE=reader atask labels merge game atask --apply
+! atask: role "reader" may not do edit (policy.roles.reader.deny)
+!   hint: ask someone with role human or worker to do it
+[exit 4]
+
+$ ATASK_ROLE=worker atask labels merge game atask --apply
+! atask: role "worker" may not change the labels of every item: it is bound by policy.guard_labels
+!   hint: ask the manager
+[exit 4]
+
+$ ATASK_ROLE=manager atask labels merge game atask --apply
+merged game into atask on 1 item(s) (0 of them had atask already); updated_at is kept
+
+$ ATASK_ROLE=manager atask labels merge game atask --apply
+no item has the label game: nothing to merge
+
+$ atask labels --prune
+labels to take off (not allowed by config.toml):
+LABEL     KIND          OPEN    ALL  LAST        WHY
+backlog   deny             0      1  2026-01-02  refused: backlog is a status: atask edit <n> -s backlog
+ready     deny             1      1  2026-01-02  refused: ready is gone: leave it open
+heritage  not allowed      0      2  2026-01-02  not in [labels]
+would take 4 label(s) off 3 item(s); updated_at is kept
+nothing was written; to take them off: atask labels --prune --apply
+
+$ atask labels --prune --format json
+{
+  "applied": false,
+  "items": 3,
+  "labels": [
+    {
+      "name": "backlog",
+      "kind": "deny",
+      "desc": "",
+      "hint": "backlog is a status: atask edit <n> -s backlog",
+      "open": 0,
+      "all": 1,
+      "last_used": "2026-01-02T03:08:00+09:00",
+      "removed": 1
+    },
+    {
+      "name": "ready",
+      "kind": "deny",
+      "desc": "",
+      "hint": "ready is gone: leave it open",
+      "open": 1,
+      "all": 1,
+      "last_used": "2026-01-02T03:28:00+09:00",
+      "removed": 1
+    },
+    {
+      "name": "heritage",
+      "kind": "not allowed",
+      "desc": "",
+      "open": 0,
+      "all": 2,
+      "last_used": "2026-01-02T03:09:00+09:00",
+      "removed": 2
+    }
+  ]
+}
+
+$ ATASK_ROLE=worker atask labels --prune --apply
+! atask: role "worker" may not change the labels of every item: it is bound by policy.guard_labels
+!   hint: ask the manager
+[exit 4]
+
+$ ATASK_ROLE=reader atask labels --prune --apply
+! atask: role "reader" may not do edit (policy.roles.reader.deny)
+!   hint: ask someone with role human or worker to do it
+[exit 4]
+
+$ ATASK_ROLE=manager atask labels --prune --apply
+labels taken off (not allowed by config.toml):
+LABEL     KIND          OPEN    ALL  LAST        WHY
+backlog   deny             0      1  2026-01-02  refused: backlog is a status: atask edit <n> -s backlog
+ready     deny             1      1  2026-01-02  refused: ready is gone: leave it open
+heritage  not allowed      0      2  2026-01-02  not in [labels]
+took 4 label(s) off 3 item(s); updated_at is kept
+
+$ atask labels --prune
+nothing to take off: every label on the items is allowed by config.toml
+
+$ atask labels --apply
+! atask: --apply goes with --prune or labels merge: atask labels --prune --apply
+!   hint: run `atask labels -h` for usage
+[exit 1]
+
+$ atask labels rm
+! atask: expected: atask labels rm <name>
+!   hint: run `atask labels -h` for usage
+[exit 1]
+
+$ atask labels add repo x y
+! atask: expected: atask labels add <group> <name> -d "<what it is for>"
+!   hint: run `atask labels -h` for usage
+[exit 1]
+
+$ atask labels x
+! atask: unknown labels command "x" (add, rm, merge, or --prune)
+!   hint: run `atask labels -h` for usage
+[exit 1]
+
+$ atask labels -d x
+! atask: -d goes with labels add
+!   hint: run `atask labels -h` for usage
+[exit 1]
+
+$ atask ls --all
+atask-3    P1 Open one +atask
+atask-7       New repo +atask
+atask-6       dev server +keep (t1)
+atask-5       [waiting] Which? +question (t1)
+atask-4       Note +feature +kaizen
+atask-2       [done] Old two +atask
+atask-1       [done] Old one
+

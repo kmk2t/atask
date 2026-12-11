@@ -1,0 +1,104 @@
+$ atask migrate
+schema version 5: what moving the database to version 7 would change
+  items          4  kept with their numbers: open 1, waiting 1, review 0, done 1, cancelled 1
+  comments       3  kept
+  - items.status: the check for the five built-in statuses is lifted, so the statuses of [status] in config.toml can be written
+  - label_names: created, empty (labels registered with a description)
+  - items.report: added, empty on every item (what was done, written with atask report)
+afterwards an atask that uses version 5 cannot open the database
+nothing was written; to move the data: atask migrate --apply
+
+$ atask migrate --format tsv
+migrated	false
+from_version	5
+to_version	7
+items	4
+comments	3
+status_open	1
+status_waiting	1
+status_review	0
+status_done	1
+status_cancelled	1
+
+$ atask migrate --format json
+{
+  "changes": [
+    "items.status: the check for the five built-in statuses is lifted, so the statuses of [status] in config.toml can be written",
+    "label_names: created, empty (labels registered with a description)",
+    "items.report: added, empty on every item (what was done, written with atask report)"
+  ],
+  "comments": 3,
+  "from_version": 5,
+  "items": 4,
+  "migrated": false,
+  "status": {
+    "cancelled": 1,
+    "done": 1,
+    "open": 1,
+    "waiting": 1
+  },
+  "to_version": 7
+}
+
+$ atask migrate --apply
+schema version 5: what moving the database to version 7 changed
+  items          4  kept with their numbers: open 1, waiting 1, review 0, done 1, cancelled 1
+  comments       3  kept
+  - items.status: the check for the five built-in statuses is lifted, so the statuses of [status] in config.toml can be written
+  - label_names: created, empty (labels registered with a description)
+  - items.report: added, empty on every item (what was done, written with atask report)
+migrated: the database is now schema version 7 (an atask that uses version 5 cannot open it)
+
+$ atask migrate --apply
+nothing to migrate: the database is already in the current format
+
+$ atask ls --all --format tsv
+7	done	2	Shipped	alice	release	web__login	2026-01-01T00:00:00+09:00	2026-01-02T00:00:00+09:00	2026-01-02T00:00:00+09:00
+1002	cancelled	0	Old idea				2026-01-03T00:00:00+09:00	2026-01-04T00:00:00+09:00	2026-01-04T00:00:00+09:00
+1001	waiting	0	Which name?	さくら	question	web__login	2026-01-03T00:00:00+09:00	2026-01-03T00:00:00+09:00	
+3	open	0	Someday		backlog		2026-01-01T00:00:00+09:00	2026-01-01T00:00:00+09:00	
+
+$ atask show 7
+atask-7 [done] Shipped
+assignee: alice
+priority: 2
+labels:   release
+thread:   web__login
+created:  2026-01-01T00:00:00+09:00
+updated:  2026-01-02T00:00:00+09:00
+closed:   2026-01-02T00:00:00+09:00
+
+-- human, 2026-01-02T00:00:00+09:00
+shipped
+
+$ atask show 1001
+atask-1001 [waiting] Which name?
+assignee: さくら
+labels:   question
+thread:   web__login
+created:  2026-01-03T00:00:00+09:00
+updated:  2026-01-03T00:00:00+09:00
+
+-- worker, 2026-01-03T00:00:00+09:00
+two names
+
+$ atask show 1002
+atask-1002 [cancelled] Old idea
+created:  2026-01-03T00:00:00+09:00
+updated:  2026-01-04T00:00:00+09:00
+closed:   2026-01-04T00:00:00+09:00
+
+-- human, 2026-01-04T00:00:00+09:00
+not needed
+
+$ atask statuses
+STATUS     KIND           ITEMS  DESCRIPTION
+open       built-in           1  To do: the assignee moves it forward.
+waiting    built-in           1  Waiting for an answer: the assignee is the one to answer.
+review     built-in           0  Finished work waiting for a check.
+done       built-in           1  Finished.
+cancelled  built-in           1  Closed without being done (the reason is a comment).
+
+$ atask add new
+1003
+

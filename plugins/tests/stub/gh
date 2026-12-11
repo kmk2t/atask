@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# A stand-in for gh: only `gh api repos/<owner>/<repo>/issues/<n> --jq .number`.
+#   STUB_GH_ISSUES  "owner/repo:1,2;owner2/repo2:3": the issues and pull requests that exist
+#   STUB_GH_FAIL    when set, every call fails as if GitHub could not be reached
+#   STUB_GH_LOG     append each invocation's arguments to this file
+set -u
+
+[ -n "${STUB_GH_LOG:-}" ] && printf '%s\n' "$*" >>"$STUB_GH_LOG"
+
+if [ -n "${STUB_GH_FAIL:-}" ]; then
+  echo "error connecting to api.github.com" >&2
+  exit 1
+fi
+
+if [ "${1:-}" = api ] && [[ ${2:-} =~ ^repos/([^/]+/[^/]+)/issues/([0-9]+)$ ]]; then
+  repo=${BASH_REMATCH[1]} n=${BASH_REMATCH[2]}
+  IFS=';' read -r -a entries <<<"${STUB_GH_ISSUES:-}"
+  for e in ${entries[@]+"${entries[@]}"}; do
+    [ "${e%%:*}" = "$repo" ] || continue
+    case ",${e#*:}," in *",$n,"*)
+      echo "$n"
+      exit 0
+      ;;
+    esac
+  done
+  echo "gh: Not Found (HTTP 404)" >&2
+  exit 1
+fi
+echo "gh stub: unexpected arguments: $*" >&2
+exit 1

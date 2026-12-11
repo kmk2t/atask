@@ -1,0 +1,35 @@
+{
+  "name": "atask",
+  "description": "Role-aware instructions, messaging and handoffs between agent sessions, backed by the atask CLI",
+  "author": {
+    "name": "atask maintainers"
+  },
+  "license": "MIT",
+  "keywords": ["atask", "tasks", "inbox", "handoff", "multi-session"],
+  "userConfig": {
+    "inbox_hint": {
+      "type": "boolean",
+      "title": "Inbox hint",
+      "description": "Coordinator sessions: add one line with the number of items waiting for you when you send a prompt",
+      "default": true
+    },
+    "stop_guard": {
+      "type": "boolean",
+      "title": "Stop guard",
+      "description": "Worker and designer sessions: stop once when the session ends without a report",
+      "default": true
+    },
+    "ask_format_guard": {
+      "type": "boolean",
+      "title": "Ask format guard",
+      "description": "Coordinator sessions: deny an AskUserQuestion that asks by ticket number only or mixes unrelated items in one multi-select",
+      "default": true
+    },
+    "outbound_guard": {
+      "type": "boolean",
+      "title": "Outbound guard",
+      "description": "All sessions: deny text sent to GitHub or another outside service (issues, pull requests, commits, MCP tools, web search, artifacts) that carries atask item numbers, the thread name, report labels or the [outbound] words of the atask config, and atask item numbers that a git commit or push adds to files",
+      "default": true
+    }
+  }
+}

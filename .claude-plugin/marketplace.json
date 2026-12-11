@@ -1,0 +1,16 @@
+{
+  "name": "atask",
+  "owner": {
+    "name": "atask maintainers"
+  },
+  "metadata": {
+    "description": "Claude Code plugins for task management across agent sessions with atask"
+  },
+  "plugins": [
+    {
+      "name": "atask",
+      "source": "./plugins/atask",
+      "description": "Role-aware instructions, messaging and handoffs between agent sessions, backed by the atask CLI"
+    }
+  ]
+}

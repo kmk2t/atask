@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# atask-agent: glue between Claude Code and the atask CLI.
+# Each subcommand lives in lib/<name>.sh and defines <name>_main.
+set -u
+
+ATASK_AGENT_ROOT=${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
+export ATASK_AGENT_ROOT
+
+usage() {
+  cat <<'EOF'
+atask-agent — glue between Claude Code and the atask CLI
+
+Usage:
+  atask-agent context   print the role instructions and session state (SessionStart hook)
+  atask-agent watch [--timeout <seconds>]
+                        wait for a new waiting or review item, print it, then exit
+  atask-agent inbox-hint
+                        one line with the items waiting for a coordinator (UserPromptSubmit hook)
+  atask-agent wait <n> [--timeout <seconds>]
+                        wait until item <n> is no longer waiting or in review, then print its last comment
+  atask-agent stop      block once when a worker or designer ends without a report (Stop hook)
+  atask-agent ask-guard deny an AskUserQuestion that asks by ticket number or mixes unrelated items (PreToolUse hook, coordinator only)
+  atask-agent outbound-guard
+                        deny text sent to an outside service that carries atask item numbers or other local work information (PreToolUse hook)
+  atask-agent setup-render  build .atask/config.toml and roles from the templates (/atask:setup)
+  atask-agent version   print the plugin version (the commit it comes from)
+  atask-agent help      show this help
+EOF
+}
+
+# shellcheck source=../lib/common.sh
+. "$ATASK_AGENT_ROOT/lib/common.sh"
+
+cmd=${1:-help}
+[ $# -gt 0 ] && shift
+
+case "$cmd" in
+  context)
+    # shellcheck source=../lib/context.sh
+    . "$ATASK_AGENT_ROOT/lib/context.sh"
+    context_main "$@"
+    ;;
+  watch)
+    # shellcheck source=../lib/watch.sh
+    . "$ATASK_AGENT_ROOT/lib/watch.sh"
+    watch_main "$@"
+    ;;
+  inbox-hint)
+    # shellcheck source=../lib/hint.sh
+    . "$ATASK_AGENT_ROOT/lib/hint.sh"
+    hint_main "$@"
+    ;;
+  wait)
+    # shellcheck source=../lib/wait.sh
+    . "$ATASK_AGENT_ROOT/lib/wait.sh"
+    wait_main "$@"
+    ;;
+  stop)
+    # shellcheck source=../lib/stop.sh
+    . "$ATASK_AGENT_ROOT/lib/stop.sh"
+    stop_main "$@"
+    ;;
+  ask-guard)
+    # shellcheck source=../lib/askguard.sh
+    . "$ATASK_AGENT_ROOT/lib/askguard.sh"
+    ask_guard_main "$@"
+    ;;
+  outbound-guard)
+    # shellcheck source=../lib/outbound.sh
+    . "$ATASK_AGENT_ROOT/lib/outbound.sh"
+    outbound_guard_main "$@"
+    ;;
+  setup-render)
+    # shellcheck source=../lib/setup.sh
+    . "$ATASK_AGENT_ROOT/lib/setup.sh"
+    setup_main "$@"
+    ;;
+  version)
+    # The plugin has no version of its own: the version is the commit of the
+    # repository it comes from. From a checkout that is the commit of HEAD; an
+    # installed copy sits in a directory named after the commit.
+    # (the prefix check keeps a cache directory that sits inside some other
+    # repository from reporting that repository's commit)
+    prefix=$(git -C "$ATASK_AGENT_ROOT" rev-parse --show-prefix 2>/dev/null) || prefix=
+    if [ "$prefix" = "plugins/atask/" ]; then
+      git -C "$ATASK_AGENT_ROOT" rev-parse --short HEAD
+    else
+      basename "$ATASK_AGENT_ROOT"
+    fi
+    ;;
+  help | -h | --help)
+    usage
+    ;;
+  *)
+    echo "atask-agent: unknown command: $cmd" >&2
+    usage >&2
+    exit 1
+    ;;
+esac

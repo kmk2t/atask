@@ -1,0 +1,134 @@
+$ atask add "Login form" -b "Build the form."
+1
+
+$ atask add "Password reset" -l feature
+2
+
+$ atask report 1
+
+$ atask report 1 --format json
+{
+  "id": 1,
+  "title": "Login form",
+  "report": ""
+}
+
+$ atask report 1 "Added the form.\n- PR: https://github.com/example/web/pull/19\n"
+1
+
+$ atask report 1 --body-file -
+< Found: the session lasts 30 days.
+1
+
+$ atask report 1
+Added the form.
+- PR: https://github.com/example/web/pull/19
+
+Found: the session lasts 30 days.
+
+$ atask report 1 --format json
+{
+  "id": 1,
+  "title": "Login form",
+  "report": "Added the form.\n- PR: https://github.com/example/web/pull/19\n\nFound: the session lasts 30 days."
+}
+
+$ atask report 1 --format tsv
+1	Added the form.\n- PR: https://github.com/example/web/pull/19\n\nFound: the session lasts 30 days.
+
+$ atask show 1
+atask-1 [open] Login form
+created:  2026-01-02T03:05:00+09:00
+updated:  2026-01-02T03:08:00+09:00
+
+Build the form.
+
+-- report
+Added the form.
+- PR: https://github.com/example/web/pull/19
+
+Found: the session lasts 30 days.
+
+$ atask show 1 --format tsv
+1	open	0	Login form				2026-01-02T03:05:00+09:00	2026-01-02T03:08:00+09:00		Build the form.	Added the form.\n- PR: https://github.com/example/web/pull/19\n\nFound: the session lasts 30 days.
+
+$ atask ls --grep "30 DAYS"
+atask-1       Login form
+
+$ atask report 1 --replace "Only this."
+1
+
+$ atask report 1
+Only this.
+
+$ atask report 1 --replace ""
+1
+
+$ atask report 1
+
+$ atask done 1
+1
+
+$ atask report 1 "Merged after closing."
+1
+
+$ atask show 1
+atask-1 [done] Login form
+created:  2026-01-02T03:05:00+09:00
+updated:  2026-01-02T03:12:00+09:00
+closed:   2026-01-02T03:11:00+09:00
+
+Build the form.
+
+-- report
+Merged after closing.
+
+$ ATASK_ROLE=worker atask report 2 "Looked at how reset mails are sent."
+2
+
+$ ATASK_ROLE=worker atask report 2 --replace mine
+! atask: role "worker" may not replace the report of item atask-2: it has the label "feature" (policy.guard_labels)
+!   hint: add to the report instead: atask report atask-2 "<text>"
+[exit 4]
+
+$ ATASK_ROLE=lead atask report 2 --replace "Reset mails go through the queue."
+2
+
+$ ATASK_ROLE=guest atask report 2 x
+! atask: role "guest" may not do report (policy.roles.guest.deny)
+!   hint: ask someone with role human or worker to do it
+[exit 4]
+
+$ ATASK_ROLE=guest atask report 2
+Reset mails go through the queue.
+
+$ atask report 1 "   "
+! atask: report text must not be empty
+!   hint: give the text: atask report <n> "<text>" or --body-file <path|->
+[exit 1]
+
+$ atask report 1 --replace
+! atask: expected: atask report <n>, atask report <n> "<text>" or atask report <n> --body-file <path|-> (--replace: in place of the report)
+!   hint: run `atask report -h` for usage
+[exit 1]
+
+$ atask report 1 x --body-file -
+! atask: expected: atask report <n>, atask report <n> "<text>" or atask report <n> --body-file <path|-> (--replace: in place of the report)
+!   hint: run `atask report -h` for usage
+[exit 1]
+
+$ atask report
+! atask: expected: atask report <n>, atask report <n> "<text>" or atask report <n> --body-file <path|-> (--replace: in place of the report)
+!   hint: run `atask report -h` for usage
+[exit 1]
+
+$ atask report 9 x
+! atask: item atask-9 not found
+!   hint: list items with: atask ls --all
+[exit 2]
+
+$ atask report 9
+! atask: item atask-9 not found
+!   hint: list items with: atask ls --all
+[exit 2]
+

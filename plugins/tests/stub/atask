@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# A stand-in for the atask CLI with fixed output, driven by environment variables:
+#   STUB_ATASK_FAIL         print this to stderr and exit 1
+#   STUB_ATASK_ROLE         "role" in `config show --format json` (default worker)
+#   STUB_ATASK_THREAD       "thread" (empty: null)
+#   STUB_ATASK_WORKSPACE    "workspace" (default: $PWD/.atask)
+#   STUB_ATASK_THREAD_ENV   [thread] env (default ATASK_THREAD)
+#   STUB_ATASK_WAITING      tsv rows printed by `ls -s waiting -a <who> --format tsv`
+#   STUB_ATASK_REVIEW       the same for review
+#   STUB_ATASK_ITEMS        directory with <n>.tsv (show --format tsv) and <n>.txt (show)
+#   STUB_ATASK_LS           text printed by `ls --thread <t> --all --format tsv`
+#   STUB_ATASK_HANDOFFS     directory with <thread>.tsv: rows of `ls --thread <t> -l handoff --format tsv`
+#   STUB_ATASK_OUTBOUND     the lines inside "outbound": { … } (default: four empty lists)
+#   STUB_ATASK_LOG        append each invocation's arguments to this file
+set -u
+
+[ -n "${STUB_ATASK_LOG:-}" ] && printf '%s\n' "$*" >>"$STUB_ATASK_LOG"
+
+if [ -n "${STUB_ATASK_FAIL:-}" ]; then
+  printf 'atask: %s\n  hint: stub\n' "$STUB_ATASK_FAIL" >&2
+  exit 1
+fi
+
+json_string_or_null() {
+  if [ -z "$1" ]; then printf 'null'; else printf '"%s"' "$1"; fi
+}
+
+case "$*" in
+  "config show --format json")
+    workspace=${STUB_ATASK_WORKSPACE:-$PWD/.atask}
+    outbound=${STUB_ATASK_OUTBOUND:-'      "words": [],
+      "patterns": [],
+      "exempt_repos": [],
+      "skip_tools": []'}
+    cat <<EOF
+{
+  "config": {
+    "identity": {
+      "role_env": "ATASK_ROLE",
+      "default_role": "human"
+    },
+    "thread": {
+      "env": "${STUB_ATASK_THREAD_ENV:-ATASK_THREAD}",
+      "rules": []
+    },
+    "post": [
+      {
+        "name": "start",
+        "status": "done",
+        "assignee": ""
+      }
+    ],
+    "policy": {
+      "guard_labels": [],
+      "roles": {}
+    },
+    "outbound": {
+$outbound
+    }
+  },
+  "config_exists": true,
+  "config_file": "$workspace/config.toml",
+  "database": "$workspace/atask.db",
+  "found_by": "search",
+  "role": "${STUB_ATASK_ROLE:-worker}",
+  "thread": $(json_string_or_null "${STUB_ATASK_THREAD:-}"),
+  "workspace": "$workspace"
+}
+EOF
+    ;;
+  "ls -s waiting -a "*" --format tsv")
+    printf '%s' "${STUB_ATASK_WAITING:-}"
+    ;;
+  "ls -s review -a "*" --format tsv")
+    printf '%s' "${STUB_ATASK_REVIEW:-}"
+    ;;
+  version)
+    echo "atask stub"
+    ;;
+  "show "*" --format tsv")
+    # The item's row is read from $STUB_ATASK_ITEMS/<n>.tsv on every call.
+    n=${2:-}
+    if [ -f "${STUB_ATASK_ITEMS:-/nonexistent}/$n.tsv" ]; then
+      cat "$STUB_ATASK_ITEMS/$n.tsv"
+    else
+      printf 'atask: item %s not found\n  hint: list items with: atask ls --all\n' "$n" >&2
+      exit 2
+    fi
+    ;;
+  "show "[0-9]*)
+    # The text form is read from $STUB_ATASK_ITEMS/<n>.txt.
+    cat "${STUB_ATASK_ITEMS:-/nonexistent}/${2:-}.txt"
+    ;;
+  "ls --thread "*" -l handoff --format tsv")
+    # $STUB_ATASK_HANDOFFS/<thread>.tsv: the open handoff rows of that thread.
+    t=${3:-}
+    [ -f "${STUB_ATASK_HANDOFFS:-/nonexistent}/$t.tsv" ] && cat "$STUB_ATASK_HANDOFFS/$t.tsv"
+    ;;
+  "ls --thread "*" --all --format tsv")
+    # $STUB_ATASK_LS: the rows to print (tsv text).
+    printf '%s' "${STUB_ATASK_LS:-}"
+    ;;
+  *)
+    echo "atask stub: unexpected arguments: $*" >&2
+    exit 1
+    ;;
+esac

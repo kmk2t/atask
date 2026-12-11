@@ -1,0 +1,392 @@
+$ atask init
+$ROOT/homedir/proj/.atask
+
+$ atask ls
+
+$ atask add "Write the release notes" -l docs -a alice -p 1
+1
+
+$ atask add "Update the CI image" -a bob
+2
+
+$ atask add "Plan the offsite" --body-file - -l team,planning -l docs
+< - where
+< - when
+3
+
+$ atask add "Fix the login bug" -p 3 -s waiting -a carol --thread web__login -b "needs a decision"
+4
+
+$ atask add "Old report" -s done
+5
+
+$ atask add あいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえお -p 2
+6
+
+$ atask ls
+atask-1    P1 Write the release notes +docs @alice
+atask-6    P2 あいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえお…
+atask-4    P3 [waiting] Fix the login bug @carol (web__login)
+atask-3       Plan the offsite +docs +planning +team
+atask-2       Update the CI image @bob
+
+$ atask ls --format tsv
+1	open	1	Write the release notes	alice	docs		2026-01-02T03:05:00+09:00	2026-01-02T03:05:00+09:00	
+6	open	2	あいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえお				2026-01-02T03:10:00+09:00	2026-01-02T03:10:00+09:00	
+4	waiting	3	Fix the login bug	carol		web__login	2026-01-02T03:08:00+09:00	2026-01-02T03:08:00+09:00	
+3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00	
+2	open	0	Update the CI image	bob			2026-01-02T03:06:00+09:00	2026-01-02T03:06:00+09:00	
+
+$ atask ls -a bob --format json
+[
+  {
+    "id": 2,
+    "status": "open",
+    "priority": 0,
+    "title": "Update the CI image",
+    "assignee": "bob",
+    "labels": [],
+    "thread": "",
+    "created_at": "2026-01-02T03:06:00+09:00",
+    "updated_at": "2026-01-02T03:06:00+09:00",
+    "closed_at": null,
+    "body": "",
+    "report": ""
+  }
+]
+
+$ atask show 3
+atask-3 [open] Plan the offsite
+labels:   docs, planning, team
+created:  2026-01-02T03:07:00+09:00
+updated:  2026-01-02T03:07:00+09:00
+
+- where
+- when
+
+$ atask show 3 --format tsv
+3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00		- where\n- when	
+
+$ atask show atask-3 --format tsv
+3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00		- where\n- when	
+
+$ atask show #3 --format tsv
+3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00		- where\n- when	
+
+$ atask edit 1 -s waiting -a bob
+1
+
+$ atask edit 1 -s waiting -a bob
+1
+
+$ atask edit 3 --title "Plan the offsite (June)" -l urgent --unlabel team,nope -p 5
+3
+
+$ atask edit 2 -a "" -b "see the wiki" --thread infra__ci
+2
+
+$ atask edit atask-6 -p 0
+6
+
+$ atask edit 2
+! atask: nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --unlabel, --thread
+!   hint: run `atask edit -h` for usage
+[exit 1]
+
+$ atask edit 2 -s started
+! atask: unknown status "started"
+!   hint: statuses: open, waiting, review, done, cancelled (see: atask statuses)
+[exit 1]
+
+$ atask edit 2 -l +bad
+! atask: label "+bad" must not start with -, + or @
+!   hint: a label is one word like docs or review; give several as a,b or repeat the flag
+[exit 1]
+
+$ atask edit 2 -p -1
+! atask: priority must not be negative
+!   hint: use 1 or more (the smaller, the higher); 0 removes it
+[exit 1]
+
+$ atask edit 99 -p 1
+! atask: item atask-99 not found
+!   hint: list items with: atask ls --all
+[exit 2]
+
+$ atask comment 1 "Draft is in docs/notes.md"
+1
+
+$ ATASK_ROLE=lead atask comment 1 --body-file -
+< two
+< lines
+1
+
+$ atask comment 1
+! atask: expected: atask comment <n> "<text>" or atask comment <n> --body-file <path|->
+!   hint: run `atask comment -h` for usage
+[exit 1]
+
+$ atask comment 1 " "
+! atask: comment must not be empty
+!   hint: give the text: atask comment <n> "<text>" or --body-file <path|->
+[exit 1]
+
+$ atask comment 99 x
+! atask: item atask-99 not found
+!   hint: list items with: atask ls --all
+[exit 2]
+
+$ atask comment atask-99 x
+! atask: item atask-99 not found
+!   hint: list items with: atask ls --all
+[exit 2]
+
+$ atask ls
+atask-1    P1 [waiting] Write the release notes +docs @bob
+atask-4    P3 [waiting] Fix the login bug @carol (web__login)
+atask-3    P5 Plan the offsite (June) +docs +planning +urgent
+atask-6       あいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえお…
+atask-2       Update the CI image (infra__ci)
+
+$ atask done 1 -m published
+1
+
+$ atask done 1 -m again
+1
+
+$ atask show 1
+atask-1 [done] Write the release notes
+assignee: bob
+priority: 1
+labels:   docs
+created:  2026-01-02T03:05:00+09:00
+updated:  2026-01-02T03:21:00+09:00
+closed:   2026-01-02T03:21:00+09:00
+
+-- human, 2026-01-02T03:17:00+09:00
+Draft is in docs/notes.md
+
+-- lead, 2026-01-02T03:18:00+09:00
+two
+lines
+
+-- human, 2026-01-02T03:21:00+09:00
+published
+
+$ atask show 1 --format json
+{
+  "id": 1,
+  "status": "done",
+  "priority": 1,
+  "title": "Write the release notes",
+  "assignee": "bob",
+  "labels": [
+    "docs"
+  ],
+  "thread": "",
+  "created_at": "2026-01-02T03:05:00+09:00",
+  "updated_at": "2026-01-02T03:21:00+09:00",
+  "closed_at": "2026-01-02T03:21:00+09:00",
+  "body": "",
+  "report": "",
+  "comments": [
+    {
+      "id": 1,
+      "author": "human",
+      "body": "Draft is in docs/notes.md",
+      "created_at": "2026-01-02T03:17:00+09:00"
+    },
+    {
+      "id": 2,
+      "author": "lead",
+      "body": "two\nlines",
+      "created_at": "2026-01-02T03:18:00+09:00"
+    },
+    {
+      "id": 3,
+      "author": "human",
+      "body": "published",
+      "created_at": "2026-01-02T03:21:00+09:00"
+    }
+  ]
+}
+
+$ atask done 2
+2
+
+$ atask cancel atask-3
+! atask: cancel needs a reason
+!   hint: say why: atask cancel atask-3 -m "<reason>"
+[exit 1]
+
+$ atask cancel 3 -m "no budget"
+3
+
+$ atask cancel 3 -m again
+3
+
+$ atask done 3 -m "it happened after all"
+3
+
+$ atask reopen atask-2
+2
+
+$ atask reopen #2
+2
+
+$ atask reopen 4
+4
+
+$ atask edit 5 -b "kept for the record"
+5
+
+$ atask edit 4 -s done
+4
+
+$ atask edit 4 -s review
+4
+
+$ atask done 99
+! atask: item atask-99 not found
+!   hint: list items with: atask ls --all
+[exit 2]
+
+$ atask done 1 2
+! atask: expected: atask done <n> (one item at a time)
+!   hint: run `atask done -h` for usage
+[exit 1]
+
+$ atask done x
+! atask: invalid number "x"
+!   hint: write an item number as atask-12 or 12 (add and post print the number, ls shows atask-12)
+[exit 1]
+
+$ atask done atask-
+! atask: invalid number "atask-"
+!   hint: write an item number as atask-12 or 12 (add and post print the number, ls shows atask-12)
+[exit 1]
+
+$ atask done atask-0
+! atask: invalid number "atask-0"
+!   hint: write an item number as atask-12 or 12 (add and post print the number, ls shows atask-12)
+[exit 1]
+
+$ atask done atask-x
+! atask: invalid number "atask-x"
+!   hint: write an item number as atask-12 or 12 (add and post print the number, ls shows atask-12)
+[exit 1]
+
+$ atask done pr-1
+! atask: invalid number "pr-1"
+!   hint: write an item number as atask-12 or 12 (add and post print the number, ls shows atask-12)
+[exit 1]
+
+$ atask ls
+atask-4    P3 [review] Fix the login bug @carol (web__login)
+atask-2       Update the CI image (infra__ci)
+atask-6       あいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえお…
+
+$ atask ls --all
+atask-1    P1 [done] Write the release notes +docs @bob
+atask-4    P3 [review] Fix the login bug @carol (web__login)
+atask-3    P5 [done] Plan the offsite (June) +docs +planning +urgent
+atask-5       [done] Old report
+atask-2       Update the CI image (infra__ci)
+atask-6       あいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえお…
+
+$ atask ls --closed
+atask-1    P1 [done] Write the release notes +docs @bob
+atask-3    P5 [done] Plan the offsite (June) +docs +planning +urgent
+atask-5       [done] Old report
+
+$ atask ls -s review,done
+atask-1    P1 [done] Write the release notes +docs @bob
+atask-4    P3 [review] Fix the login bug @carol (web__login)
+atask-3    P5 [done] Plan the offsite (June) +docs +planning +urgent
+atask-5       [done] Old report
+
+$ atask ls -s nope
+! atask: warning: status "nope" is not in config.toml (see: atask statuses)
+
+$ atask ls --all -l docs
+atask-1    P1 [done] Write the release notes +docs @bob
+atask-3    P5 [done] Plan the offsite (June) +docs +planning +urgent
+
+$ atask ls --all -l docs,urgent
+atask-3    P5 [done] Plan the offsite (June) +docs +planning +urgent
+
+$ atask ls --all --grep WIKI
+atask-2       Update the CI image (infra__ci)
+
+$ atask ls --all --since 2026-01-02T03:20
+atask-1    P1 [done] Write the release notes +docs @bob
+atask-4    P3 [review] Fix the login bug @carol (web__login)
+atask-3    P5 [done] Plan the offsite (June) +docs +planning +urgent
+atask-5       [done] Old report
+atask-2       Update the CI image (infra__ci)
+
+$ atask ls --all --since yesterday
+! atask: --since takes yyyy-MM-dd or an ISO 8601 time like 2006-01-02T15:04:05+09:00
+!   hint: run `atask ls -h` for usage
+[exit 1]
+
+$ atask ls --thread web__login
+atask-4    P3 [review] Fix the login bug @carol
+
+$ ATASK_THREAD=infra__ci atask ls --mine --all
+atask-2       Update the CI image
+
+$ atask ls --mine
+! atask: cannot tell which thread to use in ~/proj
+!   hint: pass --thread <name>, set ATASK_THREAD, or add a [[thread.rules]] entry to config.toml that matches this directory
+[exit 1]
+
+$ atask ls --all --closed
+! atask: use either --all or --closed
+!   hint: run `atask ls -h` for usage
+[exit 1]
+
+$ atask ls extra
+! atask: ls takes no positional arguments
+!   hint: run `atask ls -h` for usage
+[exit 1]
+
+$ atask show 99
+! atask: item atask-99 not found
+!   hint: list items with: atask ls --all
+[exit 2]
+
+$ atask add
+! atask: expected: atask add "<title>"
+!   hint: run `atask add -h` for usage
+[exit 1]
+
+$ atask add x -s started
+! atask: unknown status "started"
+!   hint: statuses: open, waiting, review, done, cancelled (see: atask statuses)
+[exit 1]
+
+$ atask add two
+lines
+! atask: title must be a single line
+!   hint: put longer text in the description (-b or --body-file)
+[exit 1]
+
+$ atask add x -b a --body-file -
+! atask: use either -b or --body-file, not both
+!   hint: run `atask add -h` for usage
+[exit 1]
+
+$ atask ls --format xml
+! atask: unknown format "xml"
+!   hint: use --format text, tsv or json
+[exit 1]
+
+$ atask frobnicate
+! atask: unknown command "frobnicate"
+!   hint: run `atask help` to see the commands
+[exit 1]
+
+$ atask version
+atask dev
+

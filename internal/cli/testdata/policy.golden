@@ -1,0 +1,206 @@
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask post question "Password reset?"
+1
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask post note started
+2
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask post start "not a preset here"
+! atask: unknown post name "start"
+!   hint: known names: question, done, note ([post] in config.toml)
+[exit 1]
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask comment 1 "more detail"
+1
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask keep-open "dev server"
+3
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask add x
+! atask: role "worker" may not do add (policy.roles.worker.deny)
+!   hint: ask someone with role human or editor to do it
+[exit 4]
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask edit 1 -p 1
+! atask: role "worker" may not do edit (policy.roles.worker.deny)
+!   hint: ask someone with role human or editor to do it
+[exit 4]
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask done 1
+! atask: role "worker" may not do done (policy.roles.worker.deny)
+!   hint: ask someone with role human to do it
+[exit 4]
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask cancel 1 -m no
+! atask: role "worker" may not do cancel (policy.roles.worker.deny)
+!   hint: ask someone with role human to do it
+[exit 4]
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask reopen 2
+! atask: role "worker" may not do reopen (policy.roles.worker.deny)
+!   hint: ask someone with role human to do it
+[exit 4]
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask resolve 1 --note x
+! atask: role "worker" may not do done (policy.roles.worker.deny)
+!   hint: ask someone with role human to do it
+[exit 4]
+
+$ ATASK_ROLE=worker ATASK_THREAD=web__login atask ls --mine --all
+atask-1       [waiting] Password reset? +question @lead
+atask-2       [done] started +note
+atask-3       dev server +keep
+
+$ ATASK_ROLE=editor ATASK_THREAD=web__login atask edit 1 -p 1
+1
+
+$ ATASK_ROLE=editor ATASK_THREAD=web__login atask edit 1 -s done
+! atask: role "editor" may not do done (policy.roles.editor.deny)
+!   hint: ask someone with role human to do it
+[exit 4]
+
+$ ATASK_ROLE=editor ATASK_THREAD=web__login atask edit 1 -s cancelled
+! atask: role "editor" may not do cancel (policy.roles.editor.deny)
+!   hint: ask someone with role human to do it
+[exit 4]
+
+$ ATASK_ROLE=editor ATASK_THREAD=web__login atask edit 2 -s open
+! atask: role "editor" may not do reopen (policy.roles.editor.deny)
+!   hint: ask someone with role human to do it
+[exit 4]
+
+$ ATASK_ROLE=editor ATASK_THREAD=web__login atask edit 1 -s open
+1
+
+$ ATASK_ROLE=guest ATASK_THREAD=web__login atask post question x
+! atask: role "guest" may not do post (policy.roles.guest.deny)
+!   hint: ask the lead
+[exit 4]
+
+$ ATASK_ROLE=guest ATASK_THREAD=web__login atask comment 1 x
+! atask: role "guest" may not do comment (policy.roles.guest.deny)
+!   hint: ask the lead
+[exit 4]
+
+$ ATASK_ROLE=guest ATASK_THREAD=web__login atask show 1
+atask-1 [open] Password reset?
+assignee: lead
+priority: 1
+labels:   question
+thread:   web__login
+created:  2026-01-02T03:05:00+09:00
+updated:  2026-01-02T03:13:00+09:00
+
+-- worker, 2026-01-02T03:07:00+09:00
+more detail
+
+$ ATASK_ROLE=lead ATASK_THREAD=web__login atask resolve 1 --note "No. Leave it out." --if open
+1
+
+$ ATASK_ROLE=lead ATASK_THREAD=web__login atask resolve 1 --if open
+! atask: item atask-1 is already done
+!   hint: check it with: atask show atask-1
+[exit 3]
+
+$ ATASK_ROLE=lead ATASK_THREAD=web__login atask resolve 1
+1
+
+$ ATASK_ROLE=lead ATASK_THREAD=web__login atask resolve 1 --if resolved
+! atask: --if takes only open (atask resolve is atask done now)
+!   hint: run `atask resolve -h` for usage
+[exit 1]
+
+$ ATASK_ROLE=lead ATASK_THREAD=web__login atask post done "Login form"
+4
+
+$ ATASK_ROLE=lead ATASK_THREAD=web__login atask close 4 --note checked
+4
+
+$ ATASK_ROLE=lead ATASK_THREAD=web__login atask close 4
+4
+
+$ ATASK_ROLE=lead ATASK_THREAD=web__login atask show 1
+atask-1 [done] Password reset?
+assignee: lead
+priority: 1
+labels:   question
+thread:   web__login
+created:  2026-01-02T03:05:00+09:00
+updated:  2026-01-02T03:14:00+09:00
+closed:   2026-01-02T03:14:00+09:00
+
+-- worker, 2026-01-02T03:07:00+09:00
+more detail
+
+-- lead, 2026-01-02T03:14:00+09:00
+No. Leave it out.
+
+$ ATASK_ROLE=lead ATASK_THREAD=web__login atask show 4 --format json
+{
+  "id": 4,
+  "status": "done",
+  "priority": 0,
+  "title": "Login form",
+  "assignee": "lead",
+  "labels": [
+    "done"
+  ],
+  "thread": "web__login",
+  "created_at": "2026-01-02T03:17:00+09:00",
+  "updated_at": "2026-01-02T03:18:00+09:00",
+  "closed_at": "2026-01-02T03:18:00+09:00",
+  "body": "",
+  "report": "",
+  "comments": [
+    {
+      "id": 3,
+      "author": "lead",
+      "body": "checked",
+      "created_at": "2026-01-02T03:18:00+09:00"
+    }
+  ]
+}
+
+$ ATASK_ROLE=lead ATASK_THREAD=web__login atask config show
+workspace: ~/proj/.atask (found by search)
+database:  ~/proj/.atask/atask.db
+config:    ~/proj/.atask/config.toml
+role:      lead
+thread:    web__login
+
+[identity]
+role_env = "ATASK_ROLE"
+default_role = "human"
+
+[thread]
+env = "ATASK_THREAD"
+
+[post]
+question = { status = "waiting", assignee = "lead" }
+done = { status = "review", assignee = "lead" }
+note = { status = "done" }
+
+[status.open]
+desc = "To do: the assignee moves it forward."
+
+[status.waiting]
+desc = "Waiting for an answer: the assignee is the one to answer."
+
+[status.review]
+desc = "Finished work waiting for a check."
+
+[status.done]
+desc = "Finished."
+
+[status.cancelled]
+desc = "Closed without being done (the reason is a comment)."
+
+[policy.roles.editor]
+deny = ["done", "cancel", "reopen"]
+
+[policy.roles.guest]
+deny = ["*"]
+ask = "ask the lead"
+
+[policy.roles.worker]
+deny = ["add", "edit", "done", "cancel", "reopen"]
+

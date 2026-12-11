@@ -1,0 +1,65 @@
+$ atask add "Login form" --thread web__fix-form
+1
+
+$ atask report 1 "Login form added: https://github.com/example/web/pull/19"
+1
+
+$ atask report 1 "PR #19 merged"
+! atask: the report of item atask-1 would carry local work information, so it could not go outside as it is; nothing was written. Rewrite it and run again (do not work around this check):
+! - #number: "#19" -> write a GitHub issue or pull request as its URL (https://github.com/<owner>/<repo>/pull/<n>); remove atask item numbers
+!   hint: keep what only this workspace knows in a comment (atask comment) or the description
+[exit 1]
+
+$ atask report 1 --replace "follows atask-12 and example/web#3"
+! atask: the report of item atask-1 would carry local work information, so it could not go outside as it is; nothing was written. Rewrite it and run again (do not work around this check):
+! - atask item number: "atask-12" -> remove it and say what the work is in plain words
+! - #number: "example/web#3" -> write a GitHub issue or pull request as its URL (https://github.com/<owner>/<repo>/pull/<n>); remove atask item numbers
+!   hint: keep what only this workspace knows in a comment (atask comment) or the description
+[exit 1]
+
+$ ATASK_THREAD=web__login atask report 1 "done in web__login"
+! atask: the report of item atask-1 would carry local work information, so it could not go outside as it is; nothing was written. Rewrite it and run again (do not work around this check):
+! - atask thread name: "web__login" -> remove it
+!   hint: keep what only this workspace knows in a comment (atask comment) or the description
+[exit 1]
+
+$ atask report 1 "fixed on web__fix-form"
+! atask: the report of item atask-1 would carry local work information, so it could not go outside as it is; nothing was written. Rewrite it and run again (do not work around this check):
+! - atask thread name: "web__fix-form" -> remove it
+!   hint: keep what only this workspace knows in a comment (atask comment) or the description
+[exit 1]
+
+$ atask report 1 "[done] the form"
+! atask: the report of item atask-1 would carry local work information, so it could not go outside as it is; nothing was written. Rewrite it and run again (do not work around this check):
+! - atask report label: "[done]" -> say it in plain words (what was decided, what is done)
+!   hint: keep what only this workspace knows in a comment (atask comment) or the description
+[exit 1]
+
+$ atask report 1
+Login form added: https://github.com/example/web/pull/19
+
+$ atask report 1 --body-file -
+< notes in _memo/plan.md
+< see kaizen 4
+! atask: the report of item atask-1 would carry local work information, so it could not go outside as it is; nothing was written. Rewrite it and run again (do not work around this check):
+! - local word from [outbound] in the atask config: "_memo/", "kaizen 4" -> remove it, or use a general word (a relative path inside the repository for a path)
+!   hint: keep what only this workspace knows in a comment (atask comment) or the description
+[exit 1]
+
+$ atask report 1 "Checked on a phone."
+! atask: the report of item atask-1 would carry local work information, so it could not go outside as it is; nothing was written. Rewrite it and run again (do not work around this check):
+! - local word from [outbound] in the atask config: "Login form added" -> remove it, or use a general word (a relative path inside the repository for a path)
+!   hint: the report already holds this; rewrite it with atask report atask-1 --replace --body-file -
+[exit 1]
+
+$ atask report 1 --replace "The form is in. https://github.com/example/web/pull/19"
+1
+
+$ atask report 1 "Checked on a phone."
+1
+
+$ atask report 1
+The form is in. https://github.com/example/web/pull/19
+
+Checked on a phone.
+

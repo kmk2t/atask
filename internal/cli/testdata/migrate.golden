@@ -1,0 +1,384 @@
+$ atask migrate
+0.x database (schema version 4): what would become items and comments
+  todos          6  numbers kept
+  entries        8  numbers + 1000
+  tickets        5  numbers 1009–1013
+  keep-open      1  number 1014
+  items         20  open 5, waiting 3, review 2, done 7, cancelled 3
+  comments       5  from closing notes
+open entries that would get no assignee: 3 ([post] names nobody for them)
+  (to say whose turn they are, write [post] with assignee = "<who>" in config.toml before --apply,
+   or use atask edit <n> -a <who> afterwards)
+awaiting, counts, open-count and keep answer as before for every thread
+nothing was written; to move the data: atask migrate --apply
+
+$ atask migrate --format tsv
+migrated	false
+from_version	4
+todos	6
+entries	8
+entry_offset	1000
+tickets	5
+keep_open	1
+items	20
+comments	5
+status_open	5
+status_waiting	3
+status_review	2
+status_done	7
+status_cancelled	3
+open_entries_without_assignee	3
+changed_threads	
+threads_no_items	
+
+$ atask migrate --format json
+{
+  "changed_threads": [],
+  "comments": 5,
+  "entries": 8,
+  "entry_offset": 1000,
+  "from_version": 4,
+  "items": 20,
+  "keep_open": 1,
+  "migrated": false,
+  "open_entries_without_assignee": 3,
+  "status": {
+    "cancelled": 3,
+    "done": 7,
+    "open": 5,
+    "review": 2,
+    "waiting": 3
+  },
+  "threads_no_items": [],
+  "tickets": 5,
+  "to_version": 7,
+  "todos": 6
+}
+
+$ atask ls
+! atask: the database is in the 0.x format (schema version 4); nothing was changed
+!   hint: run `atask migrate` to see what would be moved, then `atask migrate --apply`
+[exit 3]
+
+$ atask migrate --apply
+0.x database (schema version 4): what became items and comments
+  todos          6  numbers kept
+  entries        8  numbers + 1000
+  tickets        5  numbers 1009–1013
+  keep-open      1  number 1014
+  items         20  open 5, waiting 3, review 2, done 7, cancelled 3
+  comments       5  from closing notes
+open entries left without an assignee: 3 ([post] names nobody for them); to give them one: atask edit <n> -a <who>
+awaiting, counts, open-count and keep answer as before for every thread
+migrated: the database is now schema version 7
+
+$ atask migrate --apply
+nothing to migrate: the database is already in the current format
+
+$ atask migrate
+nothing to migrate: the database is already in the current format
+
+$ atask migrate --format json
+{
+  "migrated": false,
+  "reason": "the database is already in the current format"
+}
+
+$ atask migrate x
+! atask: migrate takes no positional arguments
+!   hint: run `atask migrate -h` for usage
+[exit 1]
+
+$ atask ls
+atask-1007    [waiting] CI を待つ +wait (api__search)
+atask-1006    [waiting] PR 作成 +request (api__search)
+atask-1014    dev server を動かしている +keep (api__search)
+atask-12      Review the login PR @管理 (web__login)
+atask-1005    [review] Login form done +done (web__login)
+atask-2       [waiting] Pick a name @さくら
+atask-1       Write the guide +docs +urgent @さくら (docs__guide)
+atask-1013    Docs +atask-core +doing (docs__guide)
+atask-1011    [review] UI +atask-core
+atask-1010    CLI +atask-core +ready
+
+$ atask ls --all --format tsv
+1008	done	0	use fts		decision	api__search	2026-01-11T11:00:00+09:00	2026-01-11T11:30:00+09:00	2026-01-11T11:30:00+09:00
+1007	waiting	0	CI を待つ		wait	api__search	2026-01-11T10:30:00+09:00	2026-01-11T10:30:00+09:00	
+1006	waiting	0	PR 作成		request	api__search	2026-01-11T10:00:00+09:00	2026-01-11T10:00:00+09:00	
+1014	open	0	dev server を動かしている		keep	api__search	2026-01-11T09:00:00+09:00	2026-01-11T09:00:00+09:00	
+12	open	0	Review the login PR	管理		web__login	2026-01-10T00:00:00+09:00	2026-01-10T12:30:00+09:00	
+1005	review	0	Login form done		done	web__login	2026-01-10T12:00:00+09:00	2026-01-10T12:00:00+09:00	
+1004	done	0	PR 作成		request	web__login	2026-01-10T11:00:00+09:00	2026-01-10T11:10:00+09:00	2026-01-10T11:10:00+09:00
+1003	done	0	no reset		decision	web__login	2026-01-10T10:05:00+09:00	2026-01-10T10:05:00+09:00	2026-01-10T10:05:00+09:00
+1002	done	0	Password reset?		question	web__login	2026-01-10T09:30:00+09:00	2026-01-10T10:00:00+09:00	2026-01-10T10:00:00+09:00
+1001	done	0	Login form		start	web__login	2026-01-10T09:00:00+09:00	2026-01-10T09:00:00+09:00	2026-01-10T09:00:00+09:00
+5	cancelled	0	Guide outline		docs		2026-01-06T00:00:00+09:00	2026-01-08T10:00:00+09:00	2026-01-08T00:00:00+09:00
+4	cancelled	0	Old idea				2026-01-06T00:00:00+09:00	2026-01-08T09:00:00+09:00	2026-01-08T00:00:00+09:00
+3	done	0	Ship the login form	session:web/login		web__login	2026-01-06T00:00:00+09:00	2026-01-07T15:00:00+09:00	2026-01-07T00:00:00+09:00
+2	waiting	0	Pick a name	さくら			2026-01-05T00:00:00+09:00	2026-01-06T13:00:00+09:00	
+1	open	0	Write the guide	さくら	docs,urgent	docs__guide	2026-01-05T00:00:00+09:00	2026-01-06T12:00:00+09:00	
+1013	open	0	Docs		atask-core,doing	docs__guide	2026-01-05T10:00:00+09:00	2026-01-05T10:00:00+09:00	
+1012	cancelled	0	Sync		atask-core		2026-01-03T12:00:00+09:00	2026-01-03T12:00:00+09:00	2026-01-03T12:00:00+09:00
+1011	review	0	UI		atask-core		2026-01-03T11:00:00+09:00	2026-01-03T11:00:00+09:00	
+1010	open	0	CLI		atask-core,ready		2026-01-02T11:00:00+09:00	2026-01-02T11:00:00+09:00	
+1009	done	0	Store		atask-core		2026-01-02T10:00:00+09:00	2026-01-02T10:00:00+09:00	2026-01-02T10:00:00+09:00
+
+$ atask show 1
+atask-1 [open] Write the guide
+assignee: さくら
+labels:   docs, urgent
+thread:   docs__guide
+created:  2026-01-05T00:00:00+09:00
+updated:  2026-01-06T12:00:00+09:00
+
+first draft
+
+- 次: outline
+- 場所: task/2026-01-05/guide/
+- 参照: PR me/x#1
+- 参照: 会話 ID: abc
+
+$ atask show 2
+atask-2 [waiting] Pick a name
+assignee: さくら
+created:  2026-01-05T00:00:00+09:00
+updated:  2026-01-06T13:00:00+09:00
+
+- 待ち: レビューの返事
+
+$ atask show 3
+atask-3 [done] Ship the login form
+assignee: session:web/login
+thread:   web__login
+created:  2026-01-06T00:00:00+09:00
+updated:  2026-01-07T15:00:00+09:00
+closed:   2026-01-07T00:00:00+09:00
+
+-- human, 2026-01-07T00:00:00+09:00
+shipped
+
+$ atask show 4
+atask-4 [cancelled] Old idea
+created:  2026-01-06T00:00:00+09:00
+updated:  2026-01-08T09:00:00+09:00
+closed:   2026-01-08T00:00:00+09:00
+
+was a thought
+
+-- human, 2026-01-08T00:00:00+09:00
+not needed
+
+$ atask show 5
+atask-5 [cancelled] Guide outline
+labels:   docs
+created:  2026-01-06T00:00:00+09:00
+updated:  2026-01-08T10:00:00+09:00
+closed:   2026-01-08T00:00:00+09:00
+
+-- human, 2026-01-08T00:00:00+09:00
+atask-1 にまとめた
+
+$ atask show 12
+atask-12 [open] Review the login PR
+assignee: 管理
+thread:   web__login
+created:  2026-01-10T00:00:00+09:00
+updated:  2026-01-10T12:30:00+09:00
+
+$ atask show 1001
+atask-1001 [done] Login form
+labels:   start
+thread:   web__login
+created:  2026-01-10T09:00:00+09:00
+updated:  2026-01-10T09:00:00+09:00
+closed:   2026-01-10T09:00:00+09:00
+
+$ atask show 1002
+atask-1002 [done] Password reset?
+labels:   question
+thread:   web__login
+created:  2026-01-10T09:30:00+09:00
+updated:  2026-01-10T10:00:00+09:00
+closed:   2026-01-10T10:00:00+09:00
+
+Do we need it?
+
+-- human, 2026-01-10T10:00:00+09:00
+No.
+
+$ atask show 1003
+atask-1003 [done] no reset
+labels:   decision
+thread:   web__login
+created:  2026-01-10T10:05:00+09:00
+updated:  2026-01-10T10:05:00+09:00
+closed:   2026-01-10T10:05:00+09:00
+
+as answered
+
+→ atask-1002
+
+$ atask show 1004
+atask-1004 [done] PR 作成
+labels:   request
+thread:   web__login
+created:  2026-01-10T11:00:00+09:00
+updated:  2026-01-10T11:10:00+09:00
+closed:   2026-01-10T11:10:00+09:00
+
+- ブランチ: feature/login
+
+-- human, 2026-01-10T11:10:00+09:00
+承認: PR 作成
+
+$ atask show 1005
+atask-1005 [review] Login form done
+labels:   done
+thread:   web__login
+created:  2026-01-10T12:00:00+09:00
+updated:  2026-01-10T12:00:00+09:00
+
+- PR: #7
+
+$ atask show 1006
+atask-1006 [waiting] PR 作成
+labels:   request
+thread:   api__search
+created:  2026-01-11T10:00:00+09:00
+updated:  2026-01-11T10:00:00+09:00
+
+$ atask show 1007
+atask-1007 [waiting] CI を待つ
+labels:   wait
+thread:   api__search
+created:  2026-01-11T10:30:00+09:00
+updated:  2026-01-11T10:30:00+09:00
+
+$ atask show 1008
+atask-1008 [done] use fts
+labels:   decision
+thread:   api__search
+created:  2026-01-11T11:00:00+09:00
+updated:  2026-01-11T11:30:00+09:00
+closed:   2026-01-11T11:30:00+09:00
+
+$ atask show 1009
+atask-1009 [done] Store
+labels:   atask-core
+created:  2026-01-02T10:00:00+09:00
+updated:  2026-01-02T10:00:00+09:00
+closed:   2026-01-02T10:00:00+09:00
+
+- チケット: atask core/T1
+- ファイル: notes/2026-01-01-atask/tickets/T1-store.md
+- todo: atask-1
+- repo: me/atask
+
+$ atask show 1010
+atask-1010 [open] CLI
+labels:   atask-core, ready
+created:  2026-01-02T11:00:00+09:00
+updated:  2026-01-02T11:00:00+09:00
+
+- チケット: atask core/T2
+- ファイル: notes/2026-01-01-atask/tickets/T2-cli.md
+- ブロック: T1
+- gate: [pr] PR #3 がマージされている (me/atask#3)
+- todo: atask-1
+- repo: me/atask
+
+$ atask show 1011
+atask-1011 [review] UI
+labels:   atask-core
+created:  2026-01-03T11:00:00+09:00
+updated:  2026-01-03T11:00:00+09:00
+
+- チケット: atask core/T3
+- ファイル: notes/2026-01-01-atask/tickets/T3-ui.md
+- todo: atask-1
+- repo: me/atask
+
+$ atask show 1012
+atask-1012 [cancelled] Sync
+labels:   atask-core
+created:  2026-01-03T12:00:00+09:00
+updated:  2026-01-03T12:00:00+09:00
+closed:   2026-01-03T12:00:00+09:00
+
+- チケット: atask core/T4
+- ファイル: notes/2026-01-01-atask/tickets/T4-sync.md
+- todo: atask-1
+- repo: me/atask
+
+$ atask show 1013
+atask-1013 [open] Docs
+labels:   atask-core, doing
+thread:   docs__guide
+created:  2026-01-05T10:00:00+09:00
+updated:  2026-01-05T10:00:00+09:00
+
+- チケット: atask core/T5
+- ファイル: notes/2026-01-01-atask/tickets/T5-docs.md
+- ブロック: T1, T2
+- issue: me/atask#9
+- 参照: PR me/atask#10
+- todo: atask-1
+- repo: me/atask
+
+$ atask show 1014
+atask-1014 [open] dev server を動かしている
+labels:   keep
+thread:   api__search
+created:  2026-01-11T09:00:00+09:00
+updated:  2026-01-11T09:00:00+09:00
+
+$ atask show 1015
+! atask: item atask-1015 not found
+!   hint: list items with: atask ls --all
+[exit 2]
+
+$ atask show 2 --format json
+{
+  "id": 2,
+  "status": "waiting",
+  "priority": 0,
+  "title": "Pick a name",
+  "assignee": "さくら",
+  "labels": [],
+  "thread": "",
+  "created_at": "2026-01-05T00:00:00+09:00",
+  "updated_at": "2026-01-06T13:00:00+09:00",
+  "closed_at": null,
+  "body": "- 待ち: レビューの返事",
+  "report": "",
+  "comments": []
+}
+
+$ atask ls -l atask-core --all
+atask-1013    Docs +atask-core +doing (docs__guide)
+atask-1012    [cancelled] Sync +atask-core
+atask-1011    [review] UI +atask-core
+atask-1010    CLI +atask-core +ready
+atask-1009    [done] Store +atask-core
+
+$ atask ls --thread web__login --all
+atask-3       [done] Ship the login form @session:web/login
+atask-12      Review the login PR @管理
+atask-1001    [done] Login form +start
+atask-1002    [done] Password reset? +question
+atask-1003    [done] no reset +decision
+atask-1004    [done] PR 作成 +request
+atask-1005    [review] Login form done +done
+
+$ atask ls -s waiting -a さくら
+atask-2       [waiting] Pick a name @さくら
+
+$ atask done 1005 -m 確認済み
+1005
+
+$ atask keep-open --off --thread api__search
+1014
+
+$ atask add "a new item"
+1015
+

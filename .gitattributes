@@ -1,0 +1,6 @@
+*_test.go                   outbound-guard=allow
+**/testdata/**              outbound-guard=allow
+plugins/tests/**            outbound-guard=allow
+README.md                   outbound-guard=allow
+docs/en/**                  outbound-guard=allow
+docs/ja/**                  outbound-guard=allow

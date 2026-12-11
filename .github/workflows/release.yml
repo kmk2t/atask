@@ -1,0 +1,107 @@
+name: Release
+
+# Nobody pushes tags by hand. This workflow creates the next patch tag.
+# A Go module's version is determined by the tag alone and there is no registry to publish to, so no Publish step is needed.
+# A tag pushed with GITHUB_TOKEN does not trigger workflows. release-check.yml has no push: tags trigger and is called from here.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: How to bump the version (patch; minor and major only when asked)
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      dry_run:
+        description: If true, only verify and show the next tag (no tag is created); can run on branches other than main
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: main only (except dry_run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - if: ${{ github.ref != 'refs/heads/main' && !inputs.dry_run }}
+        run: |
+          echo "::error::release.yml must run on main (current ref is ${GITHUB_REF})"
+          exit 1
+
+  release-check:
+    needs: guard
+    uses: ./.github/workflows/release-check.yml
+
+  tag:
+    name: Create the next tag
+    needs: release-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Decide the next tag
+        id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --paginate \
+            --jq '.[] | select(.ref | test("^refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$")) | "\(.object.sha) \(.ref | ltrimstr("refs/tags/"))"' \
+            > "$RUNNER_TEMP/tags.txt"
+          latest=$(cut -d ' ' -f 2 "$RUNNER_TEMP/tags.txt" | sort -V | tail -n 1)
+          if [ -z "$latest" ]; then
+            tag=v0.1.0
+          else
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            case "$BUMP" in
+              major) tag="v$((major + 1)).0.0" ;;
+              minor) tag="v${major}.$((minor + 1)).0" ;;
+              patch) tag="v${major}.${minor}.$((patch + 1))" ;;
+              *) echo "::error::bump must be one of patch, minor, major (${BUMP})"; exit 1 ;;
+            esac
+          fi
+          existing=$(awk -v sha="$GITHUB_SHA" '$1 == sha { print $2 }' "$RUNNER_TEMP/tags.txt" | sort -V | tail -n 1)
+          {
+            echo "tag=$tag"
+            echo "existing=$existing"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## Release"
+            echo ""
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Latest tag | ${latest:-none} |"
+            echo "| bump | ${BUMP} |"
+            echo "| Next tag | \`${tag}\` |"
+            echo "| Commit | \`${GITHUB_SHA}\` |"
+            echo "| dry run | ${DRY_RUN} |"
+            if [ -n "$existing" ]; then echo "| Tag on this commit | ${existing} |"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=next tag::${tag} (latest ${latest:-none}, bump ${BUMP}, dry run ${DRY_RUN}, commit ${GITHUB_SHA:0:7}${existing:+, already tagged ${existing}})"
+
+      - name: Stop if this commit already has a tag
+        if: ${{ !inputs.dry_run && steps.next.outputs.existing != '' }}
+        env:
+          EXISTING: ${{ steps.next.outputs.existing }}
+        run: |
+          echo "::error::This commit is already tagged ${EXISTING}. Run again after a new commit lands on main"
+          exit 1
+
+      - name: Create the tag
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.next.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" > /dev/null
+          echo "Created tag ${TAG}: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}" >> "$GITHUB_STEP_SUMMARY"

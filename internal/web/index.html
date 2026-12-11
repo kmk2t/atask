@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="atask-token" content="{{.Token}}">
+<meta name="atask-interval" content="{{.Interval}}">
+<title>atask</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<header class="bar">
+  <h1>atask</h1>
+  <p class="actor">acting as <strong id="actor">…</strong></p>
+  <p id="live" class="live" role="status"></p>
+</header>
+
+<form id="filters" class="filters" role="search">
+  <label>Status
+    <select name="status">
+      <option value="unfinished">unfinished</option>
+      <option value="waiting,review">waiting, review</option>
+      <option value="open">open</option>
+      <option value="waiting">waiting</option>
+      <option value="review">review</option>
+      <option value="closed" data-more-statuses-before>closed (done, cancelled)</option>
+      <option value="done">done</option>
+      <option value="cancelled">cancelled</option>
+      <option value="all">all</option>
+    </select>
+  </label>
+  <label>Assignee <select name="assignee"><option value="">any</option></select></label>
+  <label>Label <select name="label"><option value="">any</option></select></label>
+  <label>Thread <select name="thread"><option value="">any</option></select></label>
+  <label class="grow">Search <input type="search" name="q" placeholder="title or description"></label>
+</form>
+
+<details id="legend" class="legend">
+  <summary>What the statuses and labels mean</summary>
+  <h2 class="legend-heading">Statuses</h2>
+  <dl id="status-legend" class="fields"></dl>
+  <h2 class="legend-heading">Labels</h2>
+  <div id="label-legend"></div>
+</details>
+
+<main class="layout">
+  <section class="list" aria-labelledby="list-heading">
+    <h2 id="list-heading" class="count"><span id="count">Items</span></h2>
+    <div class="scroll">
+      <table id="items">
+        <thead>
+          <tr><th scope="col" class="num">Item</th><th scope="col" class="num">P</th><th scope="col">Status</th><th scope="col">Title</th><th scope="col">Assignee</th><th scope="col">Thread</th><th scope="col">Updated</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="detail" class="detail" aria-labelledby="detail-heading" hidden>
+    <p class="back"><a id="back" href="#">← Items</a></p>
+    <div id="view"></div>
+    <div class="actions">
+      <p id="result" class="result" role="status"></p>
+      <form id="done-form">
+        <label for="done-note">Done, with a note (optional)</label>
+        <textarea id="done-note" name="note" rows="2"></textarea>
+        <button type="submit">Done</button>
+      </form>
+      <div class="row">
+        <form id="status-form">
+          <label for="status-select">Status</label>
+          <select id="status-select" name="status"></select>
+          <button type="submit">Set status</button>
+        </form>
+        <form id="priority-form">
+          <label for="priority-input">Priority (0 removes it)</label>
+          <input id="priority-input" name="priority" type="number" min="0" step="1" required>
+          <button type="submit">Set priority</button>
+        </form>
+      </div>
+      <form id="labels-form" aria-labelledby="labels-heading">
+        <h3 id="labels-heading" class="form-heading">Labels</h3>
+        <div class="row">
+          <p class="field">
+            <label for="label-add">Put on (a,b)</label>
+            <input id="label-add" name="add" list="label-options" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="label-help">
+          </p>
+          <p class="field">
+            <label for="label-remove">Take off (a,b)</label>
+            <input id="label-remove" name="remove" list="item-label-options" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+          </p>
+        </div>
+        <p id="label-help" class="hint">What each label is for: “What the statuses and labels mean” above the list.</p>
+        <datalist id="label-options"></datalist>
+        <datalist id="item-label-options"></datalist>
+        <button type="submit">Change labels</button>
+      </form>
+      <form id="report-form">
+        <label for="report-body">Add to the report</label>
+        <textarea id="report-body" name="body" rows="3" required aria-describedby="report-help"></textarea>
+        <p id="report-help" class="hint">What was done and what was found, in words that can go outside as they are: GitHub links as URLs, no item numbers or local paths.</p>
+        <p class="submit"><button type="submit">Add to report</button> <span class="hint">or ⌘/Ctrl + Enter</span></p>
+      </form>
+      <form id="comment-form">
+        <label for="comment-body">Comment</label>
+        <textarea id="comment-body" name="body" rows="4" required></textarea>
+        <p class="submit"><button type="submit">Add comment</button> <span class="hint">or ⌘/Ctrl + Enter</span></p>
+      </form>
+    </div>
+  </section>
+  <p id="empty-detail" class="empty">Choose an item to see its description and comments.</p>
+</main>
+</body>
+</html>

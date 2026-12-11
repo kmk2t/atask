@@ -1,0 +1,85 @@
+# A config written for atask 0.x, kept to check that it is still read as it is.
+# The workspace was ~/work/.atask (`atask init ~/work`); under ~/work it is found from the cwd.
+
+[identity]
+# The session manager passes the role (worker / designer) in AGENT_ROLE. The manager's own session has none,
+# so it gets default_role.
+role_env = "AGENT_ROLE"
+default_role = "manager"
+
+[thread]
+# The session manager passes ATASK_THREAD=<repo>__<task> / task__<task> when it starts or resumes a session.
+env = "ATASK_THREAD"
+
+# A fallback for sessions started by hand.
+[[thread.rules]]
+pattern  = '^~/work/task/(?:\d{4}-\d{2}-\d{2}/)?(?P<task>[^/]+)'
+template = "task__{task}"
+
+[[thread.rules]]
+pattern  = '^~/work/(?P<repo>[^/_.][^/]*)/(?P<task>[^/]+)'
+template = "{repo}__{task}"
+
+[inbox]
+# The 8 default kinds, plus wait (needs no reply).
+kinds = [
+  { name = "start",    awaits_reply = false },
+  { name = "decision", awaits_reply = false },
+  { name = "question", awaits_reply = true },
+  { name = "request",  awaits_reply = true },
+  { name = "blocker",  awaits_reply = true },
+  { name = "done",     awaits_reply = true },
+  { name = "answer",   awaits_reply = false },
+  { name = "approval", awaits_reply = false },
+  { name = "wait",     awaits_reply = false },
+]
+
+# Workers and designers only write. Resolving, closing, todos and ticket states (designers up to ready) are
+# the manager's.
+[policy.roles.worker]
+deny = ["entry.resolve", "entry.close", "todo.*", "ticket.status", "ticket.sync"]
+ask  = "ask the manager (post a [request])"
+
+[policy.roles.designer]
+deny = ["entry.resolve", "entry.close", "todo.*", "ticket.status:doing,review,done,cancelled"]
+ask  = "ask the manager (post a [request])"
+
+[ticket]
+block_line_prefixes = ["- ブロック:", "ブロック:"]
+
+[history]
+# export/ as a local git repository, one commit per write (never pushed).
+mode = "git"
+
+[messages]
+lang = "ja"
+
+# ---- one-time import of Markdown files ----------------------------------------------
+# The format of a Markdown todo list (Japanese).
+[import.todo]
+closed = [
+  { pattern = '\s*:\s*(?P<date>\d{4}-\d{2}-\d{2})\s*実施済み(?:（(?P<note>[^）]*)）)?', status = "done" },
+  { pattern = '\s*:\s*(?P<date>\d{4}-\d{2}-\d{2})\s*中止(?:（(?P<note>[^）]*)）)?', status = "cancelled" },
+  { pattern = '\s*:\s*(?P<date>\d{4}-\d{2}-\d{2})\s*統合（→\s*(?P<note>.*)）', status = "merged" },
+  { pattern = '\s*:\s*(?P<date>\d{4}-\d{2}-\d{2})\s*(?P<note>.*)$', status = "done" },
+]
+patterns = [
+  '\s+:\s+(?P<body>\d{4}-\d{2}-\d{2}\s.*)$',
+  '（担当:\s*(?P<owner>[^、）]*)(?:、(?P<body>[^）]*))?）',
+  '[。\s]*次:\s*(?P<next>.*?)\s*$',
+  '\s*※待ち:\s*(?P<waiting>.*?)\s*$',
+  '\s*ブロック:\s*(?P<waiting>.*?)\s*$',
+  '\s*→\s*(?P<place>(?:~/|task/|notes/)[^\s、。）]+)',
+  '\s*※(?P<body>急がない)',
+]
+field_lines = {}
+strike = false
+title_trim = "。、"
+
+# The format of an inbox file (.inbox/<thread>.md).
+[import.inbox]
+status = '^- status:\s*(?P<status>[a-z]+)\s*(?:[（(](?P<note>.*)[）)])?\s*$'
+status_map = { answered = "resolved" }
+keep_open = '^- keep-open:\s*(?P<value>.*)$'
+keep_open_off = '^(?:なし|no$|none$)'
+author = "worker"

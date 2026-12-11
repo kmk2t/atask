@@ -1,0 +1,23 @@
+{
+  "allow": [
+    "0BSD",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BlueOak-1.0.0",
+    "CC-BY-3.0",
+    "CC-BY-4.0",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "Python-2.0",
+    "Unlicense"
+  ],
+  "exceptions": [
+    {
+      "name": "modernc.org/mathutil",
+      "license": "Unknown",
+      "reason": "go-licenses cannot identify the license file in the distributed module. The upstream (gitlab.com/cznic/mathutil) LICENSE is BSD-3-Clause"
+    }
+  ]
+}

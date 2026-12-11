@@ -1,0 +1,34 @@
+== a__waiting-request.md
+open_count: 1
+keep_reason: 
+pending_of: request
+== b__done-keep-open.md
+open_count: 1
+keep_reason: 開発サーバーを動かしている
+pending_of: done
+== c__keep-open-off.md
+open_count: 0
+keep_reason: 
+pending_of: 
+== d__question-not-last.md
+open_count: 1
+keep_reason: 
+pending_of: 
+== e__keep-open-none.md
+open_count: 0
+keep_reason: 
+pending_of: 
+== zz__missing.md
+open_count: -
+keep_reason: 
+pending_of: 
+== 
+open_count: -
+keep_reason: 
+pending_of: 
+== inbox_counts
+a__waiting-request.md	1
+b__done-keep-open.md	3
+c__keep-open-off.md	3
+d__question-not-last.md	1
+e__keep-open-none.md	0
