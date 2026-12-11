@@ -1,5 +1,6 @@
 name: Release
 
+# Nobody pushes tags by hand. This workflow creates the next patch tag.
 # A Go module's version is determined by the tag alone and there is no registry to publish to, so no Publish step is needed.
 # A tag pushed with GITHUB_TOKEN does not trigger workflows. release-check.yml has no push: tags trigger and is called from here.
 on:
@@ -45,13 +46,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
       - name: Decide the next tag
         id: next
         env:
@@ -63,10 +57,20 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --paginate \
             --jq '.[] | select(.ref | test("^refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$")) | "\(.object.sha) \(.ref | ltrimstr("refs/tags/"))"' \
             > "$RUNNER_TEMP/tags.txt"
-          scripts/next-tag.sh "$BUMP" "$RUNNER_TEMP/tags.txt" "$GITHUB_SHA" > "$RUNNER_TEMP/next.txt"
-          latest=$(sed -n 's/^latest=//p' "$RUNNER_TEMP/next.txt")
-          tag=$(sed -n 's/^tag=//p' "$RUNNER_TEMP/next.txt")
-          existing=$(sed -n 's/^existing=//p' "$RUNNER_TEMP/next.txt")
+          latest=$(cut -d ' ' -f 2 "$RUNNER_TEMP/tags.txt" | sort -V | tail -n 1)
+          # v0.1.3 and v0.1.4 are retracted in go.mod and never made again (skip them if a minor bump ever reaches v0.1.x).
+          if [ -z "$latest" ]; then
+            tag=v0.0.1
+          else
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            case "$BUMP" in
+              major) tag="v$((major + 1)).0.0" ;;
+              minor) tag="v${major}.$((minor + 1)).0" ;;
+              patch) tag="v${major}.${minor}.$((patch + 1))" ;;
+              *) echo "::error::bump must be one of patch, minor, major (${BUMP})"; exit 1 ;;
+            esac
+          fi
+          existing=$(awk -v sha="$GITHUB_SHA" '$1 == sha { print $2 }' "$RUNNER_TEMP/tags.txt" | sort -V | tail -n 1)
           {
             echo "tag=$tag"
             echo "existing=$existing"

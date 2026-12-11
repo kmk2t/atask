@@ -3,7 +3,7 @@ module github.com/kmk2t/atask
 go 1.26.0
 
 // Keep these lines in every later version: the Go proxy reads retractions from the highest
-// version it knows.
+// version it knows. These versions are never made again (skip them if a minor bump ever reaches v0.1.x).
 retract (
 	v0.1.4 // Contains retractions only.
 	v0.1.3 // Published before the version history was restarted at v0.0.1.
