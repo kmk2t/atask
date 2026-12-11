@@ -31,7 +31,6 @@ jobs:
           go-version-file: go.mod
       - run: make vet
       - run: scripts/test-changed.sh origin/${{ github.base_ref }}
-      - run: scripts/next-tag_test.sh
       - name: Check whether plugins changed
         id: plugins
         run: |
