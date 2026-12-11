@@ -87,13 +87,14 @@ Lists items, one per line. Without flags: every item that is not finished (`open
 every thread.
 
 ```
-atask ls [-s <status,…>] [-a <who>] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
+atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
 ```
 
 | Flag | Shows only |
 |------|------------|
 | `-s`, `--status <a,b>` | Items in one of these statuses. When given, it replaces the default and also `--all` / `--closed`. Any one-word name is accepted, also a status config.toml no longer lists; such a name prints `atask: warning: status "…" is not in config.toml (see: atask statuses)` on stderr (exit code 0) |
 | `-a`, `--assignee <who>` | Items of exactly this assignee. `-a ""` selects the items without an assignee |
+| `--who people\|agents\|nobody` | Items assigned to one of [`[assignees] people`](configuration.md#assignees), to anyone else, or to nobody. Not together with `-a` |
 | `-l`, `--label <a,b>` | Items that have **every one** of these labels |
 | `--thread <name>` | Items of this thread, ordered by number |
 | `--mine` | Items of the current thread (from `ATASK_THREAD` or the working directory), ordered by number. Not together with `--thread` |
@@ -171,6 +172,60 @@ $ atask ls --mine
 atask: cannot tell which thread to use in ~/work
   hint: pass --thread <name>, set ATASK_THREAD, or add a [[thread.rules]] entry to config.toml that matches this directory
 ```
+
+## board
+
+The unfinished items by whose turn they are, each part grouped by assignee: who has to do or answer something,
+who owes an answer or a check, and who has work in hand.
+
+```
+atask board [-l a,b] [--all]
+```
+
+| Part | Items |
+|------|-------|
+| Waiting for people | `open`, `waiting` or `review`, assigned to one of [`[assignees] people`](configuration.md#assignees): a person has to do it or answer it |
+| Waiting for an answer or a check | `waiting` or `review`, assigned to anyone else (an agent) or to nobody: a question, a request or a finished piece of work |
+| In progress | `open`, assigned to an agent |
+| Not assigned | `open` without an assignee: the number only (`--all` lists them) |
+| Put aside | the [parked](items.md#parked-statuses) statuses: the numbers only |
+
+| Flag | Meaning |
+|------|---------|
+| `-l`, `--label <a,b>` | Only items that have every one of these labels |
+| `--all` | Also list the open items nobody is assigned to |
+
+People come first, in the order config.toml lists them; then agents by name; then no assignee. Within an
+assignee, the order is the one of `atask ls`. Without `[assignees]` every assignee counts as an agent, and the
+first part says how to name the people.
+
+```console
+$ atask board
+Waiting for people: 2
+  alice: 2
+    atask-2    P1 [waiting] Which name?
+    atask-1       Try it on the phone
+
+Waiting for an answer or a check: 2
+  lead: 2
+    atask-4       [review] Merged the fix +done (w1)
+    atask-3       [waiting] May I drop the old flag? +question (w1)
+
+In progress: 2
+  lead: 1
+    atask-6       Plan the next release
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+
+Not assigned: 1 open
+  (list them: atask board --all, or atask ls --who nobody)
+Put aside: backlog 1, blocked 1 (atask ls -s backlog,blocked)
+```
+
+`--format tsv` prints `section assignee` (`people`, `answers`, `progress`, or `nobody` for the open items without
+an assignee) and then the ten columns of `ls`. `--format json` prints `sections` (each with `key`, `title`,
+`desc`, `count` and `groups` of `assignee`, `person` and `items`), `unassigned`, `parked` (`status`, `count`)
+and `people`.
 
 ## show
 
@@ -540,11 +595,14 @@ $ atask web
 atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
 ```
 
-The page has the list on the left and one item on the right:
+The page has two views, **Board** and **List**, on the left and one item on the right:
 
+- **Board** (the default): the parts of [`atask board`](#board), each by assignee, with people marked; the open
+  items nobody has taken fold out under "Not assigned", and the parked counts link to the list of that status.
+  On a phone the parts stack in one column and each title is cut to two lines.
 - **List**: filter by status (unfinished by default; `closed` and `all` show finished items too), assignee,
   label, thread, and text in the title or description. It shows up to 500 items; narrow the filters for the rest.
-  The filters and the open item are kept in the address (`#status=all&item=12`), so a reload or a bookmark
+  The filters and the open item are kept in the address (`#view=list&status=all&item=12`), so a reload or a bookmark
   keeps them. The status filter also has the parked statuses of config.toml (not in "unfinished") and any
   status items have that config.toml no longer lists; each choice shows its description as a tooltip, and so does
   each label of the label filter. "What the statuses and labels mean" under the filters lists them all: the

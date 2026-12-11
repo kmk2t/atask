@@ -129,6 +129,7 @@ func New(ctx context.Context, opt Options) (*Server, error) {
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(assets)))
 	mux.HandleFunc("GET /api/items", s.list)
+	mux.HandleFunc("GET /api/board", s.board)
 	mux.HandleFunc("GET /api/items/{id}", s.show)
 	mux.HandleFunc("GET /api/meta", s.meta)
 	mux.HandleFunc("GET /api/version", s.version)
@@ -287,6 +288,51 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+func (s *Server) board(w http.ResponseWriter, r *http.Request) {
+	var labels []string
+	if l := r.URL.Query().Get("label"); l != "" {
+		labels = strings.Split(l, ",")
+	}
+	b, err := item.LoadBoard(r.Context(), s.opt.Store, s.config(), labels)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	type group struct {
+		Assignee string     `json:"assignee"`
+		Person   bool       `json:"person"`
+		Items    []listItem `json:"items"`
+	}
+	type section struct {
+		Key    string  `json:"key"`
+		Title  string  `json:"title"`
+		Desc   string  `json:"desc"`
+		Count  int     `json:"count"`
+		Groups []group `json:"groups"`
+	}
+	short := func(list []store.Item) []listItem {
+		out := make([]listItem, len(list))
+		for i, it := range list {
+			out[i] = newListItem(it)
+		}
+		return out
+	}
+	out := struct {
+		Sections   []section          `json:"sections"`
+		Unassigned []listItem         `json:"unassigned"`
+		Parked     []item.StatusCount `json:"parked"`
+		People     []string           `json:"people"`
+	}{Sections: []section{}, Unassigned: short(b.Unassigned), Parked: b.Parked, People: b.People}
+	for _, sec := range b.Sections {
+		s := section{Key: sec.Key, Title: sec.Title, Desc: sec.Desc, Count: sec.Count, Groups: []group{}}
+		for _, g := range sec.Groups {
+			s.Groups = append(s.Groups, group{Assignee: g.Assignee, Person: g.Person, Items: short(g.Items)})
+		}
+		out.Sections = append(out.Sections, s)
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
 func (s *Server) show(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
@@ -357,6 +403,7 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 		"label_groups":  groups,
 		"labels_listed": cfg.Labels != nil,
 		"assignees":     keys(assignees),
+		"people":        cfg.Assignees.People,
 	})
 }
 

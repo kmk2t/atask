@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -119,6 +120,7 @@ func cmdLs(c *ctx, args []string) error {
 	fs := c.flags("ls")
 	status := strFlag(fs, "only these statuses (a,b); any name, also one config.toml no longer lists", "s", "status")
 	assignee := strFlag(fs, "only items of this assignee", "a", "assignee")
+	who := fs.String("who", "", "only items assigned to people ([assignees] people in config.toml), to agents (anyone else), or to nobody")
 	labelArgs := listVar(fs, "only items with every one of these labels", "l", "label")
 	threadFlag := fs.String("thread", "", "only this thread, in order")
 	mine := fs.Bool("mine", false, "only the current thread, in order")
@@ -140,6 +142,10 @@ func cmdLs(c *ctx, args []string) error {
 		return usage("ls", "use either --thread or --mine")
 	case *since != "" && !validSince(*since):
 		return usage("ls", "--since takes yyyy-MM-dd or an ISO 8601 time like 2006-01-02T15:04:05+09:00")
+	case *who != "" && !slices.Contains(config.WhoKinds, *who):
+		return usage("ls", "--who takes "+strings.Join(config.WhoKinds, ", "))
+	case *who != "" && (set["a"] || set["assignee"]):
+		return usage("ls", "use either -a or --who")
 	}
 	f := store.Filter{Since: *since, Grep: *grep}
 	switch {
@@ -187,6 +193,9 @@ func cmdLs(c *ctx, args []string) error {
 	list, err := c.st.List(context.Background(), f)
 	if err != nil {
 		return err
+	}
+	if *who != "" {
+		list = slices.DeleteFunc(list, func(it store.Item) bool { return c.cfg.Who(it.Assignee) != *who })
 	}
 	switch c.format {
 	case "json":

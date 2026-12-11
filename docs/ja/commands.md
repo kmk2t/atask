@@ -83,13 +83,14 @@ atask: label "two words" must not contain spaces or commas
 項目を 1 行ずつ出します。フラグなしでは、終わっていない項目（`open`・`waiting`・`review`）を、thread を問わずすべて出します。
 
 ```
-atask ls [-s <status,…>] [-a <who>] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
+atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
 ```
 
 | フラグ | 出すもの |
 |--------|----------|
 | `-s`、`--status <a,b>` | このステータスのどれかの項目。書くと、既定と `--all` / `--closed` より優先される。1 語の名前ならどれでも受ける（config.toml から外したステータスも）。設定に無い名前は stderr に `atask: warning: status "…" is not in config.toml (see: atask statuses)` を出す（終了コードは 0） |
 | `-a`、`--assignee <who>` | 担当者がこれと完全に一致する項目。`-a ""` は担当者のない項目 |
+| `--who people\|agents\|nobody` | 担当者が [`[assignees] people`](configuration.md#assignees) の誰か（人）・それ以外（エージェント）・なしの項目。`-a` とは一緒に使えない |
 | `-l`、`--label <a,b>` | 書いたラベルを**全部**持つ項目 |
 | `--thread <name>` | この thread の項目を番号順に |
 | `--mine` | 今の thread（`ATASK_THREAD` か cwd から決まる）の項目を番号順に。`--thread` とは一緒に使えない |
@@ -164,6 +165,58 @@ $ atask ls --mine
 atask: cannot tell which thread to use in ~/work
   hint: pass --thread <name>, set ATASK_THREAD, or add a [[thread.rules]] entry to config.toml that matches this directory
 ```
+
+## board
+
+終わっていない項目を「いま誰の番か」で分けて、それぞれ担当者ごとにまとめて出します。誰が手を動かす・答える番か、誰が返事・確認を
+返す番か、誰が作業を手にしているかが分かります。
+
+```
+atask board [-l a,b] [--all]
+```
+
+| 区分 | 項目 |
+|------|------|
+| Waiting for people（人の番） | `open`・`waiting`・`review` で、担当者が [`[assignees] people`](configuration.md#assignees) の誰か。人が手を動かすか答える |
+| Waiting for an answer or a check（返事・確認待ち） | `waiting`・`review` で、担当者がそれ以外（エージェント）かなし。質問・依頼・終わった作業の報告 |
+| In progress（進行中） | `open` で、担当者がエージェント |
+| Not assigned（担当なし） | 担当者のない `open`。件数だけ（`--all` で一覧） |
+| Put aside（置いておく） | [parked](items.md#置いておくステータスparked) のステータス。件数だけ |
+
+| フラグ | 意味 |
+|--------|------|
+| `-l`、`--label <a,b>` | 書いたラベルを全部持つ項目だけ |
+| `--all` | 担当者のない open の項目も一覧にする |
+
+並びは、人（config.toml に書いた順）→ エージェント（名前順）→ 担当者なし。担当者の中は `atask ls` と同じ順です。
+`[assignees]` が無いときは、どの担当者もエージェント扱いで、最初の区分に人の書き方が出ます。
+
+```console
+$ atask board
+Waiting for people: 2
+  alice: 2
+    atask-2    P1 [waiting] Which name?
+    atask-1       Try it on the phone
+
+Waiting for an answer or a check: 2
+  lead: 2
+    atask-4       [review] Merged the fix +done (w1)
+    atask-3       [waiting] May I drop the old flag? +question (w1)
+
+In progress: 2
+  lead: 1
+    atask-6       Plan the next release
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+
+Not assigned: 1 open
+  (list them: atask board --all, or atask ls --who nobody)
+Put aside: backlog 1, blocked 1 (atask ls -s backlog,blocked)
+```
+
+`--format tsv` は `区分 担当者`（`people`・`answers`・`progress`、担当者のない open は `nobody`）に続けて `ls` の 10 列を出します。
+`--format json` は `sections`（それぞれ `key`・`title`・`desc`・`count` と、`assignee`・`person`・`items` を持つ `groups`）・
+`unassigned`・`parked`（`status`・`count`）・`people` を出します。
 
 ## show
 
@@ -520,11 +573,14 @@ $ atask web
 atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
 ```
 
-画面は、左に一覧、右に 1 件です。
+画面は、左に **Board** と **List** の 2 つの見方、右に 1 件です。
 
-- **一覧**: ステータス（既定は終わっていないもの。`closed` と `all` で閉じたものも）・担当者・ラベル・thread・
+- **Board**（既定）: [`atask board`](#board) の区分を担当者ごとに出し、人の担当には印を付けます。誰も手にしていない open の
+  項目は「Not assigned」を開くと出て、置いておく項目の件数はそのステータスの一覧へのリンクです。スマホでは区分を 1 列に
+  並べ、題名は 2 行で切ります。
+- **一覧**（List）: ステータス（既定は終わっていないもの。`closed` と `all` で閉じたものも）・担当者・ラベル・thread・
   題名と説明の文字列で絞り込めます。出すのは 500 件までで、それより多いときは絞り込みます。絞り込みと開いている
-  項目はアドレス（`#status=all&item=12`）に入るので、読み直しやブックマークでも残ります。ステータスの絞り込みには、
+  項目はアドレス（`#view=list&status=all&item=12`）に入るので、読み直しやブックマークでも残ります。ステータスの絞り込みには、
   config.toml の parked のステータス（unfinished には入らない）と、config.toml から外したが項目に残っているステータスも
   出ます。ステータスとラベルの選択肢にマウスを載せると説明が出て、絞り込みの下の「What the statuses and labels mean」に
   全部の説明があります（ステータス、`[labels]` のラベルをまとまりごとに〈付ける人つき〉、atask の使うラベル、拒否するラベル）。

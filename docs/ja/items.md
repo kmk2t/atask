@@ -128,6 +128,20 @@ atask は中身を確かめません。動かしている**役割**とも関係�
 - `atask edit <n> -a <who>` で項目を回します。`-a ""` で空にします。
 - `post` は、プリセットから担当者を入れます（`[post] question = { status = "waiting", assignee = "lead" }`）。
 
+### 人とエージェント
+
+担当者は「いま誰の番か」です。置いてあるだけで誰も動いていない項目には担当者を付けず、手にした人・エージェントが付けます。
+config.toml の [`[assignees] people`](configuration.md#assignees) にどの担当者が人かを書くと、終わっていない項目が 3 つに分かれます。
+
+| 区分 | 項目 | 見方 |
+|------|------|------|
+| 人の番 | 担当者が人（`open`・`waiting`・`review`） | `atask ls --who people` |
+| 返事・確認待ち | 担当者がエージェントかなしで、`waiting`・`review` | `atask ls --who agents -s waiting,review`（なしは `--who nobody`） |
+| 進行中 | 担当者がエージェントで、`open` | `atask ls --who agents -s open` |
+
+担当者のない `open` は、まだ誰も手にしていない項目です（`atask ls --who nobody`）。[`atask board`](commands.md#board) は
+3 つを担当者ごとにまとめて出し、`atask web` も同じボードで開きます。
+
 ## 優先度
 
 1 以上の数で、小さいほど上です。付けなくてもかまいません。`0` は「なし」で、tsv と json では、優先度のない項目は `0` と出ます。

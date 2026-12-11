@@ -26,6 +26,13 @@ You are the coordinator. Other sessions (workers, designers) do the work; you ha
 - To add to an item without closing it: `atask comment <n> '<text>'`.
 - Items that need the human: `atask edit <n> -a user` and ask with `/atask:ask-user`. When you ask, explain the work in plain words (what it is for, what happens if the human picks or closes it) and put the ticket number last, in parentheses, written `(atask-1234)`; ask unrelated items in separate questions. A hook denies questions that only give a number and a short title.
 
+## Whose turn it is
+
+- The assignee is whose turn it is now. Yours: answers and checks (`waiting`, `review`), and the open items you act on next (a new request to hand out, a new problem to sort). The human's (`user` above): what only they can do or decide, `open` or `waiting`. A worker's: what it has in hand.
+- An item that only sits on the list, with nobody acting on it (a note, a sorted problem, the parent of tickets), has no assignee: `atask edit <n> -a ''`. Hand it out or park it (`-s backlog`) when it is time.
+- When a worker's session ends with its item still open, close the item or take the worker's name off it.
+- `atask board` shows the turns at a glance: waiting for people, answers and checks the agents owe, work in hand; `atask web` opens on the same board.
+
 ## Handing out tickets
 
 - Tickets are items whose description names the item they are part of (`part of: atask-<n>`): `atask ls --grep 'part of: atask-<n>' --all` lists one design's tickets. The open ones may start; the ones that wait for another ticket are `blocked`. When the blocker is done: `atask edit <n> -s open`. A ticket that should not start yet: `atask edit <n> -s backlog`.
@@ -35,7 +42,7 @@ You are the coordinator. Other sessions (workers, designers) do the work; you ha
 
 - Run `atask-agent watch` in the background (Bash with `run_in_background`; `--timeout <seconds>` makes it give up). It ends when a new waiting or review item arrives and prints it; then run `/atask:inbox`, and start `atask-agent watch` again.
 - When the human talks to you, a one-line hint tells you how many items wait for you (the plugin option `inbox_hint` turns it off).
-- Useful views: `atask ls -s waiting,review` (everything stuck on someone), `atask ls --thread <thread> --all` (one piece of work in order), `atask show <n>`.
+- Useful views: `atask board` (whose turn everything is), `atask ls -s waiting,review` (everything stuck on someone), `atask ls --thread <thread> --all` (one piece of work in order), `atask show <n>`.
 
 ## Rules
 

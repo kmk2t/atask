@@ -1,0 +1,424 @@
+$ atask init
+$ROOT/homedir/proj/.atask
+
+$ atask board
+Waiting for people: 0
+  (no people in config.toml: [assignees] people = ["<name>"] says whose items wait for a person)
+
+Waiting for an answer or a check: 0
+  nothing
+
+In progress: 0
+  nothing
+
+Not assigned: 0 open
+
+$ atask add "Try it on the phone" -a alice
+1
+
+$ atask add "Which name?" -s waiting -a alice -p 1
+2
+
+$ ATASK_THREAD=w1 atask post question "May I drop the old flag?"
+3
+
+$ ATASK_THREAD=w1 atask post done "Merged the fix"
+4
+
+$ atask add "Write the parser" -a worker:parser --thread w1 -l feature
+5
+
+$ atask add "Plan the next release" -a lead
+6
+
+$ atask add "Ticket nobody took" -p 2
+7
+
+$ atask add Someday -s backlog -a lead
+8
+
+$ atask add "Waits for the parser" -s blocked
+9
+
+$ atask add "A question nobody owns" -s waiting
+10
+
+$ atask add Finished -a alice
+11
+
+$ atask done 11
+11
+
+$ atask board
+Waiting for people: 0
+  (no people in config.toml: [assignees] people = ["<name>"] says whose items wait for a person)
+
+Waiting for an answer or a check: 4
+  alice: 1
+    atask-2    P1 [waiting] Which name?
+  lead: 2
+    atask-4       [review] Merged the fix +done (w1)
+    atask-3       [waiting] May I drop the old flag? +question (w1)
+  (no assignee): 1
+    atask-10      [waiting] A question nobody owns
+
+In progress: 3
+  alice: 1
+    atask-1       Try it on the phone
+  lead: 1
+    atask-6       Plan the next release
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+
+Not assigned: 1 open
+  (list them: atask board --all, or atask ls --who nobody)
+Put aside: backlog 1, blocked 1 (atask ls -s backlog,blocked)
+
+$ atask ls --who people
+
+$ atask board
+Waiting for people: 2
+  alice: 2
+    atask-2    P1 [waiting] Which name?
+    atask-1       Try it on the phone
+
+Waiting for an answer or a check: 3
+  lead: 2
+    atask-4       [review] Merged the fix +done (w1)
+    atask-3       [waiting] May I drop the old flag? +question (w1)
+  (no assignee): 1
+    atask-10      [waiting] A question nobody owns
+
+In progress: 2
+  lead: 1
+    atask-6       Plan the next release
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+
+Not assigned: 1 open
+  (list them: atask board --all, or atask ls --who nobody)
+Put aside: backlog 1, blocked 1 (atask ls -s backlog,blocked)
+
+$ atask board --all
+Waiting for people: 2
+  alice: 2
+    atask-2    P1 [waiting] Which name?
+    atask-1       Try it on the phone
+
+Waiting for an answer or a check: 3
+  lead: 2
+    atask-4       [review] Merged the fix +done (w1)
+    atask-3       [waiting] May I drop the old flag? +question (w1)
+  (no assignee): 1
+    atask-10      [waiting] A question nobody owns
+
+In progress: 2
+  lead: 1
+    atask-6       Plan the next release
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+
+Not assigned: 1 open
+  atask-7    P2 Ticket nobody took
+Put aside: backlog 1, blocked 1 (atask ls -s backlog,blocked)
+
+$ atask board -l feature
+Waiting for people: 0
+  nothing
+
+Waiting for an answer or a check: 0
+  nothing
+
+In progress: 1
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+
+Not assigned: 0 open
+
+$ atask board --format tsv
+people	alice	2	waiting	1	Which name?	alice			2026-01-02T03:06:00+09:00	2026-01-02T03:06:00+09:00	
+people	alice	1	open	0	Try it on the phone	alice			2026-01-02T03:05:00+09:00	2026-01-02T03:05:00+09:00	
+answers	lead	4	review	0	Merged the fix	lead	done	w1	2026-01-02T03:08:00+09:00	2026-01-02T03:08:00+09:00	
+answers	lead	3	waiting	0	May I drop the old flag?	lead	question	w1	2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00	
+answers		10	waiting	0	A question nobody owns				2026-01-02T03:14:00+09:00	2026-01-02T03:14:00+09:00	
+progress	lead	6	open	0	Plan the next release	lead			2026-01-02T03:10:00+09:00	2026-01-02T03:10:00+09:00	
+progress	worker:parser	5	open	0	Write the parser	worker:parser	feature	w1	2026-01-02T03:09:00+09:00	2026-01-02T03:09:00+09:00	
+nobody		7	open	2	Ticket nobody took				2026-01-02T03:11:00+09:00	2026-01-02T03:11:00+09:00	
+
+$ atask board --format json
+{
+  "sections": [
+    {
+      "key": "people",
+      "title": "Waiting for people",
+      "desc": "Items a person has to do or to answer (open, waiting or review, assigned to one of [assignees] people).",
+      "count": 2,
+      "groups": [
+        {
+          "assignee": "alice",
+          "person": true,
+          "items": [
+            {
+              "id": 2,
+              "status": "waiting",
+              "priority": 1,
+              "title": "Which name?",
+              "assignee": "alice",
+              "labels": [],
+              "thread": "",
+              "created_at": "2026-01-02T03:06:00+09:00",
+              "updated_at": "2026-01-02T03:06:00+09:00",
+              "closed_at": null,
+              "body": "",
+              "report": ""
+            },
+            {
+              "id": 1,
+              "status": "open",
+              "priority": 0,
+              "title": "Try it on the phone",
+              "assignee": "alice",
+              "labels": [],
+              "thread": "",
+              "created_at": "2026-01-02T03:05:00+09:00",
+              "updated_at": "2026-01-02T03:05:00+09:00",
+              "closed_at": null,
+              "body": "",
+              "report": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "answers",
+      "title": "Waiting for an answer or a check",
+      "desc": "Questions, requests and finished work that an agent has to answer or check (waiting or review).",
+      "count": 3,
+      "groups": [
+        {
+          "assignee": "lead",
+          "person": false,
+          "items": [
+            {
+              "id": 4,
+              "status": "review",
+              "priority": 0,
+              "title": "Merged the fix",
+              "assignee": "lead",
+              "labels": [
+                "done"
+              ],
+              "thread": "w1",
+              "created_at": "2026-01-02T03:08:00+09:00",
+              "updated_at": "2026-01-02T03:08:00+09:00",
+              "closed_at": null,
+              "body": "",
+              "report": ""
+            },
+            {
+              "id": 3,
+              "status": "waiting",
+              "priority": 0,
+              "title": "May I drop the old flag?",
+              "assignee": "lead",
+              "labels": [
+                "question"
+              ],
+              "thread": "w1",
+              "created_at": "2026-01-02T03:07:00+09:00",
+              "updated_at": "2026-01-02T03:07:00+09:00",
+              "closed_at": null,
+              "body": "",
+              "report": ""
+            }
+          ]
+        },
+        {
+          "assignee": "",
+          "person": false,
+          "items": [
+            {
+              "id": 10,
+              "status": "waiting",
+              "priority": 0,
+              "title": "A question nobody owns",
+              "assignee": "",
+              "labels": [],
+              "thread": "",
+              "created_at": "2026-01-02T03:14:00+09:00",
+              "updated_at": "2026-01-02T03:14:00+09:00",
+              "closed_at": null,
+              "body": "",
+              "report": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "progress",
+      "title": "In progress",
+      "desc": "Open items an agent has in hand.",
+      "count": 2,
+      "groups": [
+        {
+          "assignee": "lead",
+          "person": false,
+          "items": [
+            {
+              "id": 6,
+              "status": "open",
+              "priority": 0,
+              "title": "Plan the next release",
+              "assignee": "lead",
+              "labels": [],
+              "thread": "",
+              "created_at": "2026-01-02T03:10:00+09:00",
+              "updated_at": "2026-01-02T03:10:00+09:00",
+              "closed_at": null,
+              "body": "",
+              "report": ""
+            }
+          ]
+        },
+        {
+          "assignee": "worker:parser",
+          "person": false,
+          "items": [
+            {
+              "id": 5,
+              "status": "open",
+              "priority": 0,
+              "title": "Write the parser",
+              "assignee": "worker:parser",
+              "labels": [
+                "feature"
+              ],
+              "thread": "w1",
+              "created_at": "2026-01-02T03:09:00+09:00",
+              "updated_at": "2026-01-02T03:09:00+09:00",
+              "closed_at": null,
+              "body": "",
+              "report": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "unassigned": [
+    {
+      "id": 7,
+      "status": "open",
+      "priority": 2,
+      "title": "Ticket nobody took",
+      "assignee": "",
+      "labels": [],
+      "thread": "",
+      "created_at": "2026-01-02T03:11:00+09:00",
+      "updated_at": "2026-01-02T03:11:00+09:00",
+      "closed_at": null,
+      "body": "",
+      "report": ""
+    }
+  ],
+  "parked": [
+    {
+      "status": "backlog",
+      "count": 1
+    },
+    {
+      "status": "blocked",
+      "count": 1
+    }
+  ],
+  "people": [
+    "alice",
+    "bob"
+  ]
+}
+
+$ atask ls --who people
+atask-2    P1 [waiting] Which name? @alice
+atask-1       Try it on the phone @alice
+
+$ atask ls --who agents
+atask-6       Plan the next release @lead
+atask-5       Write the parser +feature @worker:parser (w1)
+atask-4       [review] Merged the fix +done @lead (w1)
+atask-3       [waiting] May I drop the old flag? +question @lead (w1)
+
+$ atask ls --who nobody --format tsv
+7	open	2	Ticket nobody took				2026-01-02T03:11:00+09:00	2026-01-02T03:11:00+09:00	
+10	waiting	0	A question nobody owns				2026-01-02T03:14:00+09:00	2026-01-02T03:14:00+09:00	
+
+$ atask ls --who nobody --all
+atask-7    P2 Ticket nobody took
+atask-10      [waiting] A question nobody owns
+atask-9       [blocked] Waits for the parser
+
+$ atask ls --who robots
+! atask: --who takes people, agents, nobody
+!   hint: run `atask ls -h` for usage
+[exit 1]
+
+$ atask ls --who people -a alice
+! atask: use either -a or --who
+!   hint: run `atask ls -h` for usage
+[exit 1]
+
+$ atask board extra
+! atask: board takes no positional arguments
+!   hint: run `atask board -h` for usage
+[exit 1]
+
+$ atask config show
+workspace: ~/proj/.atask (found by search)
+database:  ~/proj/.atask/atask.db
+config:    ~/proj/.atask/config.toml
+role:      human
+thread:    (none)
+
+[identity]
+role_env = "ATASK_ROLE"
+default_role = "human"
+
+[thread]
+env = "ATASK_THREAD"
+
+[post]
+question = { status = "waiting", assignee = "lead" }
+done = { status = "review", assignee = "lead" }
+
+[status.open]
+desc = "To do: the assignee moves it forward."
+
+[status.waiting]
+desc = "Waiting for an answer: the assignee is the one to answer."
+
+[status.review]
+desc = "Finished work waiting for a check."
+
+[status.done]
+desc = "Finished."
+
+[status.cancelled]
+desc = "Closed without being done (the reason is a comment)."
+
+[status.backlog]
+kind = "parked"
+desc = "Not now; moved back with atask edit <n> -s open"
+
+[status.blocked]
+kind = "parked"
+desc = "Waits for another item to finish"
+
+[assignees]
+people = ["alice", "bob"]
+
+$ atask board
+! atask: config: $ROOT/homedir/proj/.atask/config.toml: assignees.people: "": a name must be one line, without tabs, and not empty
+!   hint: fix the file or remove it to use the defaults
+[exit 1]
+

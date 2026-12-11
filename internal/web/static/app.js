@@ -15,6 +15,8 @@ const tbody = $('#items tbody');
 
 let version = null;
 let selected = null;
+let view = 'board';
+let people = new Set();
 let statuses = [];
 let labelInfo = new Map();
 
@@ -52,31 +54,32 @@ function readHash() {
   const state = {};
   for (const k of FILTERS) state[k] = p.get(k) ?? '';
   state.item = Number(p.get('item')) || null;
+  state.view = p.get('view') === 'list' || FILTERS.some((k) => state[k]) ? 'list' : 'board';
   return state;
 }
 
-function writeHash(state) {
+function hashOf(state) {
   const p = new URLSearchParams();
-  for (const k of FILTERS) if (state[k]) p.set(k, state[k]);
+  if (state.view === 'list') p.set('view', 'list');
+  if (state.view === 'list') for (const k of FILTERS) if (state[k]) p.set(k, state[k]);
   if (state.item) p.set('item', state.item);
-  const hash = '#' + p.toString();
+  return '#' + p.toString();
+}
+
+function writeHash(state) {
+  const hash = hashOf(state);
   if (hash !== location.hash) history.replaceState(null, '', hash);
 }
 
 function currentState() {
-  const state = { item: selected };
+  const state = { item: selected, view };
   for (const k of FILTERS) state[k] = filters.elements[k].value;
   if (state.status === 'unfinished') state.status = '';
   return state;
 }
 
 function itemHref(id) {
-  const state = currentState();
-  state.item = id;
-  const p = new URLSearchParams();
-  for (const k of FILTERS) if (state[k]) p.set(k, state[k]);
-  p.set('item', id);
-  return '#' + p.toString();
+  return hashOf({ ...currentState(), item: id });
 }
 
 function fillSelect(select, values, keep) {
@@ -178,6 +181,7 @@ function fillLabelOptions() {
 async function loadMeta() {
   const meta = await api('/api/meta');
   $('#actor').textContent = meta.actor;
+  people = new Set(meta.people);
   statuses = meta.statuses;
   labelInfo = new Map(meta.label_info.map((l) => [l.name, l]));
   const state = readHash();
@@ -225,7 +229,8 @@ async function loadList() {
       el('td', { class: 'title' },
         el('a', { href: itemHref(it.id), title: it.title, text: it.title }),
         ...it.labels.map((l) => el('span', { class: 'label', text: l }))),
-      el('td', { class: 'who' }, el('span', { class: 'cut', title: it.assignee, text: it.assignee })),
+      el('td', { class: people.has(it.assignee) ? 'who person' : 'who' },
+        el('span', { class: 'cut', title: people.has(it.assignee) ? `${it.assignee} (person)` : it.assignee, text: it.assignee })),
       el('td', { class: 'thread' }, el('span', { class: 'cut', title: it.thread, text: it.thread })),
       el('td', { class: 'time', title: it.updated_at, text: shortTime(it.updated_at) }));
     if (it.id === selected) tr.setAttribute('aria-current', 'true');
@@ -235,6 +240,76 @@ async function loadList() {
   $('#count').textContent = data.total > data.items.length
     ? `Items: ${data.items.length} of ${data.total} (narrow the filters to see the rest)`
     : `Items: ${data.total}`;
+}
+
+function cardItem(it) {
+  const link = el('a', { href: itemHref(it.id), 'data-id': it.id },
+    el('span', { class: 'num', text: ref(it.id) }),
+    it.priority ? el('span', { class: 'num', text: 'P' + it.priority }) : null,
+    it.status !== 'open' ? el('span', { class: 'badge st-' + it.status, text: it.status }) : null,
+    el('span', { class: 'card-title', title: it.title, text: it.title }));
+  if (it.id === selected) link.setAttribute('aria-current', 'true');
+  const meta = [...it.labels.map((l) => el('span', { class: 'label', text: l }))];
+  if (it.thread) meta.push(el('span', { class: 'thread', text: it.thread }));
+  return el('li', {}, link, meta.length ? el('p', { class: 'card-meta' }, ...meta) : null);
+}
+
+function whoName(g) {
+  return el('span', { class: 'who-name' }, g.assignee || '(no assignee)',
+    g.person ? el('span', { class: 'kind person', text: 'person' }) : null);
+}
+
+async function loadBoard() {
+  const data = await api('/api/board');
+  const lanes = data.sections.map((s) => {
+    const body = [];
+    if (s.key === 'people' && !data.people.length) {
+      body.push(el('p', { class: 'empty', text: 'No people in config.toml. [assignees] people = ["<name>"] says whose items wait for a person.' }));
+    } else if (!s.groups.length) {
+      body.push(el('p', { class: 'empty', text: 'Nothing.' }));
+    }
+    for (const g of s.groups) {
+      body.push(el('h4', { class: 'who' }, whoName(g), el('span', { class: 'n', text: String(g.items.length) })),
+        el('ul', { class: 'cards' }, ...g.items.map(cardItem)));
+    }
+    return el('section', { class: 'lane lane-' + s.key, 'aria-labelledby': 'lane-' + s.key },
+      el('h3', { id: 'lane-' + s.key }, s.title, ' ', el('span', { class: 'n', text: String(s.count) })),
+      el('p', { class: 'lane-desc', text: s.desc }),
+      ...body);
+  });
+  const rest = el('details', { class: 'lane lane-unassigned', id: 'unassigned' },
+    el('summary', {}, 'Not assigned ', el('span', { class: 'n', text: String(data.unassigned.length) }),
+      el('span', { class: 'lane-desc', text: ' open items nobody has taken yet' })),
+    el('ul', { class: 'cards' }, ...data.unassigned.map(cardItem)));
+  $('#board-legend').replaceChildren(...data.sections.flatMap((s) => [el('dt', { text: s.title }), el('dd', { text: s.desc })]),
+    el('dt', { text: 'Not assigned' }), el('dd', { text: 'Open items nobody has taken yet.' }));
+  const old = document.getElementById('unassigned');
+  if (old?.open) rest.open = true;
+  lanes.push(rest);
+  if (data.parked.length) {
+    lanes.push(el('p', { class: 'lane-desc parked' }, 'Put aside: ',
+      ...data.parked.flatMap((p, i) => [i ? ', ' : null,
+        el('a', { href: hashOf({ view: 'list', status: p.status }), text: `${p.status} ${p.count}` })])));
+  }
+  $('#board-lanes').replaceChildren(...lanes);
+}
+
+function setView(v) {
+  view = v;
+  const board = v === 'board';
+  $('#board').hidden = !board;
+  $('#list').hidden = board;
+  filters.hidden = board;
+  for (const [id, on] of [['#view-board', board], ['#view-list', !board]]) {
+    if (on) $(id).setAttribute('aria-current', 'page');
+    else $(id).removeAttribute('aria-current');
+  }
+  $('#view-board').href = hashOf({ view: 'board', item: selected });
+  $('#view-list').href = hashOf({ ...currentState(), view: 'list' });
+}
+
+function loadView() {
+  return view === 'board' ? loadBoard() : loadList();
 }
 
 function field(dl, name, value) {
@@ -337,7 +412,7 @@ async function loadDetail() {
   const dl = el('dl', { class: 'fields' });
   field(dl, 'status', it.status);
   field(dl, 'priority', it.priority || '');
-  field(dl, 'assignee', it.assignee);
+  field(dl, 'assignee', it.assignee && people.has(it.assignee) ? `${it.assignee} (person)` : it.assignee);
   field(dl, 'labels', it.labels.join(', '));
   field(dl, 'thread', it.thread);
   field(dl, 'created', it.created_at);
@@ -365,7 +440,7 @@ async function loadDetail() {
 
 async function refresh() {
   try {
-    await Promise.all([loadList(), loadDetail()]);
+    await Promise.all([loadView(), loadDetail()]);
     $('#live').textContent = '';
   } catch (e) {
     $('#live').textContent = 'Could not load: ' + e.message;
@@ -375,10 +450,10 @@ async function refresh() {
 const narrow = matchMedia('(width < 900px)');
 
 function setBackHref() {
-  const p = new URLSearchParams();
-  const state = currentState();
-  for (const k of FILTERS) if (state[k]) p.set(k, state[k]);
-  $('#back').href = '#' + p.toString();
+  const back = $('#back');
+  back.href = hashOf({ ...currentState(), item: null });
+  back.textContent = view === 'board' ? '← Board' : '← Items';
+  setView(view);
 }
 
 function select(id) {
@@ -386,15 +461,18 @@ function select(id) {
   selected = id;
   writeHash(currentState());
   setBackHref();
-  for (const tr of tbody.rows) {
-    if (Number(tr.dataset.id) === id) tr.setAttribute('aria-current', 'true');
-    else tr.removeAttribute('aria-current');
+  for (const e of document.querySelectorAll('#items tbody tr, #board-lanes a[data-id]')) {
+    if (Number(e.dataset.id) === id) e.setAttribute('aria-current', 'true');
+    else e.removeAttribute('aria-current');
   }
   $('#result').textContent = '';
   loadDetail().then(() => {
     if (!narrow.matches) return;
     if (id) window.scrollTo(0, 0);
-    else if (prev) tbody.querySelector(`tr[data-id="${prev}"]`)?.scrollIntoView({ block: 'center' });
+    else if (prev) {
+      const rows = view === 'board' ? '#board-lanes a' : '#items tbody tr';
+      document.querySelector(rows + `[data-id="${prev}"]`)?.scrollIntoView({ block: 'center' });
+    }
   });
 }
 
@@ -474,6 +552,15 @@ tbody.addEventListener('click', (e) => {
 
 window.addEventListener('hashchange', () => {
   const state = readHash();
+  if (state.view !== view) {
+    if (state.view === 'list') {
+      fillStatusFilter(state.status);
+      for (const k of ['assignee', 'label', 'thread', 'q']) filters.elements[k].value = state[k];
+    }
+    setView(state.view);
+    setBackHref();
+    loadView().catch((err) => { $('#live').textContent = 'Could not load: ' + err.message; });
+  }
   if (state.item !== selected) select(state.item);
 });
 
@@ -499,6 +586,7 @@ async function start() {
   if (!filters.elements.status.value) filters.elements.status.value = 'unfinished';
   filters.elements.q.value = state.q;
   selected = state.item;
+  setView(state.view);
   try {
     await loadMeta();
   } catch (e) {

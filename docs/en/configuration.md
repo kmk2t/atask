@@ -94,6 +94,7 @@ All keys and their defaults:
 | `[policy.roles.<role>] guarded` | `false` | Whether the role is bound by `guard_labels` |
 | `[labels]` `how_to_add`, `names`, `groups`, `deny` | no `[labels]`: any label | The labels items may carry, each with what it is for and who puts it on |
 | `[outbound] words`, `patterns`, `exempt_repos`, `skip_tools` | `[]` | Read by the agent plugin's outbound guard; atask checks every [report](items.md#report) against `words` and `patterns` |
+| `[assignees] people` | `[]` | The assignees that are people; every other assignee is an agent (`atask board`, `atask ls --who`, `atask web`) |
 
 The defaults, as a file:
 
@@ -309,6 +310,23 @@ skip_tools   = ['^mcp__playwright__']   # tool names (regular expressions) that 
 
 The guard also stops item numbers that a `git commit` or `git push` adds to files, in every repository (exempt ones
 too). These keys do not change that; the plugin's README says how to write an item number as an example.
+
+### `[assignees]`
+
+Which assignees are people. An item's assignee is whose turn it is; with people and agents on one list, it
+helps to see at a glance what waits for a person.
+
+```toml
+[assignees]
+people = ["alice", "bob"]
+```
+
+- An item assigned to one of `people` waits for that person, whether it is `open` (to do by hand), `waiting`
+  (an answer) or `review` (a check). Every other assignee is an agent; an item without an assignee is nobody's
+  turn yet.
+- [`atask board`](commands.md#board) and `atask web` sort the unfinished items with it, and
+  `atask ls --who people|agents|nobody` filters by it. Nothing else changes: the assignee stays free text.
+- A name must be one line, without tabs, and not empty. A name written twice counts once.
 
 ## Mistakes in the file
 

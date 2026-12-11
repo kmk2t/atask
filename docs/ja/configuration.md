@@ -90,6 +90,7 @@ DB はローカルのディスクに置いてください（ネットワーク�
 | `[policy.roles.<役割>] guarded` | `false` | その役割を `guard_labels` に従わせるか |
 | `[labels]` `how_to_add`・`names`・`groups`・`deny` | `[labels]` なし: どのラベルも付けられる | 項目に付けてよいラベルと、それぞれの説明（何のための印か・誰が付けるか） |
 | `[outbound] words`・`patterns`・`exempt_repos`・`skip_tools` | `[]` | エージェントのプラグインの outbound guard が読む。atask は [report](items.md#report) を書く前に `words` と `patterns` で調べる |
+| `[assignees] people` | `[]` | 人の担当者名。ほかの担当者はエージェント扱い（`atask board`・`atask ls --who`・`atask web`） |
 
 既定をファイルに書くと、こうなります。
 
@@ -289,6 +290,21 @@ skip_tools   = ['^mcp__playwright__']   # 見ないツール名（正規表現�
 
 guard は、`git commit`・`git push` でファイルに新しく入る項目番号も、どの repo でも（exempt_repos でも）止めます。
 この節の設定では変わりません。例として番号の形を書くときの書き方はプラグインの README にあります。
+
+### `[assignees]`
+
+どの担当者が人か。担当者は「いま誰の番か」なので、人とエージェントが同じ一覧を使うとき、人を待っているものがひと目で分かるようにします。
+
+```toml
+[assignees]
+people = ["alice", "bob"]
+```
+
+- 担当者が `people` の誰かの項目は、その人を待っています。`open`（手でやること）・`waiting`（返事）・`review`（確認）のどれでもです。
+  ほかの担当者はエージェント、担当者のない項目はまだ誰の番でもありません。
+- [`atask board`](commands.md#board) と `atask web` がこれで終わっていない項目を分け、`atask ls --who people|agents|nobody` が
+  これで絞り込みます。ほかは変わりません（担当者は自由な文字列のまま）。
+- 名前は 1 行で、タブを含まず、空でないこと。同じ名前を 2 回書いても 1 つに数えます。
 
 ## 書き間違い
 

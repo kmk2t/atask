@@ -50,7 +50,7 @@ atask done 12 -m "published"                # or: atask cancel 12 -m "not needed
 | Command | What it does |
 |---------|--------------|
 | `atask add <title>` | add an item and print its number |
-| `atask ls` | list unfinished items, most urgent first; filter with `-s`, `-a`, `-l`, `--thread`, `--mine`, `--since`, `--grep` |
+| `atask ls` | list unfinished items, most urgent first; filter with `-s`, `-a`, `--who`, `-l`, `--thread`, `--mine`, `--since`, `--grep` |
 | `atask show <n>` | one item in full, with its comments |
 | `atask edit <n>` | change its title, description, status, assignee, priority, labels or thread |
 | `atask done <n> [-m <note>]` | finish it. `atask cancel <n> -m <reason>` closes it as not done; `atask reopen <n>` opens it again |
@@ -83,6 +83,13 @@ Every flag of every command is in
 
 `atask ls -a alice` is everything that is alice's turn. `atask ls -s waiting,review` is everything that is
 stuck on someone.
+
+The assignee is whose turn it is; an item that is nobody's turn yet has none. When people and agents share the
+list, `[assignees] people = ["alice"]` in config.toml says which assignees are people, and `atask board` shows
+the unfinished items in three parts: **waiting for people** (what a person has to do or answer), **waiting for an
+answer or a check** (questions and reports an agent owes), and **in progress** (open items an agent has in
+hand), each by assignee, with the open items nobody has taken and the parked ones counted below. `atask web`
+opens on the same board ([details](docs/en/commands.md#board)).
 
 `[status]` in config.toml can add statuses that put an item aside, such as `backlog` (`kind = "parked"`): not
 finished, not waiting for an answer, and not in the default `atask ls` (`atask ls -s backlog` shows them).
@@ -245,7 +252,7 @@ atask done 12 -m "公開した"                 # やめるときは atask cance
 | コマンド | すること |
 |----------|----------|
 | `atask add <題名>` | 項目を足して番号を出す |
-| `atask ls` | 終わっていない項目を、急ぐものから。絞り込みは `-s`・`-a`・`-l`・`--thread`・`--mine`・`--since`・`--grep` |
+| `atask ls` | 終わっていない項目を、急ぐものから。絞り込みは `-s`・`-a`・`--who`・`-l`・`--thread`・`--mine`・`--since`・`--grep` |
 | `atask show <番号>` | 1 件の全部（説明とコメント） |
 | `atask edit <番号>` | 題名・説明・ステータス・担当者・優先度・ラベル・thread を直す |
 | `atask done <番号> [-m <メモ>]` | 終わらせる。やめたものは `atask cancel <番号> -m <理由>`、戻すのは `atask reopen <番号>` |
@@ -274,6 +281,12 @@ GitHub の PR・issue の背景にそのまま使えます（[詳しく](docs/ja
 | `done`・`cancelled` | 終わった・やめた（理由つき） | なし |
 
 `atask ls -a alice` は alice の番のもの全部、`atask ls -s waiting,review` は誰かの番で止まっているもの全部です。
+
+担当者は「いま誰の番か」で、まだ誰の番でもない項目には付けません。人とエージェントが同じ一覧を使うときは、config.toml の
+`[assignees] people = ["alice"]` にどの担当者が人かを書くと、`atask board` が終わっていない項目を 3 つに分けて出します:
+**人の番**（人が手を動かす・答えるもの）、**返事・確認待ち**（エージェントが答える・確かめる質問と報告）、**進行中**（エージェントが
+手にしている open の項目）。どれも担当者ごとにまとめ、誰も手にしていない open の項目と置いておく項目は件数を下に出します。
+`atask web` も同じボードで開きます（[詳しく](docs/ja/commands.md#board)）。
 
 config.toml の `[status]` で、`backlog` のような「置いておく」ステータス（`kind = "parked"`）を足せます。終わっていない・返事待ちに数えない・
 ふだんの `atask ls` に出ない（`atask ls -s backlog` で出る）ステータスです。`atask statuses` が、ステータスごとに説明と項目の数を出します

@@ -4,6 +4,8 @@ The plugin has no version number. `.claude-plugin/plugin.json` has no `version`,
 
 ## Unreleased
 
+- `/atask:setup` writes `[assignees] people = ["<the human>"]` into `solo.toml` and `team.toml` (the name of `--user`), so `atask board` and `atask web` tell what waits for the human. The coordinator role says the assignee is whose turn it is, takes the name off items that only sit on the list, and points to `atask board`; `/atask:inbox` adds it when asked for progress. Needs an atask that knows `[assignees]` and `atask board`.
+
 - Tickets are no longer held together by a series label: each ticket names the item the design was asked for on a `part of: atask-<n>` line, and `atask ls --grep 'part of: atask-<n>' --all` lists them. The `tickets` skill and the designer and coordinator roles say so; tickets are labelled like other items (usually the repository). The `[labels]` example of `solo.toml` and `team.toml` uses a `repo` group instead of `series`.
 
 - Sessions write what they did into the report of the item they were given (`atask report <n>`) before posting `done`, in words that can go outside as they are, and name it in `done` (`report: atask-<n>`): the `report` skill and the worker and designer roles say so; the coordinator role checks it and starts outside background from it. Needs an atask that knows `atask report` (schema version 7).

@@ -22,6 +22,12 @@ blocker  = { status = "waiting", assignee = "{{COORDINATOR}}" }
 done     = { status = "review",  assignee = "{{COORDINATOR}}" }
 handoff  = { status = "open" }
 
+# The assignees that are people. The assignee is whose turn it is: items of a
+# person wait for their hands or answer; every other assignee is an agent.
+# atask board (and atask web) sorts the unfinished items by this.
+[assignees]
+people = ["{{USER}}"]
+
 # Statuses added to the built-in ones (open, waiting, review, done, cancelled).
 # A parked status is put aside: not finished, not in the default lists.
 [status.backlog]

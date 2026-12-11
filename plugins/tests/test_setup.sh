@@ -49,6 +49,7 @@ test_names_are_filled_into_config_and_roles() {
   assert_contains "$cfg" 'assignee = "まとめ役"' || return 1
   assert_contains "$cfg" 'default_role = "worker"' || return 1
   assert_contains "$cfg" 'guard_labels = ["feature", "keep"]' || return 1
+  assert_contains "$cfg" 'people = ["人間"]' || return 1
   local role
   role=$(cat .atask/roles/worker.md)
   assert_contains "$role" 'coordinator: まとめ役' || return 1

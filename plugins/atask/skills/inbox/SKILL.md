@@ -34,4 +34,4 @@ Items with a guarded label may be changeable only by your role; if atask refuses
 
 ## 3. Report
 
-Finish with what you closed, what you sent to the human, and what is still open. Items sent to the human are answered by `/atask:ask-user`.
+Finish with what you closed, what you sent to the human, and what is still open. For "progress?", add `atask board`: what waits for the human, what waits for you, and what each worker has in hand. Items sent to the human are answered by `/atask:ask-user`.

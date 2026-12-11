@@ -133,6 +133,21 @@ the acting **role** (the role decides what a command may do; the assignee only s
 - `atask edit <n> -a <who>` hands an item over; `-a ""` clears the assignee.
 - `post` sets the assignee from the preset (`[post] question = { status = "waiting", assignee = "lead" }`).
 
+### People and agents
+
+The assignee is whose turn it is now. An item that only sits on the list, with nobody working on it, has no
+assignee; whoever takes it puts their name on it. When [`[assignees] people`](configuration.md#assignees) in
+config.toml says which assignees are people, the unfinished items fall into three parts:
+
+| Part | Items | To list them |
+|------|-------|--------------|
+| Waiting for people | assigned to a person (`open`, `waiting` or `review`) | `atask ls --who people` |
+| Waiting for an answer or a check | `waiting` or `review`, assigned to an agent or to nobody | `atask ls --who agents -s waiting,review` (and `--who nobody`) |
+| In progress | `open`, assigned to an agent | `atask ls --who agents -s open` |
+
+An `open` item without an assignee is one nobody has taken yet (`atask ls --who nobody`).
+[`atask board`](commands.md#board) shows the three parts by assignee, and `atask web` opens on the same board.
+
 ## Priority
 
 A number from 1 up; the smaller, the higher. It is optional: `0` means "none" and is what tsv and json print

@@ -18,7 +18,12 @@
   <p id="live" class="live" role="status"></p>
 </header>
 
-<form id="filters" class="filters" role="search">
+<nav class="views" aria-label="Views">
+  <a id="view-board" href="#" aria-current="page">Board</a>
+  <a id="view-list" href="#view=list">List</a>
+</nav>
+
+<form id="filters" class="filters" role="search" hidden>
   <label>Status
     <select name="status">
       <option value="unfinished">unfinished</option>
@@ -40,6 +45,9 @@
 
 <details id="legend" class="legend">
   <summary>What the statuses and labels mean</summary>
+  <h2 class="legend-heading">Board</h2>
+  <p class="legend-group">The unfinished items by whose turn they are. The assignee is whose turn it is; <code>[assignees] people</code> in config.toml says which assignees are people, and every other one is an agent.</p>
+  <dl id="board-legend" class="fields"></dl>
   <h2 class="legend-heading">Statuses</h2>
   <dl id="status-legend" class="fields"></dl>
   <h2 class="legend-heading">Labels</h2>
@@ -47,7 +55,12 @@
 </details>
 
 <main class="layout">
-  <section class="list" aria-labelledby="list-heading">
+  <section id="board" class="board" aria-labelledby="board-heading">
+    <h2 id="board-heading" class="count">Board: whose turn it is</h2>
+    <div id="board-lanes" class="scroll"></div>
+  </section>
+
+  <section id="list" class="list" aria-labelledby="list-heading" hidden>
     <h2 id="list-heading" class="count"><span id="count">Items</span></h2>
     <div class="scroll">
       <table id="items">

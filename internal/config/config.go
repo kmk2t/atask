@@ -57,6 +57,8 @@ type Config struct {
 	Statuses []Status `json:"statuses"`
 	Labels   *Labels  `json:"labels"`
 	Outbound Outbound `json:"outbound"`
+	// Assignees says which assignees are people (the rest are agents).
+	Assignees Assignees `json:"assignees"`
 
 	// Warnings are what Parse found wrong but harmless: keys this version
 	// does not know (a typo is ignored, so the setting does not apply).
@@ -154,9 +156,10 @@ func Default() Config {
 			{Name: "blocker", Status: StatusWaiting},
 			{Name: "done", Status: StatusReview},
 		},
-		Policy:   Policy{GuardLabels: []string{}, Roles: map[string]RolePolicy{}},
-		Statuses: defaultStatuses(),
-		Outbound: Outbound{Words: []string{}, Patterns: []string{}, ExemptRepos: []string{}, SkipTools: []string{}},
+		Policy:    Policy{GuardLabels: []string{}, Roles: map[string]RolePolicy{}},
+		Statuses:  defaultStatuses(),
+		Outbound:  Outbound{Words: []string{}, Patterns: []string{}, ExemptRepos: []string{}, SkipTools: []string{}},
+		Assignees: Assignees{People: []string{}},
 	}
 }
 
@@ -234,9 +237,10 @@ func Parse(data string, cfg *Config) error {
 			GuardLabels []string              `toml:"guard_labels"`
 			Roles       map[string]RolePolicy `toml:"roles"`
 		} `toml:"policy"`
-		Status   map[string]rawStatus `toml:"status"`
-		Labels   *rawLabels           `toml:"labels"`
-		Outbound *Outbound            `toml:"outbound"`
+		Status    map[string]rawStatus `toml:"status"`
+		Labels    *rawLabels           `toml:"labels"`
+		Outbound  *Outbound            `toml:"outbound"`
+		Assignees *Assignees           `toml:"assignees"`
 	}
 	md, err := toml.Decode(data, &raw)
 	if err != nil {
@@ -247,6 +251,9 @@ func Parse(data string, cfg *Config) error {
 		return err
 	}
 	if err := parseLabels(md, raw.Labels, cfg); err != nil {
+		return err
+	}
+	if err := parseAssignees(raw.Assignees, cfg); err != nil {
 		return err
 	}
 	if raw.Identity != nil {
@@ -508,6 +515,7 @@ func (c Config) Encode() string {
 		}
 	}
 	c.encodeLabels(&b)
+	c.encodeAssignees(&b)
 	o := c.Outbound
 	if len(o.Words)+len(o.Patterns)+len(o.ExemptRepos)+len(o.SkipTools) > 0 {
 		b.WriteString("\n[outbound]\n")
@@ -614,6 +622,12 @@ const Template = `# atask configuration. Every key is optional; the values shown
 # Operations each role may not do (exit code 4). Roles that are not listed
 # may do everything. Operations: add, post, edit, done, cancel, reopen,
 # comment, keep-open, report; "*" is all of them.
+# Assignees that are people. An item's assignee is whose turn it is: items
+# assigned to a person wait for that person (to do or to answer); every other
+# assignee is an agent. "atask board" and "atask ls --who" use this.
+# [assignees]
+# people = ["alice"]
+
 # [policy.roles.worker]
 # deny = ["add", "edit", "done", "cancel", "reopen"]
 # ask  = "ask the lead to do it"   # shown when an operation is refused

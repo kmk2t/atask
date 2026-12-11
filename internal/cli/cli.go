@@ -77,8 +77,10 @@ func init() {
 	commands = []command{
 		{name: "add", usage: "add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]",
 			summary: "add an item; prints its number", run: cmdAdd},
-		{name: "ls", usage: "ls [-s <status,…>] [-a <who>] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]",
+		{name: "ls", usage: "ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]",
 			summary: "list unfinished items: by priority, then the most recently updated (one thread: by number)", run: cmdLs},
+		{name: "board", usage: boardUsage,
+			summary: "the unfinished items by whose turn they are: waiting for people, waiting for an agent's answer or check, in progress ([assignees] people in config.toml says who is a person)", run: cmdBoard},
 		{name: "show", usage: "show <n>", summary: "show one item with its description and comments", run: cmdShow},
 		{name: "edit", usage: "edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]",
 			summary: `change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority)`, run: cmdEdit},

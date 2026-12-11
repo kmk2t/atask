@@ -235,8 +235,10 @@ atask — a small task list for agents and humans, backed by SQLite
 Everyday:
   atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]
       add an item; prints its number
-  atask ls [-s <status,…>] [-a <who>] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
+  atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
       list unfinished items: by priority, then the most recently updated (one thread: by number)
+  atask board [-l a,b] [--all]
+      the unfinished items by whose turn they are: waiting for people, waiting for an agent's answer or check, in progress ([assignees] people in config.toml says who is a person)
   atask show <n>
       show one item with its description and comments
   atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
