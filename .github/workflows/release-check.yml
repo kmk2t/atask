@@ -1,15 +1,9 @@
 name: release-check
 
-# Full verification before release. Not run on PRs. Called from release.yml or run manually (workflow_dispatch).
+# Full verification before release. Not run on PRs. Called only from release.yml (not run by hand).
 # Not run on hand-pushed tags (release.yml creates the tags).
 on:
   workflow_call:
-  workflow_dispatch:
-    inputs:
-      ref:
-        description: Ref to verify (branch, tag, or SHA; the default branch if empty)
-        required: false
-        default: ''
 
 permissions:
   contents: read
@@ -22,7 +16,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.ref }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
