@@ -11,7 +11,7 @@ retract (
 
 require (
 	github.com/BurntSushi/toml v1.6.0
-	modernc.org/sqlite v1.63.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
