@@ -39,6 +39,19 @@ claude plugin marketplace add kmk2t/atask
 claude plugin install atask@atask
 ```
 
+## Dependencies
+
+For maintainers. Dependabot (`.github/dependabot.yml`) updates the Go modules and the actions once a month, and
+only versions published at least 7 days before (security updates come at once). Its pull requests run no CI: the
+jobs of `ci.yml` and `license-check.yml` skip when Dependabot is the actor, so the required checks pass as skipped,
+and `.github/workflows/dependabot-auto-merge.yml` merges the patch and minor updates. A major update stays open; to
+take it, push to its branch (CI then runs) or open a pull request that makes the changes it needs.
+
+A dependency that breaks something is found by `release-check.yml` (the tests, the plugin checks and the
+licenses), which the Release workflow runs before it makes a tag, or by CI on the next pull request. When Release
+fails on one, find it in `git log` since the latest tag, fix the code for it or pin it back on `main` in a pull
+request (its CI runs), and run Release again.
+
 ---
 
 ## 日本語
@@ -79,3 +92,15 @@ go install github.com/kmk2t/atask/cmd/atask@latest
 claude plugin marketplace add kmk2t/atask
 claude plugin install atask@atask
 ```
+
+### 依存の更新
+
+保守する人向けです。Dependabot（`.github/dependabot.yml`）が Go のモジュールと actions を月 1 回、公開から 7 日たった版に
+上げます（セキュリティの更新は待たずに来ます）。Dependabot の pull request では CI を回しません。`ci.yml` と
+`license-check.yml` の job は Dependabot が actor のときに skip し、必須チェックは skip のまま通るので、
+`.github/workflows/dependabot-auto-merge.yml` が patch と minor の更新をマージします。major の更新は開いたまま残します。
+取り込むときは、そのブランチに push する（CI が回ります）か、必要な変更を入れた pull request を作ります。
+
+依存の更新で壊れたものは、Release の workflow がタグを作る前に回す `release-check.yml`（テスト・プラグインの検査・
+ライセンス）か、次の pull request の CI で見つかります。Release が落ちたら、前のタグからの `git log` で原因の更新を探し、
+`main` へ pull request（CI が回ります）でコードを直すか版を戻してから、Release をもう一度回します。
