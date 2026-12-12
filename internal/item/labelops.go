@@ -142,13 +142,18 @@ func (s *Service) UnregisterLabel(ctx context.Context, name string) error {
 // CheckTidy returns an error with exit code 4 when role may not tidy the
 // labels of every item (labels merge --apply, labels --prune --apply): it
 // needs edit, and a guarded role may not touch the items with a guard label.
-func CheckTidy(cfg config.Config, role string) error {
+func CheckTidy(cfg config.Config, role string) error { return checkEveryItem(cfg, role, "labels") }
+
+// CheckRename is CheckTidy for assignees rename --apply.
+func CheckRename(cfg config.Config, role string) error { return checkEveryItem(cfg, role, "assignees") }
+
+func checkEveryItem(cfg config.Config, role, what string) error {
 	if err := Check(cfg, role, config.OpEdit); err != nil {
 		return err
 	}
 	if Guarded(cfg, role) {
 		return errs.New(errs.Policy, guardHint(cfg, role, "ask a role that is not guarded to do it"),
-			"role %q may not change the labels of every item: it is bound by policy.guard_labels", role)
+			"role %q may not change the %s of every item: it is bound by policy.guard_labels", role, what)
 	}
 	return nil
 }

@@ -57,6 +57,8 @@ type Config struct {
 	Statuses []Status `json:"statuses"`
 	Labels   *Labels  `json:"labels"`
 	Outbound Outbound `json:"outbound"`
+	// Assignees is nil when config.toml has no [assignees] (any name may be used).
+	Assignees *Assignees `json:"assignees"`
 
 	// Warnings are what Parse found wrong but harmless: keys this version
 	// does not know (a typo is ignored, so the setting does not apply).
@@ -234,9 +236,10 @@ func Parse(data string, cfg *Config) error {
 			GuardLabels []string              `toml:"guard_labels"`
 			Roles       map[string]RolePolicy `toml:"roles"`
 		} `toml:"policy"`
-		Status   map[string]rawStatus `toml:"status"`
-		Labels   *rawLabels           `toml:"labels"`
-		Outbound *Outbound            `toml:"outbound"`
+		Status    map[string]rawStatus `toml:"status"`
+		Labels    *rawLabels           `toml:"labels"`
+		Outbound  *Outbound            `toml:"outbound"`
+		Assignees *rawAssignees        `toml:"assignees"`
 	}
 	md, err := toml.Decode(data, &raw)
 	if err != nil {
@@ -247,6 +250,9 @@ func Parse(data string, cfg *Config) error {
 		return err
 	}
 	if err := parseLabels(md, raw.Labels, cfg); err != nil {
+		return err
+	}
+	if err := parseAssignees(md, raw.Assignees, cfg); err != nil {
 		return err
 	}
 	if raw.Identity != nil {
@@ -400,6 +406,9 @@ func (c *Config) compile() error {
 	if err := c.checkLabels(); err != nil {
 		return err
 	}
+	if err := c.checkAssignees(); err != nil {
+		return err
+	}
 	return c.Outbound.check()
 }
 
@@ -508,6 +517,7 @@ func (c Config) Encode() string {
 		}
 	}
 	c.encodeLabels(&b)
+	c.encodeAssignees(&b)
 	o := c.Outbound
 	if len(o.Words)+len(o.Patterns)+len(o.ExemptRepos)+len(o.SkipTools) > 0 {
 		b.WriteString("\n[outbound]\n")
@@ -643,4 +653,19 @@ const Template = `# atask configuration. Every key is optional; the values shown
 # register = ["lead"]
 # [labels.deny]                        # refused, with what to do instead
 # later = "use a status for this: atask edit <n> -s backlog"
+
+# Who an item is waiting for. The assignee is whoever has the turn now; an item
+# that just sits there has no assignee. Without [assignees] any name may be
+# used. With it, add -a and edit -a refuse every other name (exit code 1);
+# -a "" always clears the assignee. kind is "person" or "agent" (the default);
+# "atask board" shows whose turn it is. "atask assignees" lists the names.
+# [assignees]
+# how_to_add = "ask the lead to add the name to [assignees] in config.toml"   # last part of the hint
+# [assignees.names]
+# alice = { kind = "person", desc = "The human: does it (open) or answers it (waiting, review)" }
+# lead  = { kind = "agent",  desc = "The coordinator: answers, checks and hands out work" }
+# [[assignees.shapes]]                 # {part}: one or more characters other than "/" and white space
+# shape = "worker:{repo}/{task}"
+# kind  = "agent"
+# desc  = "A worker session that has the item in hand"
 `

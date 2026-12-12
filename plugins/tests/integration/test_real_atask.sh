@@ -62,6 +62,20 @@ test_setup_team_output_is_read_by_atask() {
   assert_contains "$shown" "handoff"
 }
 
+test_setup_team_assignees_are_read_by_atask() {
+  setup_in_workspace team || fail "setup-render" || return 1
+  local run="env PATH=$REAL_ATASK_DIR:$PATH ATASK_THREAD=t ATASK_ROLE=coordinator"
+  local shown
+  shown=$(cd ws && $run atask assignees 2>&1) || fail "atask assignees: $shown" || return 1
+  assert_contains "$shown" "user" || return 1
+  assert_contains "$shown" "person" || return 1
+  assert_contains "$shown" "designer" || return 1
+  local status=0 err
+  err=$(cd ws && $run atask add 'typo' -a 'usr' 2>&1) || status=$?
+  assert_eq 1 "$status" "a name [assignees] does not allow: $err" || return 1
+  (cd ws && $run atask add 'for the human' -a user >/dev/null) || fail "user must be allowed"
+}
+
 test_setup_team_guards_the_label_from_a_worker() {
   setup_in_workspace team || fail "setup-render" || return 1
   local run="env PATH=$REAL_ATASK_DIR:$PATH ATASK_THREAD=t"

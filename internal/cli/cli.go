@@ -77,8 +77,8 @@ func init() {
 	commands = []command{
 		{name: "add", usage: "add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]",
 			summary: "add an item; prints its number", run: cmdAdd},
-		{name: "ls", usage: "ls [-s <status,…>] [-a <who>] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]",
-			summary: "list unfinished items: by priority, then the most recently updated (one thread: by number)", run: cmdLs},
+		{name: "ls", usage: "ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]",
+			summary: `list unfinished items: by priority, then the most recently updated (one thread: by number); --who: only items assigned to a person ([assignees] kind = "person"), to anyone else, or to nobody`, run: cmdLs},
 		{name: "show", usage: "show <n>", summary: "show one item with its description and comments", run: cmdShow},
 		{name: "edit", usage: "edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]",
 			summary: `change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority)`, run: cmdEdit},
@@ -99,6 +99,10 @@ func init() {
 		{name: "labels", usage: labelsUsage,
 			summary: "list the labels with what they are for, who puts them on and how many items have them; add / rm register a name in a group of [labels]; " +
 				"merge moves items to another label; --prune takes off the labels config.toml does not allow (merge and --prune write only with --apply)", run: cmdLabels},
+		{name: "assignees", usage: assigneesUsage,
+			summary: "list the assignee names and shapes in [assignees] with their kind (person or agent), what each is for and how many unfinished items each has, " +
+				"then the names in use that [assignees] does not allow; rename gives every item assigned to <from> the assignee <to> " +
+				"(a trailing * on both renames by prefix: 'session:*' 'worker:*'; writes only with --apply; updated_at is kept)", run: cmdAssignees},
 		{name: "backup", usage: "backup", summary: "copy the database to <workspace>/backups/ (VACUUM INTO); prints the file", run: cmdBackup},
 		{name: "migrate", usage: "migrate [--apply]",
 			summary: "show what moving an older database (0.x, or schema version 5 or 6) to the current format would do; --apply moves it", run: cmdMigrate},
@@ -287,6 +291,8 @@ func (c *ctx) printHelp(w io.Writer) {
 	fmt.Fprintln(w, "Statuses: open (to do), waiting (for an answer), review (for a check), done, cancelled;")
 	fmt.Fprintln(w, "  [status] in config.toml adds parked ones (put aside, not in the default list): atask statuses")
 	fmt.Fprintln(w, "Labels: [labels] in config.toml can list the labels that may be used, with what each is for: atask labels")
+	fmt.Fprintln(w, "Assignees: the assignee is whoever has the turn now; [assignees] in config.toml can list the names that may be")
+	fmt.Fprintln(w, "  used, each a person or an agent: atask assignees")
 	fmt.Fprintln(w, "Item numbers: <n> is atask-12 or 12. Text for people writes atask-12 (not #12, which reads as a GitHub")
 	fmt.Fprintln(w, "  pull request); add, post, tsv and json give the bare number for scripts.")
 	fmt.Fprintln(w)

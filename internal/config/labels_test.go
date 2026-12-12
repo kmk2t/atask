@@ -132,7 +132,8 @@ func TestTemplateLabelsExample(t *testing.T) {
 	if start < 0 {
 		t.Fatal("the template has no [labels] example")
 	}
-	cfg := mustParse(t, uncommented[start:])
+	block, _, _ := strings.Cut(uncommented[start:], "\n\n")
+	cfg := mustParse(t, block)
 	if cfg.Labels == nil || len(cfg.Labels.Names) != 1 || len(cfg.Labels.Groups) != 1 || len(cfg.Labels.Deny) != 1 {
 		t.Fatalf("labels = %+v", cfg.Labels)
 	}
