@@ -15,7 +15,7 @@ import (
 // to an item: it is not one line without tabs, or [assignees] does not allow
 // it. No assignee ("") is always allowed.
 func CheckAssignee(cfg config.Config, name string) error {
-	if err := checkAssignee(name); err != nil {
+	if err := checkAssigneeText(name); err != nil {
 		return err
 	}
 	if cfg.JudgeAssignee(name).Allowed {
@@ -39,6 +39,12 @@ func assigneeHint(cfg config.Config, name string) string {
 		parts = append(parts, cfg.Assignees.HowToAdd)
 	}
 	return strings.Join(parts, "\n")
+}
+
+// CheckRenameAssignees returns an error with exit code 4 when role may not
+// rename the assignees of every item: what CheckTidy asks of labels merge.
+func CheckRenameAssignees(cfg config.Config, role string) error {
+	return checkEveryItem(cfg, role, "assignees")
 }
 
 // Rename is what `atask assignees rename` changes (or would change).
@@ -104,12 +110,13 @@ func PlanRename(ctx context.Context, st *store.Store, cfg config.Config, from, t
 
 // RenameAssignee gives every item assigned to from (by prefix, when both end
 // with *) the new name, in one transaction. updated_at is kept and no comment
-// is written. The role needs what labels merge --apply needs (CheckRename).
+// is written. The role needs what labels merge --apply needs (CheckRenameAssignees).
 func (s *Service) RenameAssignee(ctx context.Context, from, to string) (Rename, error) {
+	// Wrong arguments are a usage error before the policy and the daily copy.
 	if _, err := renamePrefix(from, to); err != nil {
 		return Rename{}, err
 	}
-	if err := CheckRename(s.Config, s.Actor); err != nil {
+	if err := CheckRenameAssignees(s.Config, s.Actor); err != nil {
 		return Rename{}, err
 	}
 	if s.BeforeWrite != nil {
@@ -168,7 +175,7 @@ func renameIn(tx *store.Tx, cfg config.Config, from, to string, apply bool) (Ren
 			return res, errs.New(errs.Usage, `to clear assignees use atask edit <n> -a ""; nothing was written`,
 				"renaming %q would leave its items without an assignee", r.From)
 		}
-		if err := checkAssignee(r.To); err != nil {
+		if err := checkAssigneeText(r.To); err != nil {
 			return res, err
 		}
 		if !cfg.JudgeAssignee(r.To).Allowed {

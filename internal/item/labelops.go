@@ -144,9 +144,6 @@ func (s *Service) UnregisterLabel(ctx context.Context, name string) error {
 // needs edit, and a guarded role may not touch the items with a guard label.
 func CheckTidy(cfg config.Config, role string) error { return checkEveryItem(cfg, role, "labels") }
 
-// CheckRename is CheckTidy for assignees rename --apply.
-func CheckRename(cfg config.Config, role string) error { return checkEveryItem(cfg, role, "assignees") }
-
 func checkEveryItem(cfg config.Config, role, what string) error {
 	if err := Check(cfg, role, config.OpEdit); err != nil {
 		return err

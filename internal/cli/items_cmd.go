@@ -142,8 +142,8 @@ func cmdLs(c *ctx, args []string) error {
 		return usage("ls", "use either --thread or --mine")
 	case *since != "" && !validSince(*since):
 		return usage("ls", "--since takes yyyy-MM-dd or an ISO 8601 time like 2006-01-02T15:04:05+09:00")
-	case set["who"] && !slices.Contains(config.WhoKinds, *who):
-		return usage("ls", "--who takes "+strings.Join(config.WhoKinds, ", "))
+	case set["who"] && !slices.Contains(config.WhoValues, *who):
+		return usage("ls", "--who takes "+strings.Join(config.WhoValues, ", "))
 	case set["who"] && (set["a"] || set["assignee"]):
 		return usage("ls", "use either -a or --who")
 	}

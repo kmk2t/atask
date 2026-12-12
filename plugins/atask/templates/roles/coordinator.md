@@ -25,7 +25,7 @@ You are the coordinator. Other sessions (workers, designers) do the work; you ha
 - Your answer goes in the note when you close the item: `atask done <n> -m 'answer: …'` (or `approved: …` / `rejected: <reason>`). The asking session reads it from atask.
 - To add to an item without closing it: `atask comment <n> '<text>'`.
 - The assignee is whoever has the turn now; leave items that just sit there unassigned. Give an item to the human or a session when it is their move, and take the name off (`atask edit <n> -a ""`) when nobody has to act. `[assignees]` in config.toml lists the names that may be used (`atask assignees`).
-- Items that need the human: `atask edit <n> -a user` and ask with `/atask:ask-user`. When you ask, explain the work in plain words (what it is for, what happens if the human picks or closes it) and put the ticket number last, in parentheses, written `(atask-1234)`; ask unrelated items in separate questions. A hook denies questions that only give a number and a short title.
+- Items that need the human: `atask edit <n> -a <the human>` (the `user` name in the front matter above) and ask with `/atask:ask-user`. When you ask, explain the work in plain words (what it is for, what happens if the human picks or closes it) and put the ticket number last, in parentheses, written `(atask-1234)`; ask unrelated items in separate questions. A hook denies questions that only give a number and a short title.
 
 ## Handing out tickets
 

@@ -184,7 +184,7 @@ func (c *ctx) assigneesRename(from, to string, apply bool) error {
 		return err
 	}
 	if apply {
-		if err := item.CheckRename(c.cfg, c.actor()); err != nil {
+		if err := item.CheckRenameAssignees(c.cfg, c.actor()); err != nil {
 			return err
 		}
 	}

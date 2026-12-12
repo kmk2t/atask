@@ -259,10 +259,7 @@ function cardItem(it) {
   return el('li', {}, link, meta.length ? el('p', { class: 'card-meta' }, ...meta) : null);
 }
 
-// The list statuses that show the same items as a board section.
-const SECTION_STATUS = { people: '', answers: 'waiting,review', progress: 'open' };
-
-function groupBlock(section, g) {
+function groupBlock(g) {
   const name = el('span', { class: 'who-name' }, g.assignee || '(nobody)',
     g.person ? el('span', { class: 'kind person', text: 'person' }) : null,
     g.assignee && !g.allowed ? el('span', { class: 'kind stray', title: 'Not allowed by [assignees] in config.toml', text: 'not in [assignees]' }) : null);
@@ -273,7 +270,7 @@ function groupBlock(section, g) {
   ];
   const rest = g.items.length - shown.length;
   if (rest > 0) {
-    const href = hashOf({ view: 'list', status: SECTION_STATUS[section.key] ?? '', assignee: g.assignee || NONE });
+    const href = hashOf({ view: 'list', assignee: g.assignee || NONE });
     parts.push(el('p', { class: 'more' }, el('a', { href, text: `${rest} more` }),
       ` of ${g.assignee || 'nobody'} in the list`));
   }
@@ -289,7 +286,7 @@ async function loadBoard() {
     } else if (!s.groups.length) {
       body.push(el('p', { class: 'empty', text: 'Nothing.' }));
     }
-    for (const g of s.groups) body.push(...groupBlock(s, g));
+    for (const g of s.groups) body.push(...groupBlock(g));
     return el('section', { class: 'lane lane-' + s.key, 'aria-labelledby': 'lane-' + s.key },
       el('h3', { id: 'lane-' + s.key }, s.title, ' ', el('span', { class: 'n', text: String(s.count) })),
       el('p', { class: 'lane-desc', text: s.desc }),

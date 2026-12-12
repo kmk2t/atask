@@ -123,16 +123,19 @@ setup_main() {
   setup_check_name "--coordinator" "$coordinator" || return 2
   setup_check_name "--user" "$user" || return 2
   # Each is a name of its own in [assignees.names].
-  case "$coordinator" in "$user" | worker | designer)
-    echo "atask-agent: setup-render: --coordinator must differ from --user, worker and designer (each is an assignee name of its own)" >&2
+  local sessions=worker
+  [ "$kind" = team ] && sessions="worker designer"
+  local name
+  for name in $sessions "$user"; do
+    [ "$coordinator" != "$name" ] && continue
+    echo "atask-agent: setup-render: --coordinator must differ from --user and from $sessions (each is an assignee name of its own)" >&2
     return 2
-    ;;
-  esac
-  case "$user" in worker | designer)
-    echo "atask-agent: setup-render: --user must not be worker or designer (the sessions' assignee names)" >&2
+  done
+  for name in $sessions; do
+    [ "$user" != "$name" ] && continue
+    echo "atask-agent: setup-render: --user must differ from $sessions (the sessions' assignee names)" >&2
     return 2
-    ;;
-  esac
+  done
 
   local label labels_toml="" labels_text=""
   for label in ${labels[@]+"${labels[@]}"}; do

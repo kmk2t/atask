@@ -59,7 +59,7 @@ type BoardItem struct {
 	ClosedAt  *string  `json:"closed_at"`
 }
 
-func boardItem(it store.Item) BoardItem {
+func NewBoardItem(it store.Item) BoardItem {
 	return BoardItem{ID: it.ID, Status: it.Status, Priority: it.Priority, Title: it.Title, Assignee: it.Assignee,
 		Labels: it.Labels, Thread: it.Thread, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt, ClosedAt: it.ClosedAt}
 }
@@ -130,7 +130,7 @@ func NewBoard(cfg config.Config, items []store.Item) Board {
 		sec := SectionOf(cfg, it)
 		if sec == "" {
 			if it.Status == config.StatusOpen {
-				b.NotAssigned = append(b.NotAssigned, boardItem(it))
+				b.NotAssigned = append(b.NotAssigned, NewBoardItem(it))
 			} else if s, ok := cfg.Status(it.Status); ok && s.Parked() {
 				parked[it.Status]++
 			}
@@ -145,7 +145,7 @@ func NewBoard(cfg config.Config, items []store.Item) Board {
 			g = &BoardGroup{Assignee: it.Assignee, Person: info.Kind == config.KindPerson, Allowed: info.Allowed, Items: []BoardItem{}}
 			groups[sec][it.Assignee] = g
 		}
-		g.Items = append(g.Items, boardItem(it))
+		g.Items = append(g.Items, NewBoardItem(it))
 	}
 	for _, s := range boardSections {
 		s.Groups = []BoardGroup{}

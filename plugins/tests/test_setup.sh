@@ -44,7 +44,8 @@ test_assignee_names_must_differ() {
   assert_eq 2 "$status" "coordinator = worker" || return 1
   status=0
   render --kind team --out .atask --user designer >/dev/null 2>&1 || status=$?
-  assert_eq 2 "$status" "user = designer"
+  assert_eq 2 "$status" "user = designer" || return 1
+  render --kind solo --out .atask --user designer >/dev/null || fail "solo has no designer, so --user designer is fine"
 }
 
 test_solo_has_no_designer() {

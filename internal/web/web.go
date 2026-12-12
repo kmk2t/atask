@@ -228,11 +228,10 @@ func defaultView(cfg config.Config) string {
 // board is GET /api/board: what atask board --format json prints. ?label=a,b
 // keeps the items with every one of the labels.
 func (s *Server) board(w http.ResponseWriter, r *http.Request) {
-	var labels []string
-	for _, l := range strings.Split(r.URL.Query().Get("label"), ",") {
-		if l = strings.TrimSpace(l); l != "" {
-			labels = append(labels, l)
-		}
+	labels, err := item.ParseLabels([]string{r.URL.Query().Get("label")})
+	if err != nil {
+		writeErr(w, err)
+		return
 	}
 	b, err := item.LoadBoard(r.Context(), s.opt.Store, s.config(), labels)
 	if err != nil {
@@ -242,23 +241,11 @@ func (s *Server) board(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, b)
 }
 
-type listItem struct {
-	ID        int64    `json:"id"`
-	Status    string   `json:"status"`
-	Priority  int      `json:"priority"`
-	Title     string   `json:"title"`
-	Assignee  string   `json:"assignee"`
-	Labels    []string `json:"labels"`
-	Thread    string   `json:"thread"`
-	CreatedAt string   `json:"created_at"`
-	UpdatedAt string   `json:"updated_at"`
-	ClosedAt  *string  `json:"closed_at"`
-}
+// listItem is an item in the list: what the board shows of it (no
+// description, no report).
+type listItem = item.BoardItem
 
-func newListItem(it store.Item) listItem {
-	return listItem{ID: it.ID, Status: it.Status, Priority: it.Priority, Title: it.Title, Assignee: it.Assignee,
-		Labels: it.Labels, Thread: it.Thread, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt, ClosedAt: it.ClosedAt}
-}
+func newListItem(it store.Item) listItem { return item.NewBoardItem(it) }
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()

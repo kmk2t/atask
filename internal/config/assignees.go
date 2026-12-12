@@ -58,8 +58,8 @@ const (
 	WhoNobody = "nobody"
 )
 
-// WhoKinds lists the values of `atask ls --who`.
-var WhoKinds = []string{WhoPeople, WhoAgents, WhoNobody}
+// WhoValues lists the values of `atask ls --who`.
+var WhoValues = []string{WhoPeople, WhoAgents, WhoNobody}
 
 // AssigneeInfo is what the config says about one assignee name.
 type AssigneeInfo struct {

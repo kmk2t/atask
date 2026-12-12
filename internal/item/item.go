@@ -463,7 +463,7 @@ func CheckStatusName(cfg config.Config, s string) (known bool, err error) {
 	return cfg.HasStatus(s), nil
 }
 
-func checkAssignee(a string) error {
+func checkAssigneeText(a string) error {
 	if strings.ContainsAny(a, "\t\r\n") {
 		return errs.New(errs.Usage, "use a short name", "assignee must be a single line without tabs")
 	}
