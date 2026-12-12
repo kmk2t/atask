@@ -12,8 +12,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Runs on the pull requests of Dependabot too: on an update of go.mod and go.sum only, this is the one check
+  # that runs before it is merged (ci.yml skips its steps).
   license-check:
-    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

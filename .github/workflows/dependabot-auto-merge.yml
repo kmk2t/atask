@@ -1,0 +1,22 @@
+name: dependabot-auto-merge
+
+# Turns on auto-merge for every pull request of Dependabot, major updates too: GitHub merges once the required
+# checks pass (on an update of go.mod and go.sum only, only license-check runs; see ci.yml). What an update breaks
+# is fixed at release time or with the next change (CONTRIBUTING.md, "Dependencies").
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Turn on auto-merge
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
