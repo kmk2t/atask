@@ -132,7 +132,7 @@ $ atask show 1 --format json
 | `1` | 使い方か設定の誤り。ほかの分類の無い失敗（ファイルが読めない、DB のエラー）も 1 | 知らないコマンド・フラグ、引数の過不足、知らないステータス・形式、使えないラベル、`-m` の無い `cancel`、空のコメント、`post` / `keep-open` / `ls --mine` で今の thread が決まらない、知らない `post` の名前、壊れた `config.toml`、新しい atask が作った DB |
 | `2` | 見つからない | 無い番号の項目 |
 | `3` | 状態が合わない | 0.x の形の DB（`atask migrate` を実行する）。終わった項目への `--if open` つきの `resolve` / `close` |
-| `4` | policy で拒否 | 役割の deny の一覧、守るラベル（[役割と制限](roles.md)） |
+| `4` | policy で拒否 | 役割の deny の一覧、守るラベル（[役割と制限](roles.md)）、`ATASK_DB` と今のディレクトリが食い違うときの書き込み（[設定](configuration.md#atask_db-と今のディレクトリが食い違うとき)） |
 
 ```console
 $ atask show 999

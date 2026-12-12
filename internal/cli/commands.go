@@ -159,6 +159,9 @@ var dailyName = regexp.MustCompile(`^atask-\d{8}\.db$`)
 // first write of the day and keeps the newest dailyKeep copies. A failure is
 // a warning: it never stops the write.
 func (c *ctx) dailyBackup(now time.Time) {
+	if c.shadow != nil {
+		return // the write is refused anyway
+	}
 	dir := filepath.Join(c.ws.Dir, backupDir)
 	path := filepath.Join(dir, "atask-"+now.Format(dailyStamp)+".db")
 	if _, err := os.Stat(path); err == nil {

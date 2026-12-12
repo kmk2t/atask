@@ -54,6 +54,44 @@ Keep the database on a local disk: SQLite's WAL mode can break on network drives
 Several processes may read and write at once; a writer waits up to 5 seconds for another to finish. Do not edit
 the database with other tools.
 
+### When ATASK_DB and the current directory disagree
+
+atask refuses to write when `ATASK_DB` points to one database and the current directory has a workspace of its
+own: `.atask/` in the current directory, or one inside the directory that holds `ATASK_DB`'s workspace. Every
+command that changes something, `atask web` and `atask migrate --apply` exit with 4 and say why; reads go on with
+a warning on stderr. This is what happens when a test or a sample script runs `atask init .` in a fresh
+directory while the session's `ATASK_DB` still points to the real database. `--db` is never checked.
+
+```console
+$ echo "$ATASK_DB"
+~/work/.atask
+$ cd ~/work/repo/sample && atask init . && atask add 'sample item'
+atask: refused to write: ATASK_DB points to ~/work/.atask/atask.db, but the current directory has its own workspace ~/work/repo/sample/.atask
+  hint: a test or a sample: unset ATASK_DB (or pass --db ~/work/repo/sample/.atask); to write to ATASK_DB's database from here, pass --db "$ATASK_DB"
+```
+
+A workspace found further up, outside `ATASK_DB`'s tree, is not reported: a test that set `ATASK_DB` to a
+temporary database and runs below the real workspace is fine. Not caught either: a script that has no workspace
+of its own and leaves `ATASK_DB` as it is. That is what the next section is for.
+
+### Tests, samples and screenshots
+
+Give each test, sample or screenshot its own temporary workspace, and make every call use it. Do not inherit the
+session's variables: `ATASK_DB` is the real database, and `ATASK_THREAD` and `ATASK_ROLE` put the sample items in
+the session's thread and under its role's limits.
+
+```sh
+unset ATASK_DB ATASK_THREAD ATASK_ROLE
+dir=$(mktemp -d)
+atask init "$dir"
+export ATASK_DB="$dir/.atask"     # or --db "$dir/.atask" on every call
+atask add 'sample item'
+atask web --no-open               # a screenshot: the same ATASK_DB
+```
+
+In Go tests, pass the environment and the working directory explicitly (as `cli.Run` takes them) instead of
+reading the process's.
+
 ## Environment variables
 
 | Variable | Meaning |

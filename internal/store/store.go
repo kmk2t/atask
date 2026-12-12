@@ -92,8 +92,13 @@ func (e *VersionError) Error() string {
 
 // Store is an open database.
 type Store struct {
-	db *sql.DB
+	db     *sql.DB
+	denied error // set by DenyWrites: Write returns it
 }
+
+// DenyWrites makes every later Write return err without touching the
+// database. Reads go on working.
+func (s *Store) DenyWrites(err error) { s.denied = err }
 
 // Open opens the database at path, creating it when the file does not exist
 // or holds no tables. Every connection uses WAL, busy_timeout=5000 and
@@ -244,6 +249,9 @@ type Tx struct {
 // front, so concurrent writers wait (busy_timeout) instead of failing with
 // SQLITE_BUSY when upgrading a read lock.
 func (s *Store) Write(ctx context.Context, fn func(*Tx) error) (err error) {
+	if s.denied != nil {
+		return s.denied
+	}
 	conn, err := s.db.Conn(ctx)
 	if err != nil {
 		return err
