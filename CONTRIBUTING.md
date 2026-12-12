@@ -41,8 +41,8 @@ claude plugin install atask@atask
 
 ## Dependencies
 
-For maintainers. Dependabot (`.github/dependabot.yml`) updates the Go modules and the actions once a month, and
-only versions published at least 7 days before (security updates come at once).
+For maintainers. Dependabot (`.github/dependabot.yml`) updates the Go modules and the actions once a week (on
+Monday), and only versions published at least 7 days before (security updates come at once).
 `.github/workflows/dependabot-auto-merge.yml` merges its patch and minor updates once the required checks pass. A
 pull request of Dependabot (its author) that changes only `go.mod` and `go.sum` runs only `license-check.yml`: the
 job of `ci.yml` skips its steps (the list of files comes from the API) and passes. Any other pull request of
@@ -97,7 +97,7 @@ claude plugin install atask@atask
 
 ### 依存の更新
 
-保守する人向けです。Dependabot（`.github/dependabot.yml`）が Go のモジュールと actions を月 1 回、公開から 7 日たった版に
+保守する人向けです。Dependabot（`.github/dependabot.yml`）が Go のモジュールと actions を週 1 回（月曜）、公開から 7 日たった版に
 上げます（セキュリティの更新は待たずに来ます）。patch と minor の更新は、必須チェックが通ったら
 `.github/workflows/dependabot-auto-merge.yml` がマージします。作成者が Dependabot で、`go.mod` と `go.sum` だけを変える
 pull request では `license-check.yml` だけを回し、`ci.yml` の job は step を飛ばして通ります（ファイルの一覧は API で

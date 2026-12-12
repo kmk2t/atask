@@ -1,4 +1,4 @@
-# Dependency updates. dependabot-auto-merge.yml merges the patch and minor ones once the required checks pass. An
+# Dependency updates, once a week. dependabot-auto-merge.yml merges the patch and minor ones once the required checks pass. An
 # update of go.mod and go.sum only runs license-check.yml and no other CI; the others run all of CI.
 # release-check.yml runs the tests before a tag is made (CONTRIBUTING.md, "Dependencies").
 version: 2
@@ -6,14 +6,16 @@ updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Tokyo
     # Wait 7 days after a version is published (security updates do not wait).
     cooldown:
       default-days: 7
     groups:
       gomod-minor-patch:
         update-types: [minor, patch]
-      # Not merged by itself: a major update may need changes in the code.
       gomod-major:
         update-types: [major]
     commit-message:
@@ -22,7 +24,10 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Tokyo
     cooldown:
       default-days: 7
     groups:

@@ -58,7 +58,6 @@ jobs:
         run: scripts/test-changed.sh "origin/$BASE_REF"
         env:
           BASE_REF: ${{ github.base_ref }}
-      # Skipped with the steps above, which leaves changed empty and skips the plugin steps too.
       - name: Check whether plugins changed
         if: steps.changes.outputs.full == 'true'
         id: plugins
