@@ -72,6 +72,15 @@ func TestShadowed(t *testing.T) {
 	if err := os.Symlink(filepath.Join(root, "real"), link); err != nil {
 		t.Fatal(err)
 	}
+	// A base clone outside the real tree finds the real workspace through a
+	// linked .atask.
+	base := filepath.Join(root, "base", "repo")
+	if err := os.MkdirAll(base, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(real, filepath.Join(root, "base", DirName)); err != nil {
+		t.Fatal(err)
+	}
 	cases := []struct {
 		name    string
 		in      FindInput
@@ -84,6 +93,7 @@ func TestShadowed(t *testing.T) {
 		{"env through a symlink", FindInput{Env: map[string]string{"ATASK_DB": filepath.Join(link, DirName)}, Cwd: filepath.Join(root, "real", "sub")}, ""},
 		{"below a workspace inside the tree of env", FindInput{Env: map[string]string{"ATASK_DB": real}, Cwd: filepath.Join(nested, "sub")}, filepath.Join(nested, DirName)},
 		{"a temporary env below the real workspace", FindInput{Env: map[string]string{"ATASK_DB": tmp}, Cwd: filepath.Join(root, "real", "sub")}, ""},
+		{"a linked .atask of env", FindInput{Env: map[string]string{"ATASK_DB": real}, Cwd: base}, ""},
 		{"no workspace in the cwd", FindInput{Env: map[string]string{"ATASK_DB": real}, Cwd: filepath.Join(root, "plain")}, ""},
 		{"--db is never shadowed", FindInput{Flag: real, Cwd: demo}, ""},
 		{"search is never shadowed", FindInput{Env: map[string]string{}, Cwd: demo}, ""},
