@@ -1,0 +1,354 @@
+$ atask init
+$ROOT/homedir/proj/.atask
+
+$ atask add "Anything goes" -a session:atask/x
+1
+
+$ atask add "Old name" -a session:web/login
+2
+
+$ atask add Finished -a session:atask/x
+3
+
+$ atask done 3
+3
+
+$ atask add "Nobody has it"
+4
+
+$ atask assignees
+NAME                 KIND   ITEMS  DESC
+session:atask/x      agent      1
+session:web/login    agent      1
+(nobody)                        1
+config.toml has no [assignees]: any name may be used, and every assignee counts as an agent
+
+$ atask ls --who people
+
+$ atask ls --who agents
+atask-2       Old name @session:web/login
+atask-1       Anything goes @session:atask/x
+
+$ atask assignees
+NAME                    KIND    ITEMS  DESC
+user                    person      0  The human: does it (open) or answers it (waiting, review)
+manager                 agent       0  The coordinator
+worker:{repo}/{task}    agent       0  A worker session that has the item in hand
+(nobody)                            1
+Not allowed by [assignees] (in use):
+  session:atask/x                   1  (2 in all)
+  session:web/login                 1
+To give their items an allowed name: atask assignees rename <from> <to>
+To add a name: ask the manager to add it to [assignees] in config.toml
+
+$ atask assignees --format tsv
+name	user	person	0	0	The human: does it (open) or answers it (waiting, review)
+name	manager	agent	0	0	The coordinator
+shape	worker:{repo}/{task}	agent	0	0	A worker session that has the item in hand
+nobody			1	1	
+not-allowed	session:atask/x	agent	1	2	
+not-allowed	session:web/login	agent	1	1	
+
+$ atask assignees --format json
+{
+  "listed": true,
+  "how_to_add": "ask the manager to add it to [assignees] in config.toml",
+  "names": [
+    {
+      "name": "user",
+      "kind": "person",
+      "desc": "The human: does it (open) or answers it (waiting, review)",
+      "items": 0,
+      "all": 0
+    },
+    {
+      "name": "manager",
+      "kind": "agent",
+      "desc": "The coordinator",
+      "items": 0,
+      "all": 0
+    }
+  ],
+  "shapes": [
+    {
+      "shape": "worker:{repo}/{task}",
+      "kind": "agent",
+      "desc": "A worker session that has the item in hand",
+      "items": 0,
+      "all": 0
+    }
+  ],
+  "nobody": {
+    "items": 1,
+    "all": 1
+  },
+  "not_allowed": [
+    {
+      "name": "session:atask/x",
+      "kind": "agent",
+      "items": 1,
+      "all": 2
+    },
+    {
+      "name": "session:web/login",
+      "kind": "agent",
+      "items": 1,
+      "all": 1
+    }
+  ]
+}
+
+$ atask add Typo -a manger
+! atask: assignee "manger" is not allowed by [assignees] (config.toml)
+!   hint: did you mean manager?
+!         allowed: user, manager, worker:{repo}/{task} (atask assignees)
+!         -a "" clears the assignee
+!         ask the manager to add it to [assignees] in config.toml
+[exit 1]
+
+$ atask add "Not a shape" -a worker:a/b/c
+! atask: assignee "worker:a/b/c" is not allowed by [assignees] (config.toml)
+!   hint: allowed: user, manager, worker:{repo}/{task} (atask assignees)
+!         -a "" clears the assignee
+!         ask the manager to add it to [assignees] in config.toml
+[exit 1]
+
+$ atask add Fine -a worker:atask/assignees
+5
+
+$ atask add "For the human" -a user -s waiting
+6
+
+$ atask add Cleared -a ""
+7
+
+$ atask edit 1 -a usr
+! atask: assignee "usr" is not allowed by [assignees] (config.toml)
+!   hint: did you mean user?
+!         allowed: user, manager, worker:{repo}/{task} (atask assignees)
+!         -a "" clears the assignee
+!         ask the manager to add it to [assignees] in config.toml
+[exit 1]
+
+$ atask edit 1 -a ""
+1
+
+$ atask edit 2 -p 1
+2
+
+$ atask ls --who people
+atask-6       [waiting] For the human @user
+
+$ atask ls --who agents
+atask-2    P1 Old name @session:web/login
+atask-5       Fine @worker:atask/assignees
+
+$ atask ls --who nobody
+atask-1       Anything goes
+atask-7       Cleared
+atask-4       Nobody has it
+
+$ atask ls --who nobody --all --format tsv
+1	open	0	Anything goes				2026-01-02T03:05:00+09:00	2026-01-02T03:13:00+09:00	
+7	open	0	Cleared				2026-01-02T03:12:00+09:00	2026-01-02T03:12:00+09:00	
+4	open	0	Nobody has it				2026-01-02T03:09:00+09:00	2026-01-02T03:09:00+09:00	
+
+$ atask ls --who robots
+! atask: --who takes people, agents, nobody
+!   hint: run `atask ls -h` for usage
+[exit 1]
+
+$ atask ls --who people -a user
+! atask: use either -a or --who
+!   hint: run `atask ls -h` for usage
+[exit 1]
+
+$ atask assignees rename session:web/login worker:web/login
+would rename (finished items too; updated_at is kept):
+  session:web/login → worker:web/login  1 (1 unfinished)
+  total                                 1 (1 unfinished)
+nothing was written; to rename: atask assignees rename session:web/login worker:web/login --apply
+
+$ atask assignees rename session:* worker:*
+would rename (finished items too; updated_at is kept):
+  session:atask/x → worker:atask/x      1 (0 unfinished)
+  session:web/login → worker:web/login  1 (1 unfinished)
+  total                                 2 (1 unfinished)
+nothing was written; to rename: atask assignees rename 'session:*' 'worker:*' --apply
+
+$ atask assignees rename session:* workr:*
+! atask: [assignees] does not allow the new name(s): workr:atask/x, workr:web/login
+!   hint: allowed: user, manager, worker:{repo}/{task} (atask assignees); nothing was written
+[exit 1]
+
+$ atask assignees rename session:* nobody-here
+! atask: "session:*" and "nobody-here": either both end with * (rename by prefix) or neither does
+!   hint: to rename by prefix, end both with *: atask assignees rename 'session:*' 'worker:*'
+[exit 1]
+
+$ atask assignees rename session:* session:*
+! atask: nothing to rename: "session:*" to itself
+!   hint: give two different names
+[exit 1]
+
+$ atask assignees rename session:atask/x ""
+! atask: assignees rename does not clear assignees: give a name to rename to
+!   hint: to clear the assignee of one item: atask edit <n> -a ""
+[exit 1]
+
+$ atask assignees rename gone manager
+no item is assigned to gone: nothing to rename
+
+$ atask assignees rename gone:* worker:*
+no item has an assignee that starts with gone:: nothing to rename
+
+$ ATASK_ROLE=worker atask assignees rename session:* worker:* --apply
+! atask: role "worker" may not change the assignees of every item: it is bound by policy.guard_labels
+!   hint: ask a role that is not guarded to do it
+[exit 4]
+
+$ ATASK_ROLE=reader atask assignees rename session:* worker:* --apply
+! atask: role "reader" may not do edit (policy.roles.reader.deny)
+!   hint: ask someone with role human or worker to do it
+[exit 4]
+
+$ atask assignees rename session:* worker:* --format tsv
+session:atask/x	worker:atask/x	1	0	false
+session:web/login	worker:web/login	1	1	false
+
+$ atask assignees rename session:* worker:* --format json
+{
+  "applied": false,
+  "from": "session:*",
+  "items": 2,
+  "names": [
+    {
+      "from": "session:atask/x",
+      "to": "worker:atask/x",
+      "items": 1,
+      "open": 0
+    },
+    {
+      "from": "session:web/login",
+      "to": "worker:web/login",
+      "items": 1,
+      "open": 1
+    }
+  ],
+  "open": 1,
+  "to": "worker:*"
+}
+
+$ atask assignees rename session:* worker:* --apply
+renamed (finished items too; updated_at is kept):
+  session:atask/x → worker:atask/x      1 (0 unfinished)
+  session:web/login → worker:web/login  1 (1 unfinished)
+  total                                 2 (1 unfinished)
+
+$ atask assignees rename session:* worker:* --apply
+no item has an assignee that starts with session:: nothing to rename
+
+$ atask ls --all
+atask-2    P1 Old name @worker:web/login
+atask-1       Anything goes
+atask-7       Cleared
+atask-6       [waiting] For the human @user
+atask-5       Fine @worker:atask/assignees
+atask-4       Nobody has it
+atask-3       [done] Finished @worker:atask/x
+
+$ atask assignees
+NAME                    KIND    ITEMS  DESC
+user                    person      1  The human: does it (open) or answers it (waiting, review)
+manager                 agent       0  The coordinator
+worker:{repo}/{task}    agent       2  A worker session that has the item in hand
+(nobody)                            3
+To add a name: ask the manager to add it to [assignees] in config.toml
+
+$ atask assignees rename worker:atask/x manager --apply --format json
+{
+  "applied": true,
+  "from": "worker:atask/x",
+  "items": 1,
+  "names": [
+    {
+      "from": "worker:atask/x",
+      "to": "manager",
+      "items": 1,
+      "open": 0
+    }
+  ],
+  "open": 0,
+  "to": "manager"
+}
+
+$ atask assignees --apply
+! atask: --apply goes with assignees rename
+!   hint: run `atask assignees -h` for usage
+[exit 1]
+
+$ atask assignees rename x
+! atask: expected: atask assignees rename <from> <to> [--apply]
+!   hint: run `atask assignees -h` for usage
+[exit 1]
+
+$ atask assignees nope
+! atask: unknown assignees command "nope" (rename)
+!   hint: run `atask assignees -h` for usage
+[exit 1]
+
+$ atask config show
+workspace: ~/proj/.atask (found by search)
+database:  ~/proj/.atask/atask.db
+config:    ~/proj/.atask/config.toml
+role:      human
+thread:    (none)
+
+[identity]
+role_env = "ATASK_ROLE"
+default_role = "human"
+
+[thread]
+env = "ATASK_THREAD"
+
+[post]
+start = { status = "done" }
+question = { status = "waiting", assignee = "manager" }
+
+[status.open]
+desc = "To do: the assignee moves it forward."
+
+[status.waiting]
+desc = "Waiting for an answer: the assignee is the one to answer."
+
+[status.review]
+desc = "Finished work waiting for a check."
+
+[status.done]
+desc = "Finished."
+
+[status.cancelled]
+desc = "Closed without being done (the reason is a comment)."
+
+[policy]
+guard_labels = ["feature"]
+
+[policy.roles.reader]
+deny = ["edit"]
+
+[policy.roles.worker]
+deny = []
+guarded = true
+
+[assignees]
+how_to_add = "ask the manager to add it to [assignees] in config.toml"
+
+[assignees.names]
+user = { kind = "person", desc = "The human: does it (open) or answers it (waiting, review)" }
+manager = { kind = "agent", desc = "The coordinator" }
+
+[[assignees.shapes]]
+shape = "worker:{repo}/{task}"
+kind = "agent"
+desc = "A worker session that has the item in hand"
+

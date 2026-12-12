@@ -17,7 +17,35 @@ test_team_writes_config_and_three_roles() {
   assert_contains "$cfg" 'guard_labels = ["feature"]' || return 1
   assert_contains "$cfg" '[policy.roles.worker]' || return 1
   assert_contains "$cfg" '[policy.roles.designer]' || return 1
+  assert_contains "$cfg" '[assignees.names]' || return 1
+  assert_contains "$cfg" '"user" = { kind = "person",' || return 1
+  assert_contains "$cfg" '"lead" = { kind = "agent",' || return 1
+  assert_contains "$cfg" '"worker" = { kind = "agent",' || return 1
+  assert_contains "$cfg" '"designer" = { kind = "agent",' || return 1
   assert_not_contains "$cfg" '{{'
+}
+
+test_solo_assignees_have_no_designer() {
+  mkdir -p .atask
+  render --kind solo --out .atask >/dev/null || return 1
+  local cfg
+  cfg=$(cat .atask/config.toml)
+  assert_contains "$cfg" '"worker" = { kind = "agent",' || return 1
+  assert_not_contains "$cfg" '"designer"'
+}
+
+test_assignee_names_must_differ() {
+  mkdir -p .atask
+  local status=0
+  render --kind solo --out .atask --coordinator same --user same >/dev/null 2>&1 || status=$?
+  assert_eq 2 "$status" "coordinator = user" || return 1
+  status=0
+  render --kind team --out .atask --coordinator worker >/dev/null 2>&1 || status=$?
+  assert_eq 2 "$status" "coordinator = worker" || return 1
+  status=0
+  render --kind team --out .atask --user designer >/dev/null 2>&1 || status=$?
+  assert_eq 2 "$status" "user = designer" || return 1
+  render --kind solo --out .atask --user designer >/dev/null || fail "solo has no designer, so --user designer is fine"
 }
 
 test_solo_has_no_designer() {
@@ -47,6 +75,8 @@ test_names_are_filled_into_config_and_roles() {
   local cfg
   cfg=$(cat .atask/config.toml)
   assert_contains "$cfg" 'assignee = "まとめ役"' || return 1
+  assert_contains "$cfg" '"まとめ役" = { kind = "agent",' || return 1
+  assert_contains "$cfg" '"人間" = { kind = "person",' || return 1
   assert_contains "$cfg" 'default_role = "worker"' || return 1
   assert_contains "$cfg" 'guard_labels = ["feature", "keep"]' || return 1
   local role

@@ -39,7 +39,7 @@ setup_check_name() {
   esac
 }
 
-# setup_render_config <kind> <default_role> <coordinator> <labels_toml> <labels_text>
+# setup_render_config <kind> <default_role> <coordinator> <labels_toml> <labels_text> <user>
 setup_render_config() {
   local tpl="$ATASK_AGENT_ROOT/templates/config/$1.toml"
   local keep_guard=0
@@ -49,7 +49,7 @@ setup_render_config() {
     /\{\{GUARD_END\}\}/ { skip = 0; next }
     !skip { print }
   ' "$tpl" |
-    SETUP_A=$2 SETUP_B=$3 SETUP_C=$4 SETUP_D=$5 awk '
+    SETUP_A=$2 SETUP_B=$3 SETUP_C=$4 SETUP_D=$5 SETUP_E=$6 awk '
       function rep(line, ph, val,   out, i) {
         out = ""
         while ((i = index(line, ph)) > 0) {
@@ -63,6 +63,7 @@ setup_render_config() {
         $0 = rep($0, "{{COORDINATOR}}", ENVIRON["SETUP_B"])
         $0 = rep($0, "{{GUARD_LABELS}}", ENVIRON["SETUP_C"])
         $0 = rep($0, "{{GUARD_TEXT}}", ENVIRON["SETUP_D"])
+        $0 = rep($0, "{{USER}}", ENVIRON["SETUP_E"])
         print
       }
     '
@@ -121,6 +122,20 @@ setup_main() {
   fi
   setup_check_name "--coordinator" "$coordinator" || return 2
   setup_check_name "--user" "$user" || return 2
+  # Each is a name of its own in [assignees.names].
+  local sessions=worker
+  [ "$kind" = team ] && sessions="worker designer"
+  local name
+  for name in $sessions "$user"; do
+    [ "$coordinator" != "$name" ] && continue
+    echo "atask-agent: setup-render: --coordinator must differ from --user and from $sessions (each is an assignee name of its own)" >&2
+    return 2
+  done
+  for name in $sessions; do
+    [ "$user" != "$name" ] && continue
+    echo "atask-agent: setup-render: --user must differ from $sessions (the sessions' assignee names)" >&2
+    return 2
+  done
 
   local label labels_toml="" labels_text=""
   for label in ${labels[@]+"${labels[@]}"}; do
@@ -133,7 +148,7 @@ setup_main() {
   local stage
   stage=$(mktemp -d "${TMPDIR:-/tmp}/atask-setup.XXXXXX") || return 1
   mkdir -p "$stage/roles"
-  setup_render_config "$kind" "$default_role" "$coordinator" "$labels_toml" "$labels_text" >"$stage/config.toml"
+  setup_render_config "$kind" "$default_role" "$coordinator" "$labels_toml" "$labels_text" "$user" >"$stage/config.toml"
 
   local kinds=(coordinator worker)
   [ "$kind" = team ] && kinds=(coordinator designer worker)

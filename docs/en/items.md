@@ -125,13 +125,32 @@ atask ls -s review -l feature  # reports to check, of one kind
 
 ## Assignee
 
-The assignee is free text: a person's name, a role (`lead`), the name of a session — whatever the people and
-agents sharing the workspace agree on. atask does not check it against anything, and it has nothing to do with
-the acting **role** (the role decides what a command may do; the assignee only says whose turn it is).
+The assignee is whoever has the turn now: the one who moves an open item forward, answers a waiting one or
+checks one in review. An item that just sits there (nobody has to act yet) has no assignee. The assignee is a
+name — a person's name, a role (`lead`), the name of a session — and has nothing to do with the acting **role**
+(the role decides what a command may do; the assignee only says whose turn it is).
 
-- `atask ls -a <who>` matches the whole text exactly; `atask ls -a ""` lists the items nobody has.
+- Without [`[assignees]`](configuration.md#assignees) any name may be used. With it, `add -a` and `edit -a`
+  refuse the names it does not list (exit code 1), and each name is a **person** or an **agent**.
+- `atask ls -a <who>` matches the whole text exactly; `atask ls -a ""` lists the items nobody has;
+  `atask ls --who people|agents|nobody` lists them by kind.
 - `atask edit <n> -a <who>` hands an item over; `-a ""` clears the assignee.
 - `post` sets the assignee from the preset (`[post] question = { status = "waiting", assignee = "lead" }`).
+- `atask assignees` lists the names with their numbers of items; `atask assignees rename` renames one on every
+  item.
+
+### Whose turn it is: the board
+
+[`atask board`](commands.md#board) (and the Board of `atask web`) puts every unfinished item in one place by the
+status and the kind of its assignee:
+
+| | open | waiting, review |
+|---|---|---|
+| assigned to a person | Waiting for people (to do) | Waiting for people (to answer or check) |
+| assigned to an agent | In progress | Waiting for an answer or a check |
+| nobody | Not assigned (counted) | Waiting for an answer or a check |
+
+Parked items are counted apart ("Put aside").
 
 ## Priority
 

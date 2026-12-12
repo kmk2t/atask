@@ -7,10 +7,10 @@ Every command of atask, with every flag. The outputs on this page were produced 
 fresh workspace (`~/work`), in the order shown.
 
 - [Conventions](#conventions)
-- Everyday: [add](#add) · [ls](#ls) · [show](#show) · [edit](#edit) · [done](#done) · [cancel](#cancel) ·
+- Everyday: [add](#add) · [ls](#ls) · [board](#board) · [show](#show) · [edit](#edit) · [done](#done) · [cancel](#cancel) ·
   [reopen](#reopen) · [comment](#comment) · [report](#report)
 - Talking between sessions: [post](#post) · [keep-open](#keep-open)
-- Other: [web](#web) · [init](#init) · [config show](#config-show) · [statuses](#statuses) · [labels](#labels) · [backup](#backup) · [migrate](#migrate) ·
+- Other: [web](#web) · [init](#init) · [config show](#config-show) · [statuses](#statuses) · [labels](#labels) · [assignees](#assignees) · [backup](#backup) · [migrate](#migrate) ·
   [awaiting](#awaiting) · [counts](#counts) · [open-count](#open-count) · [keep](#keep) ·
   [version](#version) · [help](#help)
 - [Names from 0.x](#names-from-0x)
@@ -22,7 +22,7 @@ fresh workspace (`~/work`), in the order shown.
 | Global flags | `--db <path>` (a database file or a workspace directory; see [configuration](configuration.md#where-the-data-lives)) and `--format text\|tsv\|json` (default `text`; see [scripting](scripting.md)). Both may be written before or after the command name. |
 | Where flags go | Anywhere: before, between or after the positional arguments. `--` ends the flags, so a title that starts with `-` is written `atask add -- "-v flag needs a description"`. |
 | Short and long names | `-b` = `--body`, `-s` = `--status`, `-a` = `--assignee`, `-p` = `--priority`, `-l` = `--label`, `-m` = `--note`. The help shows only the short ones. |
-| Item numbers | `atask-12` or `12` (`#12`, the 0.x way, is still read for now). Text for people (`show`, `ls`, errors and hints, the help, `atask web`) writes `atask-12`, so it is not taken for a GitHub pull request or issue (`#12`); what scripts read (the number a write prints, `tsv`, `json`, `awaiting`) stays the bare number. Every command that changes an item takes exactly one number; only [`labels merge` and `labels --prune`](#labels) change the labels of many items at once (with `--apply`). |
+| Item numbers | `atask-12` or `12` (`#12`, the 0.x way, is still read for now). Text for people (`show`, `ls`, errors and hints, the help, `atask web`) writes `atask-12`, so it is not taken for a GitHub pull request or issue (`#12`); what scripts read (the number a write prints, `tsv`, `json`, `awaiting`) stays the bare number. Every command that changes an item takes exactly one number; only [`labels merge` and `labels --prune`](#labels) change the labels, and [`assignees rename`](#assignees) the assignees, of many items at once (with `--apply`). |
 | What a write prints | The number of the item, on one line (`{"id": 12}` with `--format json`). |
 | Help | `atask help` (or `atask` alone) lists the commands; `atask <command> -h` prints its usage line, summary and flags. |
 | Errors | One line on stderr, `atask: <message>`, followed by `  hint: <what to do>`, and an [exit code](scripting.md#exit-codes) from 1 to 4. |
@@ -87,13 +87,14 @@ Lists items, one per line. Without flags: every item that is not finished (`open
 every thread.
 
 ```
-atask ls [-s <status,…>] [-a <who>] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
+atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
 ```
 
 | Flag | Shows only |
 |------|------------|
 | `-s`, `--status <a,b>` | Items in one of these statuses. When given, it replaces the default and also `--all` / `--closed`. Any one-word name is accepted, also a status config.toml no longer lists; such a name prints `atask: warning: status "…" is not in config.toml (see: atask statuses)` on stderr (exit code 0) |
 | `-a`, `--assignee <who>` | Items of exactly this assignee. `-a ""` selects the items without an assignee |
+| `--who people\|agents\|nobody` | Items assigned to a person (a name or shape of [`[assignees]`](configuration.md#assignees) with `kind = "person"`), to anyone else (agents), or to nobody. Not together with `-a`. Without `[assignees]` nobody is a person, so `people` lists nothing |
 | `-l`, `--label <a,b>` | Items that have **every one** of these labels |
 | `--thread <name>` | Items of this thread, ordered by number |
 | `--mine` | Items of the current thread (from `ATASK_THREAD` or the working directory), ordered by number. Not together with `--thread` |
@@ -171,6 +172,65 @@ $ atask ls --mine
 atask: cannot tell which thread to use in ~/work
   hint: pass --thread <name>, set ATASK_THREAD, or add a [[thread.rules]] entry to config.toml that matches this directory
 ```
+
+## board
+
+The unfinished items by whose turn they are, each section by assignee. The assignee is whoever has the turn
+now ([items](items.md#assignee)); [`[assignees]`](configuration.md#assignees) says which names are people.
+
+```
+atask board [-l a,b] [--all]
+```
+
+| Flag | Meaning |
+|------|---------|
+| `-l`, `--label <a,b>` | Only items that have every one of these labels |
+| `--all` | Also list the open items nobody has (text; tsv and json always have them) |
+
+| Section | What is in it |
+|---------|---------------|
+| Waiting for people | Items assigned to a person: open (to do), waiting (to answer) or review (to check) |
+| Waiting for an answer or a check | `waiting` and `review` items assigned to an agent, or to nobody yet |
+| In progress | `open` items assigned to an agent |
+| Not assigned | `open` items nobody has: counted (`--all` lists them) |
+| Put aside | items in a parked status: counted by status |
+
+The assignees come in the order `[assignees]` lists the people, then the other names by name, then nobody; the
+items of one assignee in the order of `atask ls`. A person's name is marked `[person]`, a name `[assignees]`
+does not allow `[not in [assignees]]`. Without a person in `[assignees]`, "Waiting for people" says so in one
+line and every assigned item counts as an agent's. The output below is from the test transcript
+`internal/cli/testdata/board.golden`.
+
+```console
+$ atask board
+## Waiting for people: 3
+  bob [person]: 1
+    atask-12      [review] Check the docs
+  alice [person]: 2
+    atask-2    P1 [waiting] Which name?
+    atask-1       Try it on the phone
+## Waiting for an answer or a check: 3
+  lead: 2
+    atask-4       [review] Merged the fix +done (w1)
+    atask-3       [waiting] May I drop the old flag? +question (w1)
+  (nobody): 1
+    atask-10      [waiting] A question nobody owns
+## In progress: 3
+  lead: 1
+    atask-6       Plan the next release
+  session:old [not in [assignees]]: 1
+    atask-13      Old session name
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+## Not assigned: 1 (open items nobody has taken yet; --all lists them)
+## Put aside: backlog 1, blocked 1 (atask ls -s backlog,blocked)
+```
+
+`--format tsv` prints one line per item: the section (`people`, `answers`, `progress` or `not-assigned`), the
+assignee, then the ten columns of `atask ls --format tsv`. `--format json` prints
+`{"people", "sections", "not_assigned", "parked"}`: `sections` are `{"key", "title", "desc", "count", "groups"}`,
+a group is `{"assignee", "person", "allowed", "items"}`, and the items have the fields of `atask ls --format json`
+without `body` and `report`. [`atask web`](#web) shows the same board (`GET /api/board`).
 
 ## show
 
@@ -540,15 +600,23 @@ $ atask web
 atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
 ```
 
-The page has the list on the left and one item on the right:
+The page has two views on the left, **Board** and **List** (the tabs at the top), and one item on the right. It
+opens on the Board when [`[assignees]`](configuration.md#assignees) has a person (`kind = "person"`), else on
+the List; `#view=board` and `#view=list` in the address choose one (an address with only list filters, such as a
+bookmark of `#assignee=user`, opens the List as before). On a phone the views and the item take the whole width
+one after the other.
 
+- **Board**: the sections of [`atask board`](#board) with their numbers, each by assignee (a person's name is
+  marked `person`). An assignee with more than 8 items shows the first 8 and "N more", which opens the List
+  filtered to that assignee. The open items nobody has are counted and listed when their section is opened, and
+  the parked ones are counted with a link to them in the List. Titles are cut after two lines.
 - **List**: filter by status (unfinished by default; `closed` and `all` show finished items too), assignee,
   label, thread, and text in the title or description. It shows up to 500 items; narrow the filters for the rest.
   The filters and the open item are kept in the address (`#status=all&item=12`), so a reload or a bookmark
   keeps them. The status filter also has the parked statuses of config.toml (not in "unfinished") and any
   status items have that config.toml no longer lists; each choice shows its description as a tooltip, and so does
-  each label of the label filter. "What the statuses and labels mean" under the filters lists them all: the
-  statuses, then the labels of `[labels]` by group (with who puts them on), the labels atask uses and the
+  each label of the label filter. "What the board, statuses and labels mean" at the top lists them all: the
+  board's sections, the statuses, then the labels of `[labels]` by group (with who puts them on), the labels atask uses and the
   refused ones.
 - **One item**: the description, the [report](#report) (links open in a new tab; **Copy** puts the whole
   report on the clipboard, and over the plain http of `--lan`, where the browser has no clipboard for the page,
@@ -559,7 +627,7 @@ The page has the list on the left and one item on the right:
   keeps the text) and **comment** (as `atask comment`; ⌘/Ctrl + Enter sends either). Nothing else is written
   from the page: adding, retitling, editing the description, replacing the report, assignee and cancel stay
   with the commands.
-- The page reloads by itself when the database changes (another session wrote, say).
+- The page reloads by itself when the database changes (another session wrote, say), the Board too.
 
 Writes go through the same code as the commands, as the role atask web was started with (`acting as` in the
 header): the [policy](roles.md) and the guard labels apply the same way, the daily backup is made, and a
@@ -817,6 +885,69 @@ nothing was written; to take them off: atask labels --prune --apply
 role whose `deny` has `edit` and to a `guarded` role (it may not touch the items with a guard label). Listing and
 the runs without `--apply` are open to every role.
 
+## assignees
+
+Lists the assignee names of [`[assignees]`](configuration.md#assignees) with how many items each has, and gives
+the items of one name (or of every name with one prefix) another name.
+
+```
+atask assignees
+atask assignees rename <from> <to> [--apply]
+```
+
+| Flag | Meaning |
+|------|---------|
+| `--apply` | `rename`: change the items (without it, it only prints what would change) |
+
+**`atask assignees`** lists the fixed names, then the shapes, each with its kind (`person` or `agent`), the number
+of unfinished items (not done or cancelled; parked ones count) and what it is for; a shape counts the items whose
+assignee has it. Then the unfinished items nobody has, the names in use that `[assignees]` does not allow (with
+the number of all their items when some are finished) and `how_to_add`. Without `[assignees]` it lists the names
+in use and says that any name may be used. Anyone may run it. The outputs in this section are from the test
+transcript `internal/cli/testdata/assignees.golden`.
+
+```console
+$ atask assignees
+NAME                    KIND    ITEMS  DESC
+user                    person      0  The human: does it (open) or answers it (waiting, review)
+manager                 agent       0  The coordinator
+worker:{repo}/{task}    agent       0  A worker session that has the item in hand
+(nobody)                            1
+Not allowed by [assignees] (in use):
+  session:atask/x                   1  (2 in all)
+  session:web/login                 1
+To give their items an allowed name: atask assignees rename <from> <to>
+To add a name: ask the manager to add it to [assignees] in config.toml
+```
+
+`--format tsv` prints `what<TAB>name<TAB>kind<TAB>items<TAB>all<TAB>desc` lines without the heading (`what` is
+`name`, `shape`, `nobody` or `not-allowed`), and `--format json`
+`{"listed", "how_to_add", "names", "shapes", "nobody", "not_allowed"}` (each row with `items` and `all`).
+
+**`atask assignees rename <from> <to>`** gives every item assigned to `<from>`, finished ones too, the assignee
+`<to>`. A `*` at the end of both renames by prefix: `atask assignees rename 'session:*' 'worker:*'` turns
+`session:atask/x` into `worker:atask/x`. Only a trailing `*` is special. Without `--apply` it prints what would
+change; with it, it changes the items in one transaction, keeps their `updated_at` and writes no comment. No copy
+of the database is made first; take one with [backup](#backup) when you want it.
+
+```console
+$ atask assignees rename 'session:*' 'worker:*'
+would rename (finished items too; updated_at is kept):
+  session:atask/x → worker:atask/x      1 (0 unfinished)
+  session:web/login → worker:web/login  1 (1 unfinished)
+  total                                 2 (1 unfinished)
+nothing was written; to rename: atask assignees rename 'session:*' 'worker:*' --apply
+```
+
+It is a usage error (exit code 1, nothing written) when only one of the two ends with `*`, when they are the
+same, when `<to>` is empty (clear one item's assignee with `atask edit <n> -a ""`), or when `[assignees]` does
+not allow a new name (the error lists them). When no item matches it says so and exits with 0. `--format json`
+prints `{"applied", "from", "to", "names", "items", "open"}` (`names`: one `{"from", "to", "items", "open"}` per
+assignee that changes), `--format tsv` one `from<TAB>to<TAB>items<TAB>open<TAB>applied` line per assignee.
+
+`rename --apply` needs what `labels merge --apply` needs: it is refused (exit code 4) to a role whose `deny` has
+`edit` and to a `guarded` role.
+
 ## backup
 
 Copies the database to `<workspace>/backups/atask-<yyyyMMdd-HHmmss>.db` and prints the file (`{"file": "…"}`
@@ -1053,8 +1184,10 @@ atask — a small task list for agents and humans, backed by SQLite
 Everyday:
   atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]
       add an item; prints its number
-  atask ls [-s <status,…>] [-a <who>] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
-      list unfinished items: by priority, then the most recently updated (one thread: by number)
+  atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
+      list unfinished items: by priority, then the most recently updated (one thread: by number); --who: only items assigned to a person ([assignees] kind = "person"), to anyone else, or to nobody
+  atask board [-l a,b] [--all]
+      the unfinished items by whose turn they are: waiting for people (a person's items), waiting for an answer or a check (waiting or review with an agent or nobody), in progress (open with an agent); open items nobody has and parked ones are counted (--all lists the open items nobody has)
   atask show <n>
       show one item with its description and comments
   atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
@@ -1087,6 +1220,8 @@ Other:
       list the statuses: kind (built-in, parked, not in config), description and number of items
   atask labels [add <group> <name> -d <desc> | rm <name> | merge <from> <to> [--apply] | --prune [--apply]]
       list the labels with what they are for, who puts them on and how many items have them; add / rm register a name in a group of [labels]; merge moves items to another label; --prune takes off the labels config.toml does not allow (merge and --prune write only with --apply)
+  atask assignees [rename <from> <to> [--apply]]
+      list the assignee names and shapes in [assignees] with their kind (person or agent), what each is for and how many unfinished items each has, then the names in use that [assignees] does not allow; rename gives every item assigned to <from> the assignee <to> (a trailing * on both renames by prefix: 'session:*' 'worker:*'; writes only with --apply; updated_at is kept)
   atask backup
       copy the database to <workspace>/backups/ (VACUUM INTO); prints the file
   atask migrate [--apply]
@@ -1107,6 +1242,10 @@ Other:
 Statuses: open (to do), waiting (for an answer), review (for a check), done, cancelled;
   [status] in config.toml adds parked ones (put aside, not in the default list): atask statuses
 Labels: [labels] in config.toml can list the labels that may be used, with what each is for: atask labels
+Assignees: the assignee is whoever has the turn now; [assignees] in config.toml can list the names that may be
+  used, each a person or an agent: atask assignees
+Item numbers: <n> is atask-12 or 12. Text for people writes atask-12 (not #12, which reads as a GitHub
+  pull request); add, post, tsv and json give the bare number for scripts.
 
 Global flags (before or after the command):
   --db <path>      database file or workspace directory (else ATASK_DB, .atask/ upwards, $XDG_DATA_HOME/atask)

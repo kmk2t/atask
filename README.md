@@ -82,7 +82,13 @@ Every flag of every command is in
 | `done`, `cancelled` | finished, or dropped (with a reason) | nobody |
 
 `atask ls -a alice` is everything that is alice's turn. `atask ls -s waiting,review` is everything that is
-stuck on someone.
+stuck on someone. `atask board` puts every unfinished item under whose turn it is: waiting for people, waiting
+for an answer or a check, in progress ([commands](docs/en/commands.md#board)).
+
+Assignees are free until `[assignees]` in config.toml lists the names that may be used, each a person or an
+agent with what it is for; then `add -a` and `edit -a` refuse the others with a hint. `atask assignees` lists
+them with their numbers of items and renames one on every item (`rename`)
+([configuration](docs/en/configuration.md#assignees)).
 
 `[status]` in config.toml can add statuses that put an item aside, such as `backlog` (`kind = "parked"`): not
 finished, not waiting for an answer, and not in the default `atask ls` (`atask ls -s backlog` shows them).
@@ -275,7 +281,12 @@ GitHub の PR・issue の背景にそのまま使えます（[詳しく](docs/ja
 | `review` | 終わったと報告した | 担当者が確かめる |
 | `done`・`cancelled` | 終わった・やめた（理由つき） | なし |
 
-`atask ls -a alice` は alice の番のもの全部、`atask ls -s waiting,review` は誰かの番で止まっているもの全部です。
+`atask ls -a alice` は alice の番のもの全部、`atask ls -s waiting,review` は誰かの番で止まっているもの全部です。`atask board` は、終わっていない項目すべてを誰の番かで分けて出します
+（人の返事待ち・返事や確かめの待ち・進行中。[詳しく](docs/ja/commands.md#board)）。
+
+担当者は、config.toml の `[assignees]` に使ってよい名前を書くまでは自由です。書くと、それぞれ人かエージェントかと何のための名前かを持ち、
+`add -a` と `edit -a` はほかの名前を hint つきで拒否します。`atask assignees` は名前を項目の数つきで出し、`rename` は名前を
+すべての項目で付け直します（[設定](docs/ja/configuration.md#assignees)）。
 
 config.toml の `[status]` で、`backlog` のような「置いておく」ステータス（`kind = "parked"`）を足せます。終わっていない・返事待ちに数えない・
 ふだんの `atask ls` に出ない（`atask ls -s backlog` で出る）ステータスです。`atask statuses` が、ステータスごとに説明と項目の数を出します

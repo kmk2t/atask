@@ -31,6 +31,18 @@ desc = "Not now; moved back with atask edit <n> -s open."
 kind = "parked"
 desc = "A ticket that waits for another item to finish; the coordinator opens it when the blocker is done."
 
+# Who an item is waiting for. The assignee is whoever has the turn now; an item
+# that just sits there has no assignee. add -a and edit -a refuse other names
+# (-a "" clears the assignee). atask assignees lists them, atask board shows
+# whose turn each item is.
+[assignees]
+how_to_add = "ask the coordinator to add the name to [assignees] in config.toml"
+
+[assignees.names]
+"{{USER}}" = { kind = "person", desc = "The human: does it (open) or answers it (waiting, review)" }
+"{{COORDINATOR}}" = { kind = "agent", desc = "The coordinator: answers, checks and hands out work" }
+"worker" = { kind = "agent", desc = "A worker session that has the item in hand" }
+
 # To allow only the labels you list, each with what it is for, uncomment and
 # edit. Without [labels] any label may be used.
 #

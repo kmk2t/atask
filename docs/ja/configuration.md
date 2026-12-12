@@ -124,6 +124,7 @@ Go のテストでは、プロセスの環境と cwd を読まず、`cli.Run` �
 | `[policy.roles.<役割>] ask` | `""` | 拒否したときに hint として出す文 |
 | `[policy.roles.<役割>] guarded` | `false` | その役割を `guard_labels` に従わせるか |
 | `[labels]` `how_to_add`・`names`・`groups`・`deny` | `[labels]` なし: どのラベルも付けられる | 項目に付けてよいラベルと、それぞれの説明（何のための印か・誰が付けるか） |
+| `[assignees]` `how_to_add`・`names`・`shapes` | `[assignees]` なし: どの名前も使え、すべてエージェント | 使ってよい担当者の名前。それぞれ人かエージェントかと、何のための名前かの説明つき |
 | `[outbound] words`・`patterns`・`exempt_repos`・`skip_tools` | `[]` | エージェントのプラグインの outbound guard が読む。atask は [report](items.md#report) を書く前に `words` と `patterns` で調べる |
 
 既定をファイルに書くと、こうなります。
@@ -154,6 +155,8 @@ guard_labels = []
 # [policy.roles.*] はなし: どの役割も何でもできる
 
 # [labels] はなし: どのラベルも付けられる
+
+# [assignees] はなし: どの担当者の名前も使え、すべてエージェントに数える
 ```
 
 ### `[identity]`
@@ -307,6 +310,45 @@ ready   = "項目は open のままにする"
 - パターンでは許しません。新しい repo や series は、まとまりの `register` の役割が、説明つきで `atask labels add` を 1 回打って足します。
 - `[labels]` からラベルを外しても、そのラベルの付いた項目は変わりません（ラベルは残り、`ls -l` で見つかり、`--unlabel` で外せます）。
   `atask labels --prune` がそうしたラベルを一覧にし、`--apply` で全部の項目から外します。
+
+### `[assignees]`
+
+項目が誰の番かを決めます。担当者は、いま番が回っている人です。ただ置いてある項目に担当者はいません
+（[項目](items.md#担当者)）。`[assignees]` は、使ってよい名前を、**人**（person）か**エージェント**（agent）の別と、何のための
+名前かの説明つきで書きます。書かなければ、今までどおりどの名前も使え、担当者はすべてエージェントに数えます。
+
+```toml
+[assignees]
+# 名前を拒否したときの hint の最後に出す、ここでの名前の足し方
+how_to_add = "ask the coordinator to add the name to [assignees] in config.toml"
+
+[assignees.names]                   # 1 つずつ決める名前
+user = { kind = "person", desc = "The human: does it (open) or answers it (waiting, review)" }
+lead = { kind = "agent",  desc = "The coordinator: answers, checks and hands out work" }
+
+[[assignees.shapes]]                # 部品でできた名前
+shape = "worker:{repo}/{task}"      # {part}: "/" と空白以外の 1 文字以上
+kind  = "agent"
+desc  = "A worker session that has the item in hand"
+```
+
+- `kind` は `"person"` か `"agent"`（既定）です。[`atask board`](commands.md#board) は人の項目を「Waiting for people」に
+  まとめ、[`atask ls --who`](commands.md#ls) は kind で絞り込み、`atask web` は人がいれば Board で開きます。
+- `desc` は必須で、1 行です。名前は、タブを含まない 1 行で、空でなく、両端に空白がないものです。shape の `{part}` は、
+  英字・数字・`_`・`-` の名前で、`/` と空白以外の 1 文字以上に当てはまります。`worker:{repo}/{task}` は `worker:atask/board` を
+  許し、`worker:a/b/c` と `worker:a b/c` は許しません。決めた名前は shape より先に見ます（両方に当てはまるときは、kind を決めます）。
+  同じ shape を 2 回書くとエラーです。
+- `names` も `shapes` もない `[assignees]` はエラーです（使える名前がなくなる）。どの名前も許すには、表ごと消します。
+
+止めるもの:
+
+- `add -a` と `edit -a` に、決めた名前でも shape に当てはまる名前でもないものを渡したとき: 終了コード 1。hint に、近い名前（打ち間違い）、
+  許す名前と shape、`-a "" clears the assignee`、`how_to_add` を出します。`-a ""` はいつでも許します。
+- `assignee` が許されない名前の `[post]` のプリセット: 設定を読むときに拒否します。
+
+項目がすでに持っている名前は調べません。そうした項目のほかの変更（ステータス・ラベルなど）はそのまま通り、調べるのは `-a` だけです。
+`atask assignees` は、使われているのに許されていない名前を一覧にし、`atask assignees rename <from> <to> --apply` は
+その項目に許された名前を付け直します。この検査は `[policy]` の役割とは関係ありません。
 
 ### `[outbound]`
 

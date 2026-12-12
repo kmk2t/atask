@@ -121,12 +121,30 @@ atask ls -s review -l feature  # 確かめる報告（ある種類のものだ�
 
 ## 担当者
 
-担当者は自由な文字列です。人の名前、役割（`lead`）、セッションの名前など、その workspace を使う人とエージェントの間で決めたものを書きます。
-atask は中身を確かめません。動かしている**役割**とも関係ありません（役割はコマンドに何ができるかを決め、担当者は誰の番かを表すだけです）。
+担当者は、いま番が回っている人です。open の項目を進める人、waiting の項目に返事をする人、review の項目を確かめる人です。
+ただ置いてある項目（まだ誰も動かなくてよいもの）に担当者はいません。担当者は名前です。人の名前、役割（`lead`）、セッションの名前などで、
+動かしている**役割**とは関係ありません（役割はコマンドに何ができるかを決め、担当者は誰の番かを表すだけです）。
 
+- [`[assignees]`](configuration.md#assignees) がなければ、どの名前も使えます。書くと、`add -a` と `edit -a` は書いていない名前を
+  拒否し（終了コード 1）、名前はそれぞれ**人**（person）か**エージェント**（agent）です。
 - `atask ls -a <who>` は全体が完全に一致するものを出します。`atask ls -a ""` は担当者のない項目です。
+  `atask ls --who people|agents|nobody` は種類で絞り込みます。
 - `atask edit <n> -a <who>` で項目を回します。`-a ""` で空にします。
 - `post` は、プリセットから担当者を入れます（`[post] question = { status = "waiting", assignee = "lead" }`）。
+- `atask assignees` は名前を項目の数つきで出し、`atask assignees rename` は 1 つの名前をすべての項目で付け直します。
+
+### 誰の番か: board
+
+[`atask board`](commands.md#board)（と `atask web` の Board）は、終わっていない項目すべてを、ステータスと担当者の種類で 1 か所に
+まとめます。
+
+| | open | waiting, review |
+|---|---|---|
+| 人が担当者 | Waiting for people（やること） | Waiting for people（返事・確かめる） |
+| エージェントが担当者 | In progress | Waiting for an answer or a check |
+| 担当者なし | Not assigned（数だけ） | Waiting for an answer or a check |
+
+parked の項目は別に数えます（「Put aside」）。
 
 ## 優先度
 

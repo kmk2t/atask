@@ -85,7 +85,7 @@ func (s *Service) create(ctx context.Context, op string, in AddInput) (int64, er
 	if in.Status == "" {
 		in.Status = config.StatusOpen
 	}
-	if err := firstErr(checkTitle(in.Title), CheckStatus(s.Config, in.Status), checkAssignee(in.Assignee),
+	if err := firstErr(checkTitle(in.Title), CheckStatus(s.Config, in.Status), CheckAssignee(s.Config, in.Assignee),
 		checkPriority(in.Priority), checkThread(in.Thread), checkLabels(in.Labels)); err != nil {
 		return 0, err
 	}
@@ -135,7 +135,7 @@ func (s *Service) Edit(ctx context.Context, id int64, in EditInput) (bool, error
 		checks = append(checks, CheckStatus(s.Config, *in.Status))
 	}
 	if in.Assignee != nil {
-		checks = append(checks, checkAssignee(*in.Assignee))
+		checks = append(checks, CheckAssignee(s.Config, *in.Assignee))
 	}
 	if in.Priority != nil {
 		checks = append(checks, checkPriority(*in.Priority))
@@ -463,7 +463,7 @@ func CheckStatusName(cfg config.Config, s string) (known bool, err error) {
 	return cfg.HasStatus(s), nil
 }
 
-func checkAssignee(a string) error {
+func checkAssigneeText(a string) error {
 	if strings.ContainsAny(a, "\t\r\n") {
 		return errs.New(errs.Usage, "use a short name", "assignee must be a single line without tabs")
 	}

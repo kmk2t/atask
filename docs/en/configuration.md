@@ -131,6 +131,7 @@ All keys and their defaults:
 | `[policy.roles.<role>] ask` | `""` | Text shown as the hint when an operation is refused |
 | `[policy.roles.<role>] guarded` | `false` | Whether the role is bound by `guard_labels` |
 | `[labels]` `how_to_add`, `names`, `groups`, `deny` | no `[labels]`: any label | The labels items may carry, each with what it is for and who puts it on |
+| `[assignees]` `how_to_add`, `names`, `shapes` | no `[assignees]`: any name, all agents | The assignee names that may be used, each a person or an agent with what it is for |
 | `[outbound] words`, `patterns`, `exempt_repos`, `skip_tools` | `[]` | Read by the agent plugin's outbound guard; atask checks every [report](items.md#report) against `words` and `patterns` |
 
 The defaults, as a file:
@@ -161,6 +162,8 @@ guard_labels = []
 # no [policy.roles.*]: every role may do everything
 
 # no [labels]: any label may be put on an item
+
+# no [assignees]: any assignee may be used, and every assignee counts as an agent
 ```
 
 ### `[identity]`
@@ -329,6 +332,51 @@ refused with a hint built from a near name (a typo), the command that registers 
 - Taking a label out of `[labels]` does not change the items that have it: they keep it, `ls -l` finds them and
   `--unlabel` takes it off. `atask labels --prune` lists such labels and, with `--apply`, takes them off every
   item.
+
+### `[assignees]`
+
+Who an item is waiting for. The assignee is whoever has the turn now; an item that just sits there has no
+assignee ([items](items.md#assignee)). `[assignees]` lists the names that may be used, each a **person** or an
+**agent**, with what it is for. Without it any name may be used (as before) and every assignee counts as an
+agent.
+
+```toml
+[assignees]
+# the last part of the hint when a name is refused: how names are added here
+how_to_add = "ask the coordinator to add the name to [assignees] in config.toml"
+
+[assignees.names]                   # fixed names
+user = { kind = "person", desc = "The human: does it (open) or answers it (waiting, review)" }
+lead = { kind = "agent",  desc = "The coordinator: answers, checks and hands out work" }
+
+[[assignees.shapes]]                # names made of parts
+shape = "worker:{repo}/{task}"      # {part}: one or more characters other than "/" and white space
+kind  = "agent"
+desc  = "A worker session that has the item in hand"
+```
+
+- `kind` is `"person"` or `"agent"` (the default). [`atask board`](commands.md#board) puts a person's items under
+  "Waiting for people", [`atask ls --who`](commands.md#ls) filters by kind, and `atask web` opens on the Board when
+  there is a person.
+- `desc` is required, one line. A name is one line without tabs, not empty and without spaces at either end. In a
+  shape, `{part}` is a name of letters, digits, `_` and `-`; it matches one or more characters other than `/`
+  and white space, so `worker:{repo}/{task}` allows `worker:atask/board` but not `worker:a/b/c` or
+  `worker:a b/c`. A fixed name comes before the shapes (it decides the kind when both match). A shape written
+  twice is an error.
+- `[assignees]` with neither `names` nor `shapes` is an error (no name could be used); remove the table to allow
+  any name.
+
+What it stops:
+
+- `add -a` and `edit -a` with a name that is neither a fixed name nor has a shape: exit code 1, with a hint built
+  from a near name (a typo), the allowed names and shapes, `-a "" clears the assignee` and `how_to_add`. `-a ""`
+  is always allowed.
+- a `[post]` preset whose `assignee` is not allowed: the config is refused when it is read.
+
+It does not look at the names items already have: other changes to such an item (status, labels, …) go on
+working, and only `-a` is checked. `atask assignees` lists the names in use that are not allowed, and
+`atask assignees rename <from> <to> --apply` gives their items an allowed name. The check has nothing to do with
+the roles of `[policy]`.
 
 ### `[outbound]`
 

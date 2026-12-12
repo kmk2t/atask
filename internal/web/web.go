@@ -129,6 +129,7 @@ func New(ctx context.Context, opt Options) (*Server, error) {
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(assets)))
 	mux.HandleFunc("GET /api/items", s.list)
+	mux.HandleFunc("GET /api/board", s.board)
 	mux.HandleFunc("GET /api/items/{id}", s.show)
 	mux.HandleFunc("GET /api/meta", s.meta)
 	mux.HandleFunc("GET /api/version", s.version)
@@ -207,29 +208,44 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 	err := s.page.Execute(w, struct {
 		Token    string
 		Interval int64
-	}{s.opt.Token, s.opt.Interval.Milliseconds()})
+		View     string
+	}{s.opt.Token, s.opt.Interval.Milliseconds(), defaultView(s.config())})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }
 
-type listItem struct {
-	ID        int64    `json:"id"`
-	Status    string   `json:"status"`
-	Priority  int      `json:"priority"`
-	Title     string   `json:"title"`
-	Assignee  string   `json:"assignee"`
-	Labels    []string `json:"labels"`
-	Thread    string   `json:"thread"`
-	CreatedAt string   `json:"created_at"`
-	UpdatedAt string   `json:"updated_at"`
-	ClosedAt  *string  `json:"closed_at"`
+// defaultView is the screen the page opens on when the address names none:
+// the board when [assignees] has a person (whose turn is then worth seeing
+// first), else the list.
+func defaultView(cfg config.Config) string {
+	if len(cfg.People()) > 0 {
+		return "board"
+	}
+	return "list"
 }
 
-func newListItem(it store.Item) listItem {
-	return listItem{ID: it.ID, Status: it.Status, Priority: it.Priority, Title: it.Title, Assignee: it.Assignee,
-		Labels: it.Labels, Thread: it.Thread, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt, ClosedAt: it.ClosedAt}
+// board is GET /api/board: what atask board --format json prints. ?label=a,b
+// keeps the items with every one of the labels.
+func (s *Server) board(w http.ResponseWriter, r *http.Request) {
+	labels, err := item.ParseLabels([]string{r.URL.Query().Get("label")})
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	b, err := item.LoadBoard(r.Context(), s.opt.Store, s.config(), labels)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, b)
 }
+
+// listItem is an item in the list: what the board shows of it (no
+// description, no report).
+type listItem = item.BoardItem
+
+func newListItem(it store.Item) listItem { return item.NewBoardItem(it) }
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
