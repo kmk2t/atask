@@ -237,6 +237,8 @@ Everyday:
       add an item; prints its number
   atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
       list unfinished items: by priority, then the most recently updated (one thread: by number); --who: only items assigned to a person ([assignees] kind = "person"), to anyone else, or to nobody
+  atask board [-l a,b] [--all]
+      the unfinished items by whose turn they are: waiting for people (a person's items), waiting for an answer or a check (waiting or review with an agent or nobody), in progress (open with an agent); open items nobody has and parked ones are counted (--all lists the open items nobody has)
   atask show <n>
       show one item with its description and comments
   atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]

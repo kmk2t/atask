@@ -6,10 +6,10 @@
 atask の全コマンドと全フラグです。このページの出力は、新しい workspace（`~/work`）で、ここに書いた順に実行したものです。
 
 - [共通の決まり](#共通の決まり)
-- ふだん使うもの: [add](#add) · [ls](#ls) · [show](#show) · [edit](#edit) · [done](#done) · [cancel](#cancel) ·
+- ふだん使うもの: [add](#add) · [ls](#ls) · [board](#board) · [show](#show) · [edit](#edit) · [done](#done) · [cancel](#cancel) ·
   [reopen](#reopen) · [comment](#comment) · [report](#report)
 - セッション間のやりとり: [post](#post) · [keep-open](#keep-open)
-- そのほか: [web](#web) · [init](#init) · [config show](#config-show) · [statuses](#statuses) · [labels](#labels) · [backup](#backup) · [migrate](#migrate) ·
+- そのほか: [web](#web) · [init](#init) · [config show](#config-show) · [statuses](#statuses) · [labels](#labels) · [assignees](#assignees) · [backup](#backup) · [migrate](#migrate) ·
   [awaiting](#awaiting) · [counts](#counts) · [open-count](#open-count) · [keep](#keep) ·
   [version](#version) · [help](#help)
 - [0.x の名前](#0x-の名前)
@@ -21,7 +21,7 @@ atask の全コマンドと全フラグです。このページの出力は、�
 | 全体のフラグ | `--db <path>`（DB のファイルか workspace のディレクトリ。[設定](configuration.md#置き場)）と `--format text\|tsv\|json`（既定は `text`。[スクリプトから使う](scripting.md)）。どちらもコマンド名の前にも後ろにも書けます。 |
 | フラグの位置 | どこでも（引数の前・間・後ろ）。`--` から後ろはフラグとして読みません。`-` で始まる題名は `atask add -- "-v フラグの説明を足す"` と書きます。 |
 | 短い名前と長い名前 | `-b` = `--body`、`-s` = `--status`、`-a` = `--assignee`、`-p` = `--priority`、`-l` = `--label`、`-m` = `--note`。ヘルプには短い名前だけが出ます。 |
-| 項目の番号 | `atask-12` でも `12` でも（0.x の書き方の `#12` も、移るまでの間は読みます）。人が読む出力（`show`・`ls`・エラーと hint・ヘルプ・`atask web`）は `atask-12` と書きます。GitHub の PR・issue の番号（`#12`）と取り違えないためです。スクリプトが読む出力（書き込みが出す番号・`tsv`・`json`・`awaiting`）は数字のままです。項目を変えるコマンドは、番号を 1 つだけ取ります。たくさんの項目をまとめて変えるのは [`labels merge` と `labels --prune`](#labels) のラベルの整理だけです（`--apply` を付けたとき）。 |
+| 項目の番号 | `atask-12` でも `12` でも（0.x の書き方の `#12` も、移るまでの間は読みます）。人が読む出力（`show`・`ls`・エラーと hint・ヘルプ・`atask web`）は `atask-12` と書きます。GitHub の PR・issue の番号（`#12`）と取り違えないためです。スクリプトが読む出力（書き込みが出す番号・`tsv`・`json`・`awaiting`）は数字のままです。項目を変えるコマンドは、番号を 1 つだけ取ります。たくさんの項目をまとめて変えるのは、[`labels merge` と `labels --prune`](#labels) のラベルの整理と、[`assignees rename`](#assignees) の担当者の付け直しだけです（`--apply` を付けたとき）。 |
 | 書き込みが出すもの | 項目の番号を 1 行（`--format json` では `{"id": 12}`）。 |
 | ヘルプ | `atask help`（または `atask` だけ）でコマンドの一覧、`atask <コマンド> -h` でそのコマンドの書式・要約・フラグ。 |
 | エラー | stderr に `atask: <内容>` と `  hint: <直し方>` の 2 行。[終了コード](scripting.md#終了コード)は 1〜4。 |
@@ -83,13 +83,14 @@ atask: label "two words" must not contain spaces or commas
 項目を 1 行ずつ出します。フラグなしでは、終わっていない項目（`open`・`waiting`・`review`）を、thread を問わずすべて出します。
 
 ```
-atask ls [-s <status,…>] [-a <who>] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
+atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
 ```
 
 | フラグ | 出すもの |
 |--------|----------|
 | `-s`、`--status <a,b>` | このステータスのどれかの項目。書くと、既定と `--all` / `--closed` より優先される。1 語の名前ならどれでも受ける（config.toml から外したステータスも）。設定に無い名前は stderr に `atask: warning: status "…" is not in config.toml (see: atask statuses)` を出す（終了コードは 0） |
 | `-a`、`--assignee <who>` | 担当者がこれと完全に一致する項目。`-a ""` は担当者のない項目 |
+| `--who people\|agents\|nobody` | 担当者が人（[`[assignees]`](configuration.md#assignees) の `kind = "person"` の名前か形）の項目、それ以外（エージェント）の項目、担当者のいない項目。`-a` とは一緒に使えない。`[assignees]` がないときは人がいないので、`people` は何も出さない |
 | `-l`、`--label <a,b>` | 書いたラベルを**全部**持つ項目 |
 | `--thread <name>` | この thread の項目を番号順に |
 | `--mine` | 今の thread（`ATASK_THREAD` か cwd から決まる）の項目を番号順に。`--thread` とは一緒に使えない |
@@ -164,6 +165,64 @@ $ atask ls --mine
 atask: cannot tell which thread to use in ~/work
   hint: pass --thread <name>, set ATASK_THREAD, or add a [[thread.rules]] entry to config.toml that matches this directory
 ```
+
+## board
+
+終わっていない項目を、誰の番かで分けて出します。節ごとに担当者別です。担当者は、いま番が回っている人です
+（[項目](items.md#担当者)）。どの名前が人かは [`[assignees]`](configuration.md#assignees) で決まります。
+
+```
+atask board [-l a,b] [--all]
+```
+
+| フラグ | 意味 |
+|--------|------|
+| `-l`、`--label <a,b>` | 書いたラベルを全部持つ項目だけ |
+| `--all` | 担当者のいない open の項目も出す（text のとき。tsv と json は常に出す） |
+
+| 節 | 入るもの |
+|----|----------|
+| Waiting for people | 人が担当者の項目: open（やること）・waiting（返事）・review（確かめる） |
+| Waiting for an answer or a check | エージェントが担当者か、まだ担当者のいない `waiting` と `review` の項目 |
+| In progress | エージェントが担当者の `open` の項目 |
+| Not assigned | 担当者のいない `open` の項目: 数だけ（`--all` で出す） |
+| Put aside | parked のステータスの項目: ステータスごとの数だけ |
+
+担当者は、`[assignees]` に書いた人の順、次にそのほかの名前（名前順）、最後に担当者なしの順に並びます。1 人の項目は
+`atask ls` の順です。人の名前には `[person]`、`[assignees]` が許さない名前には `[not in [assignees]]` が付きます。
+`[assignees]` に人がいないときは、「Waiting for people」にそう 1 行で出し、担当者のいる項目はすべてエージェントのものに
+数えます。次の出力はテストの記録 `internal/cli/testdata/board.golden` のものです。
+
+```console
+$ atask board
+## Waiting for people: 3
+  bob [person]: 1
+    atask-12      [review] Check the docs
+  alice [person]: 2
+    atask-2    P1 [waiting] Which name?
+    atask-1       Try it on the phone
+## Waiting for an answer or a check: 3
+  lead: 2
+    atask-4       [review] Merged the fix +done (w1)
+    atask-3       [waiting] May I drop the old flag? +question (w1)
+  (nobody): 1
+    atask-10      [waiting] A question nobody owns
+## In progress: 3
+  lead: 1
+    atask-6       Plan the next release
+  session:old [not in [assignees]]: 1
+    atask-13      Old session name
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+## Not assigned: 1 (open items nobody has taken yet; --all lists them)
+## Put aside: backlog 1, blocked 1 (atask ls -s backlog,blocked)
+```
+
+`--format tsv` は項目ごとに 1 行です。節（`people`・`answers`・`progress`・`not-assigned`）、担当者、そのあとに
+`atask ls --format tsv` の 10 列が続きます。`--format json` は `{"people", "sections", "not_assigned", "parked"}` です。
+`sections` は `{"key", "title", "desc", "count", "groups"}`、groups の 1 つは `{"assignee", "person", "allowed", "items"}`、
+項目は `atask ls --format json` のフィールドから `body` と `report` を除いたものです。[`atask web`](#web) も同じ board を
+出します（`GET /api/board`）。
 
 ## show
 
@@ -520,14 +579,15 @@ $ atask web
 atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
 ```
 
-画面は、左に一覧、右に 1 件です。
+画面は、左に **Board** と **List** の 2 つの見方（上のタブ）、右に 1 件です。[`[assignees]`](configuration.md#assignees) に人（`kind = "person"`）がいれば Board で、いなければ List で開きます。アドレスの `#view=board` と `#view=list` で選べます（`#assignee=user` のブックマークのように、一覧の絞り込みだけのアドレスは、これまでどおり List で開きます）。スマホでは、見方と 1 件が順に画面いっぱいに出ます。
 
-- **一覧**: ステータス（既定は終わっていないもの。`closed` と `all` で閉じたものも）・担当者・ラベル・thread・
+- **Board**: [`atask board`](#board) の節を、数つきで担当者別に出します（人の名前には `person` が付く）。項目が 8 件より多い担当者は、先頭の 8 件と「N more」を出し、「N more」を押すとその担当者で絞った List が開きます。担当者のいない open の項目は数だけ出し、その節を開くと一覧が出ます。parked のものは数と、List の該当の絞り込みへのリンクを出します。題名は 2 行で切ります。
+- **List**: ステータス（既定は終わっていないもの。`closed` と `all` で閉じたものも）・担当者・ラベル・thread・
   題名と説明の文字列で絞り込めます。出すのは 500 件までで、それより多いときは絞り込みます。絞り込みと開いている
   項目はアドレス（`#status=all&item=12`）に入るので、読み直しやブックマークでも残ります。ステータスの絞り込みには、
   config.toml の parked のステータス（unfinished には入らない）と、config.toml から外したが項目に残っているステータスも
   出ます。ステータスとラベルの選択肢にマウスを載せると説明が出て、上の「What the board, statuses and labels mean」に
-  全部の説明があります（ステータス、`[labels]` のラベルをまとまりごとに〈付ける人つき〉、atask の使うラベル、拒否するラベル）。
+  全部の説明があります（board の節、ステータス、`[labels]` のラベルをまとまりごとに〈付ける人つき〉、atask の使うラベル、拒否するラベル）。
 - **1 件**: 説明・[report](#report)（リンクは新しいタブで開く。**Copy** で report の全文をクリップボードへ。`--lan` の平文の
   http ではブラウザがクリップボードを使わせないので、文を選択した状態にして、OS のメニューで写せるようにする）・コメント、
   それと 6 つの書き込み。**done**（メモは任意。`atask done -m` と同じ）、**ステータス**（`atask edit -s`）、**優先度**
@@ -535,7 +595,7 @@ atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
   **report に足す**（`atask report <n> <text>`。拒否されたら理由が出て、書いた文は残る）、**コメント**（`atask comment`）。
   どちらも ⌘/Ctrl + Enter でも送れます。ほかの書き込み（追加・題名や説明の編集・report の置き換え・担当者・cancel）は
   コマンドで行います。
-- DB が変わると（ほかのセッションが書いた、など）画面が自分で読み直します。
+- DB が変わると（ほかのセッションが書いた、など）画面が自分で読み直します。Board も同じです。
 
 書き込みはコマンドと同じ処理を、atask web を起動したときの役割（画面の上の `acting as`）で通します。
 [policy](roles.md) とガードラベルは同じように効き、日次のバックアップも作られ、拒否されたときは同じメッセージと hint
@@ -793,6 +853,68 @@ nothing was written; to take them off: atask labels --prune --apply
 `merge --apply` と `--prune --apply` はたくさんの項目を変えるので `edit` が要り、`deny` に `edit` がある役割と `guarded` の役割
 （守るラベルの付いた項目に触れない）は拒否します（終了コード 4）。一覧と `--apply` なしの実行は、どの役割でもできます。
 
+## assignees
+
+[`[assignees]`](configuration.md#assignees) の担当者の名前を、項目の数つきで出します。1 つの名前（または同じ接頭辞の名前
+すべて）の項目に、別の名前を付け直すこともします。
+
+```
+atask assignees
+atask assignees rename <from> <to> [--apply]
+```
+
+| フラグ | 意味 |
+|--------|------|
+| `--apply` | `rename`: 項目を変える（なしのときは、変わるものを出すだけ） |
+
+**`atask assignees`** は、決めた名前、次に形（shape）を、それぞれの種類（`person` か `agent`）、終わっていない項目の数
+（done・cancelled 以外。parked も数える）、何のための名前かといっしょに出します。形は、担当者がその形に当てはまる項目を数えます。
+そのあとに、担当者のいない終わっていない項目、`[assignees]` が許さないのに使われている名前（終わった項目もあるときは全部の項目の数つき）、
+`how_to_add` が続きます。`[assignees]` がないときは、使われている名前を出し、どの名前でも使えると書きます。どの役割でも実行できます。
+この節の出力は、テストの記録 `internal/cli/testdata/assignees.golden` のものです。
+
+```console
+$ atask assignees
+NAME                    KIND    ITEMS  DESC
+user                    person      0  The human: does it (open) or answers it (waiting, review)
+manager                 agent       0  The coordinator
+worker:{repo}/{task}    agent       0  A worker session that has the item in hand
+(nobody)                            1
+Not allowed by [assignees] (in use):
+  session:atask/x                   1  (2 in all)
+  session:web/login                 1
+To give their items an allowed name: atask assignees rename <from> <to>
+To add a name: ask the manager to add it to [assignees] in config.toml
+```
+
+`--format tsv` は `what<TAB>name<TAB>kind<TAB>items<TAB>all<TAB>desc` の行を、見出しなしで出します（`what` は
+`name`・`shape`・`nobody`・`not-allowed`）。`--format json` は
+`{"listed", "how_to_add", "names", "shapes", "nobody", "not_allowed"}` です（行ごとに `items` と `all`）。
+
+**`atask assignees rename <from> <to>`** は、担当者が `<from>` の項目すべて（終わったものも）の担当者を `<to>` にします。
+両方の最後に `*` を付けると接頭辞で名前を変えます。`atask assignees rename 'session:*' 'worker:*'` は
+`session:atask/x` を `worker:atask/x` にします。特別なのは最後の `*` だけです。`--apply` なしでは、変わるものを出すだけです。
+`--apply` を付けると、1 つの transaction で項目を変え、`updated_at` は変えず、コメントも書きません。先に DB のコピーは
+作らないので、ほしいときは [backup](#backup) で取ります。
+
+```console
+$ atask assignees rename 'session:*' 'worker:*'
+would rename (finished items too; updated_at is kept):
+  session:atask/x → worker:atask/x      1 (0 unfinished)
+  session:web/login → worker:web/login  1 (1 unfinished)
+  total                                 2 (1 unfinished)
+nothing was written; to rename: atask assignees rename 'session:*' 'worker:*' --apply
+```
+
+使い方の誤り（終了コード 1、何も書かない）になるのは、片方だけが `*` で終わるとき、2 つが同じとき、`<to>` が空のとき
+（1 件の担当者を空にするには `atask edit <n> -a ""`）、新しい名前を `[assignees]` が許さないとき（エラーに許す名前を出す）です。
+当てはまる項目がないときは、そう出して終了コード 0 で終わります。`--format json` は
+`{"applied", "from", "to", "names", "items", "open"}`（`names` は、変わる担当者ごとの `{"from", "to", "items", "open"}`）、
+`--format tsv` は担当者ごとに `from<TAB>to<TAB>items<TAB>open<TAB>applied` の 1 行です。
+
+`rename --apply` に要るものは `labels merge --apply` と同じです。`deny` に `edit` がある役割と `guarded` の役割には
+拒否します（終了コード 4）。
+
 ## migrate
 
 古い形の DB を今の形（schema version 7）に移します。atask 0.x が書いた DB（todo・inbox の entry・チケットが別々。schema version 1〜4）は
@@ -997,8 +1119,10 @@ atask — a small task list for agents and humans, backed by SQLite
 Everyday:
   atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]
       add an item; prints its number
-  atask ls [-s <status,…>] [-a <who>] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
-      list unfinished items: by priority, then the most recently updated (one thread: by number)
+  atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
+      list unfinished items: by priority, then the most recently updated (one thread: by number); --who: only items assigned to a person ([assignees] kind = "person"), to anyone else, or to nobody
+  atask board [-l a,b] [--all]
+      the unfinished items by whose turn they are: waiting for people (a person's items), waiting for an answer or a check (waiting or review with an agent or nobody), in progress (open with an agent); open items nobody has and parked ones are counted (--all lists the open items nobody has)
   atask show <n>
       show one item with its description and comments
   atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
@@ -1031,6 +1155,8 @@ Other:
       list the statuses: kind (built-in, parked, not in config), description and number of items
   atask labels [add <group> <name> -d <desc> | rm <name> | merge <from> <to> [--apply] | --prune [--apply]]
       list the labels with what they are for, who puts them on and how many items have them; add / rm register a name in a group of [labels]; merge moves items to another label; --prune takes off the labels config.toml does not allow (merge and --prune write only with --apply)
+  atask assignees [rename <from> <to> [--apply]]
+      list the assignee names and shapes in [assignees] with their kind (person or agent), what each is for and how many unfinished items each has, then the names in use that [assignees] does not allow; rename gives every item assigned to <from> the assignee <to> (a trailing * on both renames by prefix: 'session:*' 'worker:*'; writes only with --apply; updated_at is kept)
   atask backup
       copy the database to <workspace>/backups/ (VACUUM INTO); prints the file
   atask migrate [--apply]
@@ -1051,6 +1177,10 @@ Other:
 Statuses: open (to do), waiting (for an answer), review (for a check), done, cancelled;
   [status] in config.toml adds parked ones (put aside, not in the default list): atask statuses
 Labels: [labels] in config.toml can list the labels that may be used, with what each is for: atask labels
+Assignees: the assignee is whoever has the turn now; [assignees] in config.toml can list the names that may be
+  used, each a person or an agent: atask assignees
+Item numbers: <n> is atask-12 or 12. Text for people writes atask-12 (not #12, which reads as a GitHub
+  pull request); add, post, tsv and json give the bare number for scripts.
 
 Global flags (before or after the command):
   --db <path>      database file or workspace directory (else ATASK_DB, .atask/ upwards, $XDG_DATA_HOME/atask)

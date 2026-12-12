@@ -74,6 +74,8 @@ user: user              # the human's assignee name
 
 If there is no role file, a role named `coordinator`, `worker` or `designer` gets the plugin's default ([templates/roles](templates/roles)). Any other role gets only a note that its role file is missing; the plugin does not guess a kind.
 
+`/atask:setup` also writes the same names into `[assignees]` of config.toml: the human's name as a person, the coordinator's name, `worker` and `designer` (team only) as agents. atask then refuses other assignee names in `atask add -a` and `atask edit -a`, `atask board` shows the human's items first, and `atask web` opens on the Board. Add a name there when you need one (`atask assignees` lists them).
+
 ### Threads
 
 One piece of work is one thread. The thread is atask's own answer (the `[thread] env` variable, default `ATASK_THREAD`, or a `[[thread.rules]]` entry). If neither gives one, the plugin uses the git worktree's directory name (or the current directory's name) and exports it for the session's Bash commands, so `atask post start x` works anywhere.
@@ -220,6 +222,8 @@ user: user              # 人間の担当者名
 ```
 
 役割ファイルが無いとき、役割名が `coordinator`・`worker`・`designer` ならプラグインの既定（[templates/roles](templates/roles)）を使います。ほかの役割名には「役割ファイルが無い」とだけ伝え、種類を推測しません。
+
+`/atask:setup` は同じ名前を config.toml の `[assignees]` にも書きます（人間の名前は person、まとめ役の名前・`worker`・`designer`（team のときだけ）は agent）。これで atask は `atask add -a`・`atask edit -a` でほかの担当者名を拒否し、`atask board` は人間の項目を先に出し、`atask web` は Board で開きます。名前が要るときはそこに足してください（`atask assignees` で一覧が出ます）。
 
 #### thread
 
