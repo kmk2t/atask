@@ -1,7 +1,7 @@
 name: dependabot-auto-merge
 
-# Turns on auto-merge for the patch and minor updates of Dependabot. CI is skipped on its pull requests, so the
-# required checks pass as skipped and GitHub merges right away. A major update is left open for a person.
+# Turns on auto-merge for the patch and minor updates of Dependabot: GitHub merges once the required checks pass
+# (on an update of go.mod and go.sum only, only license-check runs; see ci.yml). A major update is left open.
 on: pull_request
 
 permissions:

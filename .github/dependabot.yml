@@ -1,6 +1,6 @@
-# Dependency updates. Their pull requests do not run CI (the jobs of ci.yml and license-check.yml skip when
-# Dependabot is the actor), and dependabot-auto-merge.yml merges the patch and minor ones. release-check.yml
-# runs the full checks before a tag is made (CONTRIBUTING.md, "Dependencies").
+# Dependency updates. dependabot-auto-merge.yml merges the patch and minor ones once the required checks pass. An
+# update of go.mod and go.sum only runs license-check.yml and no other CI; the others run all of CI.
+# release-check.yml runs the tests before a tag is made (CONTRIBUTING.md, "Dependencies").
 version: 2
 updates:
   - package-ecosystem: gomod

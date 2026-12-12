@@ -42,13 +42,15 @@ claude plugin install atask@atask
 ## Dependencies
 
 For maintainers. Dependabot (`.github/dependabot.yml`) updates the Go modules and the actions once a month, and
-only versions published at least 7 days before (security updates come at once). Its pull requests run no CI: the
-jobs of `ci.yml` and `license-check.yml` skip when Dependabot is the actor, so the required checks pass as skipped,
-and `.github/workflows/dependabot-auto-merge.yml` merges the patch and minor updates. A major update stays open; to
-take it, push to its branch (CI then runs) or open a pull request that makes the changes it needs.
+only versions published at least 7 days before (security updates come at once).
+`.github/workflows/dependabot-auto-merge.yml` merges its patch and minor updates once the required checks pass. A
+pull request of Dependabot (its author) that changes only `go.mod` and `go.sum` runs only `license-check.yml`: the
+job of `ci.yml` skips its steps (the list of files comes from the API) and passes. Any other pull request of
+Dependabot, such as an update of the actions, runs all of CI. A major update stays open; to take it, push the
+changes it needs to its branch, or open a pull request that makes them.
 
-A dependency that breaks something is found by `release-check.yml` (the tests, the plugin checks and the
-licenses), which the Release workflow runs before it makes a tag, or by CI on the next pull request. When Release
+A dependency that breaks something is found by `release-check.yml` (the tests and the plugin checks), which the
+Release workflow runs before it makes a tag, or by CI on the next pull request. When Release
 fails on one, find it in `git log` since the latest tag, fix the code for it or pin it back on `main` in a pull
 request (its CI runs), and run Release again.
 
@@ -96,11 +98,12 @@ claude plugin install atask@atask
 ### 依存の更新
 
 保守する人向けです。Dependabot（`.github/dependabot.yml`）が Go のモジュールと actions を月 1 回、公開から 7 日たった版に
-上げます（セキュリティの更新は待たずに来ます）。Dependabot の pull request では CI を回しません。`ci.yml` と
-`license-check.yml` の job は Dependabot が actor のときに skip し、必須チェックは skip のまま通るので、
-`.github/workflows/dependabot-auto-merge.yml` が patch と minor の更新をマージします。major の更新は開いたまま残します。
-取り込むときは、そのブランチに push する（CI が回ります）か、必要な変更を入れた pull request を作ります。
+上げます（セキュリティの更新は待たずに来ます）。patch と minor の更新は、必須チェックが通ったら
+`.github/workflows/dependabot-auto-merge.yml` がマージします。作成者が Dependabot で、`go.mod` と `go.sum` だけを変える
+pull request では `license-check.yml` だけを回し、`ci.yml` の job は step を飛ばして通ります（ファイルの一覧は API で
+取ります）。actions の更新など、それ以外の Dependabot の pull request は CI を全部回します。major の更新は開いたまま
+残します。取り込むときは、必要な変更をそのブランチに push するか、その変更を入れた pull request を作ります。
 
-依存の更新で壊れたものは、Release の workflow がタグを作る前に回す `release-check.yml`（テスト・プラグインの検査・
-ライセンス）か、次の pull request の CI で見つかります。Release が落ちたら、前のタグからの `git log` で原因の更新を探し、
+依存の更新で壊れたものは、Release の workflow がタグを作る前に回す `release-check.yml`（テスト・プラグインの検査）か、
+次の pull request の CI で見つかります。Release が落ちたら、前のタグからの `git log` で原因の更新を探し、
 `main` へ pull request（CI が回ります）でコードを直すか版を戻してから、Release をもう一度回します。

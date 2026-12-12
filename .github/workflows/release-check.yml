@@ -24,5 +24,3 @@ jobs:
       - run: make plugin-lint
       - run: make plugin-test
       - run: make plugin-test-integration ATASK=bin/atask
-      # license-check.yml skips the updates of Dependabot, so the licenses of the dependencies are checked here too.
-      - run: node scripts/check-licenses.mjs
