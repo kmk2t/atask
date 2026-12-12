@@ -29,6 +29,9 @@ func cmdMigrate(c *ctx, args []string) error {
 	if err := c.loadConfig(); err != nil {
 		return err
 	}
+	if *apply && c.shadow != nil {
+		return c.shadow
+	}
 	bg := context.Background()
 	path := c.ws.DB
 

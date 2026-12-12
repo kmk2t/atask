@@ -166,7 +166,9 @@ Good to know before you start:
 
 - Nothing is ever deleted (cancel an item instead), and no command changes many items at once.
 - The workspace is found like `.git`: `--db <path>` → `ATASK_DB` → `.atask/` in the current directory or a
-  parent → `~/.local/share/atask/`. `atask config show` tells which one is in use.
+  parent → `~/.local/share/atask/`. `atask config show` tells which one is in use. When `ATASK_DB` points to
+  another database than the `.atask/` of the current directory, atask refuses to write; tests and samples use a
+  temporary workspace ([configuration](docs/en/configuration.md#tests-samples-and-screenshots)).
 - Scripts should use `--format tsv` or `json`. Exit codes: `0` ok, `1` usage or config error, `2` not found,
   `3` wrong state, `4` refused by policy.
 - The limits per role guard against mistakes; they are not security.
@@ -358,7 +360,8 @@ atask ls --thread web__login --all          # その作業のやりとりを順�
 
 - 項目は消しません（やめたものは cancel）。まとめて変えるコマンドもありません。
 - workspace は `.git` と同じように探します: `--db <path>` → `ATASK_DB` → cwd から上へ `.atask/` → `~/.local/share/atask/`。
-  どれを使っているかは `atask config show` で分かります。
+  どれを使っているかは `atask config show` で分かります。`ATASK_DB` が今のディレクトリの `.atask/` と別の DB を指していると、
+  atask は書きません。テストと見本は一時の workspace を使います（[設定](docs/ja/configuration.md#テスト見本スクショ)）。
 - スクリプトからは `--format tsv` か `json` を使ってください。終了コード: `0` 成功 / `1` 使い方・設定の誤り / `2` 見つからない /
   `3` 状態が合わない / `4` policy で拒否。
 - 役割ごとの制限は、うっかりを防ぐためのものです。セキュリティの仕組みではありません。

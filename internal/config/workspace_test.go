@@ -56,6 +56,68 @@ func TestFindOrder(t *testing.T) {
 	}
 }
 
+func TestShadowed(t *testing.T) {
+	root := t.TempDir()
+	real := filepath.Join(root, "real", DirName)
+	demo := filepath.Join(root, "demo")
+	nested := filepath.Join(root, "real", "work", "demo")
+	tmp := filepath.Join(root, "tmp", DirName)
+	for _, d := range []string{real, filepath.Join(real, "..", "sub"), filepath.Join(demo, DirName), filepath.Join(root, "plain"),
+		filepath.Join(nested, DirName), filepath.Join(nested, "sub"), tmp} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(filepath.Join(root, "real"), link); err != nil {
+		t.Fatal(err)
+	}
+	// A base clone outside the real tree finds the real workspace through a
+	// linked .atask.
+	base := filepath.Join(root, "base", "repo")
+	if err := os.MkdirAll(base, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(real, filepath.Join(root, "base", DirName)); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name    string
+		in      FindInput
+		shadows string // the workspace dir reported, or "" for none
+	}{
+		{"env and a fresh workspace in the cwd", FindInput{Env: map[string]string{"ATASK_DB": real}, Cwd: demo}, filepath.Join(demo, DirName)},
+		{"env as a file", FindInput{Env: map[string]string{"ATASK_DB": filepath.Join(real, DBName)}, Cwd: demo}, filepath.Join(demo, DirName)},
+		{"env is the workspace of the cwd", FindInput{Env: map[string]string{"ATASK_DB": real}, Cwd: filepath.Join(root, "real", "sub")}, ""},
+		{"env as a file in the workspace of the cwd", FindInput{Env: map[string]string{"ATASK_DB": filepath.Join(real, DBName)}, Cwd: filepath.Join(root, "real")}, ""},
+		{"env through a symlink", FindInput{Env: map[string]string{"ATASK_DB": filepath.Join(link, DirName)}, Cwd: filepath.Join(root, "real", "sub")}, ""},
+		{"below a workspace inside the tree of env", FindInput{Env: map[string]string{"ATASK_DB": real}, Cwd: filepath.Join(nested, "sub")}, filepath.Join(nested, DirName)},
+		{"a temporary env below the real workspace", FindInput{Env: map[string]string{"ATASK_DB": tmp}, Cwd: filepath.Join(root, "real", "sub")}, ""},
+		{"a linked .atask of env", FindInput{Env: map[string]string{"ATASK_DB": real}, Cwd: base}, ""},
+		{"no workspace in the cwd", FindInput{Env: map[string]string{"ATASK_DB": real}, Cwd: filepath.Join(root, "plain")}, ""},
+		{"--db is never shadowed", FindInput{Flag: real, Cwd: demo}, ""},
+		{"search is never shadowed", FindInput{Env: map[string]string{}, Cwd: demo}, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			ws, err := Find(c.in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, ok := Shadowed(ws, c.in.Cwd)
+			if c.shadows == "" {
+				if ok {
+					t.Fatalf("shadowed by %s, want none", got.Dir)
+				}
+				return
+			}
+			if !ok || got.Dir != c.shadows {
+				t.Fatalf("got %q (%v), want %s", got.Dir, ok, c.shadows)
+			}
+		})
+	}
+}
+
 func TestFindWithoutHome(t *testing.T) {
 	if _, err := Find(FindInput{Env: map[string]string{}, Cwd: t.TempDir()}); err != ErrNoHome {
 		t.Fatalf("err = %v, want ErrNoHome", err)

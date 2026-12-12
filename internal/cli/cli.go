@@ -151,6 +151,11 @@ type ctx struct {
 	ws  config.Workspace
 	cfg config.Config
 	st  *store.Store
+
+	// shadow is set when ATASK_DB chose another database than the .atask/
+	// found from the cwd (config.Shadowed): writes return it, reads warn.
+	shadow     error
+	shadowWarn string
 }
 
 // Run is Run with this App's clock and cwd.
@@ -159,6 +164,9 @@ func (a *App) Run(args []string, env map[string]string, stdin io.Reader, stdout,
 	err := c.run(args)
 	if c.st != nil {
 		c.st.Close()
+	}
+	if c.shadow != nil && !errors.Is(err, c.shadow) {
+		fmt.Fprintf(stderr, "atask: warning: %s\n", c.shadowWarn)
 	}
 	if err == nil {
 		return 0
@@ -369,6 +377,9 @@ func (c *ctx) open() error {
 	if err != nil {
 		return err
 	}
+	if c.shadow != nil {
+		st.DenyWrites(c.shadow)
+	}
 	c.st = st
 	return nil
 }
@@ -395,6 +406,12 @@ func (c *ctx) loadConfig() error {
 		return errs.New(errs.Usage, "run `atask init` or pass --db", "%s", err)
 	}
 	c.ws = ws
+	if other, ok := config.Shadowed(ws, c.cwd); ok {
+		c.shadow = errs.New(errs.Policy,
+			fmt.Sprintf("a test or a sample: unset ATASK_DB (or pass --db %s); to write to ATASK_DB's database from here, pass --db \"$ATASK_DB\"", other.Dir),
+			"refused to write: ATASK_DB points to %s, but the current directory has its own workspace %s", ws.DB, other.Dir)
+		c.shadowWarn = fmt.Sprintf("read %s (ATASK_DB), not the workspace of the current directory %s; writes from here are refused", ws.DB, other.Dir)
+	}
 	cfg, _, err := config.Load(ws.Config)
 	if err != nil {
 		return errs.New(errs.Usage, "fix the file or remove it to use the defaults", "config: %s", err)

@@ -51,6 +51,41 @@ config:    ~/.local/share/atask/config.toml (not found; using defaults)
 DB はローカルのディスクに置いてください（ネットワークドライブや同期フォルダでは SQLite の WAL が壊れることがあります）。
 複数のプロセスが同時に読み書きできます。書き込みは、ほかの書き込みが終わるのを 5 秒まで待ちます。DB をほかの道具で直接書き換えないでください。
 
+### ATASK_DB と今のディレクトリが食い違うとき
+
+`ATASK_DB` がある DB を指していて、今のディレクトリに別の workspace（今のディレクトリの `.atask/` か、`ATASK_DB` の workspace
+を置いたディレクトリの中にある `.atask/`）があるとき、atask は書きません。変更するコマンドと `atask web`・`atask migrate --apply` は、
+理由を出して終了コード 4 で終わります。読み取りは、標準エラーに警告を出して続けます。テストや見本のスクリプトが、セッションの
+`ATASK_DB` が本物の DB を指したまま、新しいディレクトリで `atask init .` をしたときがこれに当たります。`--db` は確かめません。
+
+```console
+$ echo "$ATASK_DB"
+~/work/.atask
+$ cd ~/work/repo/sample && atask init . && atask add 'sample item'
+atask: refused to write: ATASK_DB points to ~/work/.atask/atask.db, but the current directory has its own workspace ~/work/repo/sample/.atask
+  hint: a test or a sample: unset ATASK_DB (or pass --db ~/work/repo/sample/.atask); to write to ATASK_DB's database from here, pass --db "$ATASK_DB"
+```
+
+もっと上で見つかった、`ATASK_DB` の木の外の workspace は対象にしません（`ATASK_DB` を一時の DB にしたテストが、本物の
+workspace の下で動くのはそのまま通ります）。自分の workspace を持たずに `ATASK_DB` をそのまま使うスクリプトも止められません。
+そのために次の節のやり方を使ってください。
+
+### テスト・見本・スクショ
+
+テスト・見本・スクショごとに一時の workspace を作り、すべての呼び出しでそれを使います。セッションの変数を引き継がないでください。
+`ATASK_DB` は本物の DB を指し、`ATASK_THREAD` と `ATASK_ROLE` は見本の項目をセッションの thread に入れ、その役割の制限をかけます。
+
+```sh
+unset ATASK_DB ATASK_THREAD ATASK_ROLE
+dir=$(mktemp -d)
+atask init "$dir"
+export ATASK_DB="$dir/.atask"     # か、呼び出しのたびに --db "$dir/.atask"
+atask add 'sample item'
+atask web --no-open               # スクショも同じ ATASK_DB で
+```
+
+Go のテストでは、プロセスの環境と cwd を読まず、`cli.Run` のように明示して渡してください。
+
 ## 環境変数
 
 | 変数 | 意味 |
