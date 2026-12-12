@@ -55,6 +55,10 @@ func cmdWeb(c *ctx, args []string) error {
 	if err := c.open(); err != nil {
 		return err
 	}
+	// The page writes, and a screenshot of it would show the real items.
+	if c.shadow != nil {
+		return c.shadow
+	}
 	ln, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(*port)))
 	if err != nil {
 		return errs.New(errs.Usage, fmt.Sprintf("is atask web already running? open http://127.0.0.1:%d/, or pass --port 0 to use a free port", *port),
