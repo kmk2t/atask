@@ -4,6 +4,9 @@ The plugin has no version number. `.claude-plugin/plugin.json` has no `version`,
 
 ## Unreleased
 
+- `/atask:setup` (`atask-agent setup-render`) writes `[assignees]` into config.toml: the human's name (`--user`) as a person, and the coordinator's name, `worker` and `designer` (team only) as agents, each with a one-line description. atask then refuses other names in `add -a` and `edit -a`. `--coordinator` must differ from `--user`, `worker` and `designer`, and `--user` from `worker` and `designer`. The role files keep `user` in their front matter (`/atask:ask-user` reads it). Needs an atask that knows `[assignees]`.
+- The coordinator role says the assignee is whoever has the turn now (items that just sit there have none) and points to `atask board`; `/atask:inbox` answers questions about progress from `atask board`. Needs an atask that knows `atask board`.
+
 - Tickets are no longer held together by a series label: each ticket names the item the design was asked for on a `part of: atask-<n>` line, and `atask ls --grep 'part of: atask-<n>' --all` lists them. The `tickets` skill and the designer and coordinator roles say so; tickets are labelled like other items (usually the repository). The `[labels]` example of `solo.toml` and `team.toml` uses a `repo` group instead of `series`.
 
 - Sessions write what they did into the report of the item they were given (`atask report <n>`) before posting `done`, in words that can go outside as they are, and name it in `done` (`report: atask-<n>`): the `report` skill and the worker and designer roles say so; the coordinator role checks it and starts outside background from it. Needs an atask that knows `atask report` (schema version 7).

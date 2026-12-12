@@ -4,6 +4,11 @@ if (new URLSearchParams(location.search).has('t')) {
 
 const token = document.querySelector('meta[name="atask-token"]').content;
 const interval = Number(document.querySelector('meta[name="atask-interval"]').content) || 2000;
+// The screen when the address names none: board when [assignees] has a person.
+const defaultView = document.querySelector('meta[name="atask-view"]')?.content === 'board' ? 'board' : 'list';
+const VIEWS = ['board', 'list'];
+// A board group shows this many items, then a link to the rest in the list.
+const GROUP_LIMIT = 8;
 
 const NONE = '\u0000';
 const ref = (id) => 'atask-' + id;
@@ -15,6 +20,7 @@ const tbody = $('#items tbody');
 
 let version = null;
 let selected = null;
+let view = defaultView;
 let statuses = [];
 let labelInfo = new Map();
 
@@ -52,31 +58,35 @@ function readHash() {
   const state = {};
   for (const k of FILTERS) state[k] = p.get(k) ?? '';
   state.item = Number(p.get('item')) || null;
+  // #view= says the screen; a bookmark with only filters (#assignee=user)
+  // opens the list as it always did.
+  const v = p.get('view');
+  state.view = VIEWS.includes(v) ? v : FILTERS.some((k) => state[k]) ? 'list' : defaultView;
   return state;
 }
 
-function writeHash(state) {
+function hashOf(state) {
   const p = new URLSearchParams();
-  for (const k of FILTERS) if (state[k]) p.set(k, state[k]);
+  p.set('view', state.view);
+  if (state.view === 'list') for (const k of FILTERS) if (state[k]) p.set(k, state[k]);
   if (state.item) p.set('item', state.item);
-  const hash = '#' + p.toString();
+  return '#' + p.toString();
+}
+
+function writeHash(state) {
+  const hash = hashOf(state);
   if (hash !== location.hash) history.replaceState(null, '', hash);
 }
 
 function currentState() {
-  const state = { item: selected };
+  const state = { item: selected, view };
   for (const k of FILTERS) state[k] = filters.elements[k].value;
   if (state.status === 'unfinished') state.status = '';
   return state;
 }
 
 function itemHref(id) {
-  const state = currentState();
-  state.item = id;
-  const p = new URLSearchParams();
-  for (const k of FILTERS) if (state[k]) p.set(k, state[k]);
-  p.set('item', id);
-  return '#' + p.toString();
+  return hashOf({ ...currentState(), item: id });
 }
 
 function fillSelect(select, values, keep) {
@@ -237,6 +247,90 @@ async function loadList() {
     : `Items: ${data.total}`;
 }
 
+function cardItem(it) {
+  const link = el('a', { href: itemHref(it.id), 'data-id': it.id },
+    el('span', { class: 'num', text: ref(it.id) }),
+    it.priority ? el('span', { class: 'num', text: 'P' + it.priority }) : null,
+    it.status !== 'open' ? el('span', { class: 'badge st-' + it.status, text: it.status }) : null,
+    el('span', { class: 'card-title', title: it.title, text: it.title }));
+  if (it.id === selected) link.setAttribute('aria-current', 'true');
+  const meta = it.labels.map((l) => el('span', { class: 'label', text: l }));
+  if (it.thread) meta.push(el('span', { class: 'thread', text: it.thread }));
+  return el('li', {}, link, meta.length ? el('p', { class: 'card-meta' }, ...meta) : null);
+}
+
+// The list statuses that show the same items as a board section.
+const SECTION_STATUS = { people: '', answers: 'waiting,review', progress: 'open' };
+
+function groupBlock(section, g) {
+  const name = el('span', { class: 'who-name' }, g.assignee || '(nobody)',
+    g.person ? el('span', { class: 'kind person', text: 'person' }) : null,
+    g.assignee && !g.allowed ? el('span', { class: 'kind stray', title: 'Not allowed by [assignees] in config.toml', text: 'not in [assignees]' }) : null);
+  const shown = g.items.slice(0, GROUP_LIMIT);
+  const parts = [
+    el('h4', { class: 'who' }, name, el('span', { class: 'n', text: String(g.items.length) })),
+    el('ul', { class: 'cards' }, ...shown.map(cardItem)),
+  ];
+  const rest = g.items.length - shown.length;
+  if (rest > 0) {
+    const href = hashOf({ view: 'list', status: SECTION_STATUS[section.key] ?? '', assignee: g.assignee || NONE });
+    parts.push(el('p', { class: 'more' }, el('a', { href, text: `${rest} more` }),
+      ` of ${g.assignee || 'nobody'} in the list`));
+  }
+  return parts;
+}
+
+async function loadBoard() {
+  const data = await api('/api/board');
+  const lanes = data.sections.map((s) => {
+    const body = [];
+    if (s.key === 'people' && !data.people.length) {
+      body.push(el('p', { class: 'empty', text: 'No person in [assignees]: give a name kind = "person" in config.toml to see the items that wait for people here.' }));
+    } else if (!s.groups.length) {
+      body.push(el('p', { class: 'empty', text: 'Nothing.' }));
+    }
+    for (const g of s.groups) body.push(...groupBlock(s, g));
+    return el('section', { class: 'lane lane-' + s.key, 'aria-labelledby': 'lane-' + s.key },
+      el('h3', { id: 'lane-' + s.key }, s.title, ' ', el('span', { class: 'n', text: String(s.count) })),
+      el('p', { class: 'lane-desc', text: s.desc }),
+      ...body);
+  });
+  const nobody = el('details', { class: 'lane lane-unassigned', id: 'not-assigned' },
+    el('summary', {}, 'Not assigned ', el('span', { class: 'n', text: String(data.not_assigned.length) }),
+      el('span', { class: 'lane-desc', text: ' open items nobody has taken yet' })),
+    data.not_assigned.length ? el('ul', { class: 'cards' }, ...data.not_assigned.map(cardItem))
+      : el('p', { class: 'empty', text: 'Nothing.' }));
+  if (document.getElementById('not-assigned')?.open) nobody.open = true;
+  lanes.push(nobody);
+  if (data.parked.length) {
+    lanes.push(el('p', { class: 'lane-desc parked' }, 'Put aside: ',
+      ...data.parked.flatMap((p, i) => [i ? ', ' : null,
+        el('a', { href: hashOf({ view: 'list', status: p.status }), text: `${p.status} ${p.count}` })])));
+  }
+  $('#board-legend').replaceChildren(...data.sections.flatMap((s) => [el('dt', { text: s.title }), el('dd', { text: s.desc })]),
+    el('dt', { text: 'Not assigned' }), el('dd', { text: 'Open items nobody has taken yet.' }),
+    el('dt', { text: 'Put aside' }), el('dd', { text: 'Items in a parked status, counted; the link opens them in the list.' }));
+  $('#board-lanes').replaceChildren(...lanes);
+}
+
+function setView(v) {
+  view = v;
+  const board = v === 'board';
+  $('#board').hidden = !board;
+  $('#list').hidden = board;
+  filters.hidden = board;
+  for (const [id, on] of [['#view-board', board], ['#view-list', !board]]) {
+    if (on) $(id).setAttribute('aria-current', 'page');
+    else $(id).removeAttribute('aria-current');
+  }
+  $('#view-board').href = hashOf({ view: 'board', item: selected });
+  $('#view-list').href = hashOf({ ...currentState(), view: 'list' });
+}
+
+function loadView() {
+  return view === 'board' ? loadBoard() : loadList();
+}
+
 function field(dl, name, value) {
   if (!value && value !== 0) return;
   dl.append(el('dt', { text: name }), el('dd', { text: String(value) }));
@@ -365,7 +459,7 @@ async function loadDetail() {
 
 async function refresh() {
   try {
-    await Promise.all([loadList(), loadDetail()]);
+    await Promise.all([loadView(), loadDetail()]);
     $('#live').textContent = '';
   } catch (e) {
     $('#live').textContent = 'Could not load: ' + e.message;
@@ -375,10 +469,10 @@ async function refresh() {
 const narrow = matchMedia('(width < 900px)');
 
 function setBackHref() {
-  const p = new URLSearchParams();
-  const state = currentState();
-  for (const k of FILTERS) if (state[k]) p.set(k, state[k]);
-  $('#back').href = '#' + p.toString();
+  const back = $('#back');
+  back.href = hashOf({ ...currentState(), item: null });
+  back.textContent = view === 'board' ? '← Board' : '← Items';
+  setView(view);
 }
 
 function select(id) {
@@ -386,15 +480,18 @@ function select(id) {
   selected = id;
   writeHash(currentState());
   setBackHref();
-  for (const tr of tbody.rows) {
-    if (Number(tr.dataset.id) === id) tr.setAttribute('aria-current', 'true');
-    else tr.removeAttribute('aria-current');
+  for (const e of document.querySelectorAll('#items tbody tr, #board-lanes a[data-id]')) {
+    if (Number(e.dataset.id) === id) e.setAttribute('aria-current', 'true');
+    else e.removeAttribute('aria-current');
   }
   $('#result').textContent = '';
   loadDetail().then(() => {
     if (!narrow.matches) return;
     if (id) window.scrollTo(0, 0);
-    else if (prev) tbody.querySelector(`tr[data-id="${prev}"]`)?.scrollIntoView({ block: 'center' });
+    else if (prev) {
+      const rows = view === 'board' ? '#board-lanes a' : '#items tbody tr';
+      document.querySelector(`${rows}[data-id="${prev}"]`)?.scrollIntoView({ block: 'center' });
+    }
   });
 }
 
@@ -472,8 +569,27 @@ tbody.addEventListener('click', (e) => {
   select(Number(tr.dataset.id));
 });
 
+function applyFilters(state) {
+  fillStatusFilter(state.status);
+  for (const k of ['assignee', 'label', 'thread']) {
+    const select = filters.elements[k];
+    if (state[k] && ![...select.options].some((o) => o.value === state[k])) {
+      select.append(el('option', { value: state[k], text: state[k] }));
+    }
+    select.value = state[k];
+  }
+  filters.elements.q.value = state.q;
+}
+
 window.addEventListener('hashchange', () => {
   const state = readHash();
+  const filtersChanged = state.view === 'list' && FILTERS.some((k) => (currentState()[k] || '') !== state[k]);
+  if (state.view !== view || filtersChanged) {
+    if (state.view === 'list') applyFilters(state);
+    setView(state.view);
+    setBackHref();
+    loadView().catch((err) => { $('#live').textContent = 'Could not load: ' + err.message; });
+  }
   if (state.item !== selected) select(state.item);
 });
 
@@ -499,6 +615,7 @@ async function start() {
   if (!filters.elements.status.value) filters.elements.status.value = 'unfinished';
   filters.elements.q.value = state.q;
   selected = state.item;
+  setView(state.view);
   try {
     await loadMeta();
   } catch (e) {

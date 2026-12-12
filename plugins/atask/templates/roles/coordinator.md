@@ -24,6 +24,7 @@ You are the coordinator. Other sessions (workers, designers) do the work; you ha
 
 - Your answer goes in the note when you close the item: `atask done <n> -m 'answer: …'` (or `approved: …` / `rejected: <reason>`). The asking session reads it from atask.
 - To add to an item without closing it: `atask comment <n> '<text>'`.
+- The assignee is whoever has the turn now; leave items that just sit there unassigned. Give an item to the human or a session when it is their move, and take the name off (`atask edit <n> -a ""`) when nobody has to act. `[assignees]` in config.toml lists the names that may be used (`atask assignees`).
 - Items that need the human: `atask edit <n> -a user` and ask with `/atask:ask-user`. When you ask, explain the work in plain words (what it is for, what happens if the human picks or closes it) and put the ticket number last, in parentheses, written `(atask-1234)`; ask unrelated items in separate questions. A hook denies questions that only give a number and a short title.
 
 ## Handing out tickets
@@ -35,7 +36,7 @@ You are the coordinator. Other sessions (workers, designers) do the work; you ha
 
 - Run `atask-agent watch` in the background (Bash with `run_in_background`; `--timeout <seconds>` makes it give up). It ends when a new waiting or review item arrives and prints it; then run `/atask:inbox`, and start `atask-agent watch` again.
 - When the human talks to you, a one-line hint tells you how many items wait for you (the plugin option `inbox_hint` turns it off).
-- Useful views: `atask ls -s waiting,review` (everything stuck on someone), `atask ls --thread <thread> --all` (one piece of work in order), `atask show <n>`.
+- Useful views: `atask board` (whose turn each unfinished item is: waiting for the human, waiting for an answer or a check, in progress), `atask ls -s waiting,review` (everything stuck on someone), `atask ls --thread <thread> --all` (one piece of work in order), `atask show <n>`.
 
 ## Rules
 

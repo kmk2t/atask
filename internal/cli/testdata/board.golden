@@ -1,0 +1,384 @@
+$ atask init
+$ROOT/homedir/proj/.atask
+
+$ atask board
+## Waiting for people: 0
+  No person in [assignees]: give a name kind = "person" in config.toml to see the items that wait for people here.
+## Waiting for an answer or a check: 0
+  Nothing.
+## In progress: 0
+  Nothing.
+## Not assigned: 0 (open items nobody has taken yet; --all lists them)
+
+$ atask add "Try it on the phone" -a alice
+1
+
+$ atask add "Which name?" -s waiting -a alice -p 1
+2
+
+$ ATASK_THREAD=w1 atask post question "May I drop the old flag?"
+3
+
+$ ATASK_THREAD=w1 atask post done "Merged the fix"
+4
+
+$ atask add "Write the parser" -a worker:parser --thread w1 -l feature
+5
+
+$ atask add "Plan the next release" -a lead
+6
+
+$ atask add "Ticket nobody took" -p 2
+7
+
+$ atask add Someday -s backlog -a lead
+8
+
+$ atask add "Waits for the parser" -s blocked
+9
+
+$ atask add "A question nobody owns" -s waiting
+10
+
+$ atask add Finished -a alice
+11
+
+$ atask done 11
+11
+
+$ atask add "Check the docs" -s review -a bob
+12
+
+$ atask add "Old session name" -a session:old
+13
+
+$ atask board
+## Waiting for people: 0
+  No person in [assignees]: give a name kind = "person" in config.toml to see the items that wait for people here.
+## Waiting for an answer or a check: 5
+  alice: 1
+    atask-2    P1 [waiting] Which name?
+  bob: 1
+    atask-12      [review] Check the docs
+  lead: 2
+    atask-4       [review] Merged the fix +done (w1)
+    atask-3       [waiting] May I drop the old flag? +question (w1)
+  (nobody): 1
+    atask-10      [waiting] A question nobody owns
+## In progress: 4
+  alice: 1
+    atask-1       Try it on the phone
+  lead: 1
+    atask-6       Plan the next release
+  session:old: 1
+    atask-13      Old session name
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+## Not assigned: 1 (open items nobody has taken yet; --all lists them)
+## Put aside: backlog 1, blocked 1 (atask ls -s backlog,blocked)
+
+$ atask board
+## Waiting for people: 3
+  bob [person]: 1
+    atask-12      [review] Check the docs
+  alice [person]: 2
+    atask-2    P1 [waiting] Which name?
+    atask-1       Try it on the phone
+## Waiting for an answer or a check: 3
+  lead: 2
+    atask-4       [review] Merged the fix +done (w1)
+    atask-3       [waiting] May I drop the old flag? +question (w1)
+  (nobody): 1
+    atask-10      [waiting] A question nobody owns
+## In progress: 3
+  lead: 1
+    atask-6       Plan the next release
+  session:old [not in [assignees]]: 1
+    atask-13      Old session name
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+## Not assigned: 1 (open items nobody has taken yet; --all lists them)
+## Put aside: backlog 1, blocked 1 (atask ls -s backlog,blocked)
+
+$ atask board --all
+## Waiting for people: 3
+  bob [person]: 1
+    atask-12      [review] Check the docs
+  alice [person]: 2
+    atask-2    P1 [waiting] Which name?
+    atask-1       Try it on the phone
+## Waiting for an answer or a check: 3
+  lead: 2
+    atask-4       [review] Merged the fix +done (w1)
+    atask-3       [waiting] May I drop the old flag? +question (w1)
+  (nobody): 1
+    atask-10      [waiting] A question nobody owns
+## In progress: 3
+  lead: 1
+    atask-6       Plan the next release
+  session:old [not in [assignees]]: 1
+    atask-13      Old session name
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+## Not assigned: 1
+  atask-7    P2 Ticket nobody took
+## Put aside: backlog 1, blocked 1 (atask ls -s backlog,blocked)
+
+$ atask board -l feature
+## Waiting for people: 0
+  Nothing.
+## Waiting for an answer or a check: 0
+  Nothing.
+## In progress: 1
+  worker:parser: 1
+    atask-5       Write the parser +feature (w1)
+## Not assigned: 0 (open items nobody has taken yet; --all lists them)
+
+$ atask board -l nothing --all
+## Waiting for people: 0
+  Nothing.
+## Waiting for an answer or a check: 0
+  Nothing.
+## In progress: 0
+  Nothing.
+## Not assigned: 0
+  Nothing.
+
+$ atask board --format tsv
+people	bob	12	review	0	Check the docs	bob			2026-01-02T03:17:00+09:00	2026-01-02T03:17:00+09:00	
+people	alice	2	waiting	1	Which name?	alice			2026-01-02T03:06:00+09:00	2026-01-02T03:06:00+09:00	
+people	alice	1	open	0	Try it on the phone	alice			2026-01-02T03:05:00+09:00	2026-01-02T03:05:00+09:00	
+answers	lead	4	review	0	Merged the fix	lead	done	w1	2026-01-02T03:08:00+09:00	2026-01-02T03:08:00+09:00	
+answers	lead	3	waiting	0	May I drop the old flag?	lead	question	w1	2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00	
+answers		10	waiting	0	A question nobody owns				2026-01-02T03:14:00+09:00	2026-01-02T03:14:00+09:00	
+progress	lead	6	open	0	Plan the next release	lead			2026-01-02T03:10:00+09:00	2026-01-02T03:10:00+09:00	
+progress	session:old	13	open	0	Old session name	session:old			2026-01-02T03:18:00+09:00	2026-01-02T03:18:00+09:00	
+progress	worker:parser	5	open	0	Write the parser	worker:parser	feature	w1	2026-01-02T03:09:00+09:00	2026-01-02T03:09:00+09:00	
+not-assigned		7	open	2	Ticket nobody took				2026-01-02T03:11:00+09:00	2026-01-02T03:11:00+09:00	
+
+$ atask board --format json
+{
+  "people": [
+    "bob",
+    "alice"
+  ],
+  "sections": [
+    {
+      "key": "people",
+      "title": "Waiting for people",
+      "desc": "Items a person has to do (open) or to answer (waiting, review): assigned to a name of kind person in [assignees].",
+      "count": 3,
+      "groups": [
+        {
+          "assignee": "bob",
+          "person": true,
+          "allowed": true,
+          "items": [
+            {
+              "id": 12,
+              "status": "review",
+              "priority": 0,
+              "title": "Check the docs",
+              "assignee": "bob",
+              "labels": [],
+              "thread": "",
+              "created_at": "2026-01-02T03:17:00+09:00",
+              "updated_at": "2026-01-02T03:17:00+09:00",
+              "closed_at": null
+            }
+          ]
+        },
+        {
+          "assignee": "alice",
+          "person": true,
+          "allowed": true,
+          "items": [
+            {
+              "id": 2,
+              "status": "waiting",
+              "priority": 1,
+              "title": "Which name?",
+              "assignee": "alice",
+              "labels": [],
+              "thread": "",
+              "created_at": "2026-01-02T03:06:00+09:00",
+              "updated_at": "2026-01-02T03:06:00+09:00",
+              "closed_at": null
+            },
+            {
+              "id": 1,
+              "status": "open",
+              "priority": 0,
+              "title": "Try it on the phone",
+              "assignee": "alice",
+              "labels": [],
+              "thread": "",
+              "created_at": "2026-01-02T03:05:00+09:00",
+              "updated_at": "2026-01-02T03:05:00+09:00",
+              "closed_at": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "answers",
+      "title": "Waiting for an answer or a check",
+      "desc": "Questions, requests and finished work (waiting, review) that an agent, or nobody yet, has to answer or check.",
+      "count": 3,
+      "groups": [
+        {
+          "assignee": "lead",
+          "person": false,
+          "allowed": true,
+          "items": [
+            {
+              "id": 4,
+              "status": "review",
+              "priority": 0,
+              "title": "Merged the fix",
+              "assignee": "lead",
+              "labels": [
+                "done"
+              ],
+              "thread": "w1",
+              "created_at": "2026-01-02T03:08:00+09:00",
+              "updated_at": "2026-01-02T03:08:00+09:00",
+              "closed_at": null
+            },
+            {
+              "id": 3,
+              "status": "waiting",
+              "priority": 0,
+              "title": "May I drop the old flag?",
+              "assignee": "lead",
+              "labels": [
+                "question"
+              ],
+              "thread": "w1",
+              "created_at": "2026-01-02T03:07:00+09:00",
+              "updated_at": "2026-01-02T03:07:00+09:00",
+              "closed_at": null
+            }
+          ]
+        },
+        {
+          "assignee": "",
+          "person": false,
+          "allowed": true,
+          "items": [
+            {
+              "id": 10,
+              "status": "waiting",
+              "priority": 0,
+              "title": "A question nobody owns",
+              "assignee": "",
+              "labels": [],
+              "thread": "",
+              "created_at": "2026-01-02T03:14:00+09:00",
+              "updated_at": "2026-01-02T03:14:00+09:00",
+              "closed_at": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "progress",
+      "title": "In progress",
+      "desc": "Open items an agent has in hand.",
+      "count": 3,
+      "groups": [
+        {
+          "assignee": "lead",
+          "person": false,
+          "allowed": true,
+          "items": [
+            {
+              "id": 6,
+              "status": "open",
+              "priority": 0,
+              "title": "Plan the next release",
+              "assignee": "lead",
+              "labels": [],
+              "thread": "",
+              "created_at": "2026-01-02T03:10:00+09:00",
+              "updated_at": "2026-01-02T03:10:00+09:00",
+              "closed_at": null
+            }
+          ]
+        },
+        {
+          "assignee": "session:old",
+          "person": false,
+          "allowed": false,
+          "items": [
+            {
+              "id": 13,
+              "status": "open",
+              "priority": 0,
+              "title": "Old session name",
+              "assignee": "session:old",
+              "labels": [],
+              "thread": "",
+              "created_at": "2026-01-02T03:18:00+09:00",
+              "updated_at": "2026-01-02T03:18:00+09:00",
+              "closed_at": null
+            }
+          ]
+        },
+        {
+          "assignee": "worker:parser",
+          "person": false,
+          "allowed": true,
+          "items": [
+            {
+              "id": 5,
+              "status": "open",
+              "priority": 0,
+              "title": "Write the parser",
+              "assignee": "worker:parser",
+              "labels": [
+                "feature"
+              ],
+              "thread": "w1",
+              "created_at": "2026-01-02T03:09:00+09:00",
+              "updated_at": "2026-01-02T03:09:00+09:00",
+              "closed_at": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "not_assigned": [
+    {
+      "id": 7,
+      "status": "open",
+      "priority": 2,
+      "title": "Ticket nobody took",
+      "assignee": "",
+      "labels": [],
+      "thread": "",
+      "created_at": "2026-01-02T03:11:00+09:00",
+      "updated_at": "2026-01-02T03:11:00+09:00",
+      "closed_at": null
+    }
+  ],
+  "parked": [
+    {
+      "status": "backlog",
+      "count": 1
+    },
+    {
+      "status": "blocked",
+      "count": 1
+    }
+  ]
+}
+
+$ atask board extra
+! atask: board takes no positional arguments
+!   hint: run `atask board -h` for usage
+[exit 1]
+

@@ -547,7 +547,7 @@ The page has the list on the left and one item on the right:
   The filters and the open item are kept in the address (`#status=all&item=12`), so a reload or a bookmark
   keeps them. The status filter also has the parked statuses of config.toml (not in "unfinished") and any
   status items have that config.toml no longer lists; each choice shows its description as a tooltip, and so does
-  each label of the label filter. "What the statuses and labels mean" under the filters lists them all: the
+  each label of the label filter. "What the board, statuses and labels mean" at the top lists them all: the
   statuses, then the labels of `[labels]` by group (with who puts them on), the labels atask uses and the
   refused ones.
 - **One item**: the description, the [report](#report) (links open in a new tab; **Copy** puts the whole

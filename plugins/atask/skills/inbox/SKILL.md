@@ -35,3 +35,5 @@ Items with a guarded label may be changeable only by your role; if atask refuses
 ## 3. Report
 
 Finish with what you closed, what you sent to the human, and what is still open. Items sent to the human are answered by `/atask:ask-user`.
+
+When the user asks for progress ("progress?", "what is everyone doing?"), answer from `atask board`: it puts the unfinished items under whose turn they are (waiting for people, waiting for an answer or a check, in progress), by assignee, and counts the open items nobody has and the parked ones. `atask board --format json` is the same for reading in full.
