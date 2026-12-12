@@ -448,7 +448,7 @@ $ atask report 1
 - `#` と数字（桁を問わない）。report には宛先の repo が無いので、GitHub の PR・issue は URL で書く
 - 項目の thread と、書く人の thread（`web__login` のような複合の名前）
 - 報告の書式（`[done]` など `[post]` の名前を角かっこで）
-- [`[outbound]`](configuration.md#outbound) の words と patterns
+- [`[outbound]`](configuration.md#outbound) の words と patterns、always_words_file の言葉（止めたときの文には言葉ではなくファイルの行番号を出す）
 
 ```console
 $ atask report 1 "PR #19 merged"

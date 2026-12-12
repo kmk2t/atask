@@ -306,7 +306,7 @@ deny = ["*"]
 }
 
 func TestOutbound(t *testing.T) {
-	if o := Default().Outbound; len(o.Words)+len(o.Patterns)+len(o.ExemptRepos)+len(o.SkipTools) != 0 {
+	if o := Default().Outbound; len(o.Words)+len(o.Patterns)+len(o.ExemptRepos)+len(o.SkipTools) != 0 || o.AlwaysWordsFile != "" {
 		t.Fatalf("default outbound = %+v", o)
 	}
 	cfg := mustParse(t, `
@@ -315,9 +315,11 @@ words        = ["~/work/", "日本語の言葉"]
 patterns     = ['kaizen *#?[0-9]+']
 exempt_repos = ["me/handbook"]
 skip_tools   = ['^mcp__playwright__']
+always_words_file = "~/.config/atask/outbound-always.txt"
 `)
 	want := Outbound{Words: []string{"~/work/", "日本語の言葉"}, Patterns: []string{"kaizen *#?[0-9]+"},
-		ExemptRepos: []string{"me/handbook"}, SkipTools: []string{"^mcp__playwright__"}}
+		ExemptRepos: []string{"me/handbook"}, SkipTools: []string{"^mcp__playwright__"},
+		AlwaysWordsFile: "~/.config/atask/outbound-always.txt"}
 	if !reflect.DeepEqual(cfg.Outbound, want) {
 		t.Fatalf("outbound = %+v", cfg.Outbound)
 	}
@@ -338,6 +340,8 @@ skip_tools   = ['^mcp__playwright__']
 		{"[outbound]\npatterns = ['\\d+']\n", "not a POSIX extended regular expression"},
 		{"[outbound]\nskip_tools = ['\\bx']\n", "outbound.skip_tools[0]"},
 		{"[outbound]\nexempt_repos = [\"handbook\"]\n", "outbound.exempt_repos[0]: must be owner/repo"},
+		{"[outbound]\nalways_words_file = \"always.txt\"\n", "outbound.always_words_file: must be an absolute path or start with ~/"},
+		{"[outbound]\nalways_words_file = \"~always.txt\"\n", "outbound.always_words_file"},
 	} {
 		c := Default()
 		if err := Parse(bad.data, &c); err == nil || !strings.Contains(err.Error(), bad.msg) {

@@ -133,6 +133,7 @@ All keys and their defaults:
 | `[labels]` `how_to_add`, `names`, `groups`, `deny` | no `[labels]`: any label | The labels items may carry, each with what it is for and who puts it on |
 | `[assignees]` `how_to_add`, `names`, `shapes` | no `[assignees]`: any name, all agents | The assignee names that may be used, each a person or an agent with what it is for |
 | `[outbound] words`, `patterns`, `exempt_repos`, `skip_tools` | `[]` | Read by the agent plugin's outbound guard; atask checks every [report](items.md#report) against `words` and `patterns` |
+| `[outbound] always_words_file` | `""` (none) | A local file of words refused everywhere, exempt repositories included; read by the outbound guard and the [report](items.md#report) check |
 
 The defaults, as a file:
 
@@ -380,7 +381,7 @@ the roles of `[policy]`.
 
 ### `[outbound]`
 
-atask checks every [report](items.md#report) against `words` and `patterns` before writing it. The Claude Code plugin's outbound guard reads the section from `atask config show
+atask checks every [report](items.md#report) against `words`, `patterns` and the always-words file before writing it. The Claude Code plugin's outbound guard reads the section from `atask config show
 --format json` to keep local work information out of text sent to outside services (GitHub, mail, documents,
 other task trackers). The plugin finds item numbers, `#N`, the thread name and the `[post]` labels on its own;
 these keys add what only you know.
@@ -391,10 +392,35 @@ words        = ["~/work/", "_notes/"]   # fixed strings, matched ignoring case
 patterns     = ['kaizen *#?[0-9]+']     # regular expressions (also POSIX ERE: no (?i), \d, \b or lookaround)
 exempt_repos = ["me/handbook"]          # owner/repo about this workflow: only item numbers are checked there
 skip_tools   = ['^mcp__playwright__']   # tool names (regular expressions) that are not looked at
+always_words_file = "~/.config/atask/outbound-always.txt"   # words refused in every repository (see below)
 ```
 
 The guard also stops item numbers that a `git commit` or `git push` adds to files, in every repository (exempt ones
 too). These keys do not change that; the plugin's README says how to write an item number as an example.
+
+#### Words refused everywhere: `always_words_file`
+
+Some words must never go out, not even to a repository in `exempt_repos`: personal names, for example. Put them in a
+local file and write only its path in the config, so the list stays out of the config and of any repository that
+shares it:
+
+```text
+# one word per line; blank lines and lines that start with # are left out
+Jane Example
+例野花子
+```
+
+- The path is absolute or starts with `~/` (anything else is a config mistake). When the file does not exist or
+  cannot be read, nothing changes.
+- A word is found anywhere in the text (also inside a longer word), ignoring ASCII case. Full-width ASCII letters,
+  digits and symbols (`Ｊａｎｅ`) are read as ASCII, both in the file and in the text. Kana and kanji are compared as
+  written; spaces around a word in the file are dropped.
+- The guard looks for these words in everything it checks (pull requests, issues, comments, commit messages,
+  `git push`, `curl`, `mcp__` tools, web searches, artifacts), in every repository, `exempt_repos` included. The
+  tools in `skip_tools` are still left alone, and file contents (what `git commit` adds) are not looked at.
+- The refusal names the line of the file, not the word (`word from the file of [outbound] always_words_file …:
+  line 2`), so the word does not end up in logs or in reports that quote the message.
+- `atask report` checks the report against the same file.
 
 ## Mistakes in the file
 
@@ -424,6 +450,7 @@ atask: config: /home/you/cfg/typo-op/config.toml: policy.roles.worker.deny: unkn
 | A group without `name`, `desc` or `register`, with an empty role, or defined twice | `labels.groups[<i>]: name is required`, `labels.groups.<name>: register is required (…)`, `labels.groups.<name>: register has an empty role`, `labels.groups.<name>: the group is defined twice` |
 | A `[post]` name, a guard label or `keep` in `deny` | `labels.deny.<name>: the label is a [post] name, so it cannot be denied` (`in policy.guard_labels`, `used by keep-open`) |
 | A blank word, a bad regular expression, `(?i)` or `\d` in a pattern, a repository that is not owner/repo | `outbound.<key>[<i>]: …` |
+| An `always_words_file` that is not absolute and does not start with `~/` | `outbound.always_words_file: must be an absolute path or start with ~/ (got "…")` |
 
 **Warned, not stopped:** a section or key that atask does not know is ignored, and every command prints
 `atask: warning: <file>: unknown config key "policy.role.worker" is ignored` on stderr (exit code unchanged, so an

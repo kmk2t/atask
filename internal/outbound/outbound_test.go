@@ -1,6 +1,8 @@
 package outbound
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -93,6 +95,76 @@ func TestDescribe(t *testing.T) {
 	}, "\n")
 	if got != want {
 		t.Errorf("Describe =\n%s\nwant\n%s", got, want)
+	}
+}
+
+// The words of the always-words file are made up.
+func alwaysRules(t *testing.T, file string) Rules {
+	t.Helper()
+	cfg := config.Default()
+	if err := config.Parse("[outbound]\nalways_words_file = \""+file+"\"\n", &cfg); err != nil {
+		t.Fatal(err)
+	}
+	return New(cfg)
+}
+
+func writeAlways(t *testing.T) string {
+	t.Helper()
+	f := filepath.Join(t.TempDir(), "always.txt")
+	body := "# made-up names\nZorblax Quint\n\n  架空太郎  \nｍｉｘｅｄ\r\n"
+	if err := os.WriteFile(f, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+func TestAlways(t *testing.T) {
+	r := alwaysRules(t, writeAlways(t))
+	cases := []struct {
+		text string
+		want []Hit
+	}{
+		{"reviewed by Zorblax Quint", []Hit{{KindAlways, "line 2"}}},
+		{"reviewed by zorblax quint", []Hit{{KindAlways, "line 2"}}},
+		{"reviewed by ＺＯＲＢＬＡＸ　Quint", nil}, // an ideographic space is not a space
+		{"reviewed by ＺＯＲＢＬＡＸ Ｑｕｉｎｔ", []Hit{{KindAlways, "line 2"}}},
+		{"架空太郎さんと確かめた", []Hit{{KindAlways, "line 4"}}},
+		{"a MIXED case", []Hit{{KindAlways, "line 5"}}},
+		{"# made-up names, Zorblax only", nil},
+		{"nothing here", nil},
+		{"架空太郎\nZorblax Quint, 架空太郎", []Hit{{KindAlways, "line 4"}, {KindAlways, "line 2"}}},
+	}
+	for _, c := range cases {
+		if got := r.Find(c.text); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("Find(%q) = %v, want %v", c.text, got, c.want)
+		}
+	}
+	got := Describe(r.Find("Zorblax Quint, 架空太郎"))
+	want := "- word from the file of [outbound] always_words_file (the word itself is not shown): line 2, line 4 -> remove it or say it in general terms (a role instead of a name)"
+	if got != want {
+		t.Errorf("Describe =\n%s\nwant\n%s", got, want)
+	}
+	if strings.Contains(got, "Zorblax") || strings.Contains(got, "架空") {
+		t.Errorf("Describe shows the word: %s", got)
+	}
+}
+
+func TestAlwaysNoFile(t *testing.T) {
+	r := alwaysRules(t, filepath.Join(t.TempDir(), "missing.txt"))
+	if got := r.Find("Zorblax Quint"); got != nil {
+		t.Errorf("Find = %v, want nothing", got)
+	}
+}
+
+func TestAlwaysHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if err := os.WriteFile(filepath.Join(home, "always.txt"), []byte("Zorblax\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := alwaysRules(t, "~/always.txt")
+	if got := r.Find("by zorblax"); !reflect.DeepEqual(got, []Hit{{KindAlways, "line 1"}}) {
+		t.Errorf("Find = %v", got)
 	}
 }
 

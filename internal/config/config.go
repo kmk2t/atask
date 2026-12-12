@@ -133,6 +133,12 @@ type Outbound struct {
 	// SkipTools are regular expressions for tool names the guard does not
 	// look at, such as MCP servers that only act on this machine.
 	SkipTools []string `toml:"skip_tools" json:"skip_tools"`
+	// AlwaysWordsFile is a local file of words (one per line) that are
+	// refused in every repository, exempt ones too, such as personal names.
+	// Only its path is in the config, so the words stay out of anything
+	// that shows or shares the config. An absolute path or one that starts
+	// with "~/"; a file that does not exist adds nothing.
+	AlwaysWordsFile string `toml:"always_words_file" json:"always_words_file"`
 }
 
 // RolePolicy is the limit for one role. Deny lists operation names or "*";
@@ -329,6 +335,9 @@ func Parse(data string, cfg *Config) error {
 				*l.dst = l.src
 			}
 		}
+		if md.IsDefined("outbound", "always_words_file") {
+			cfg.Outbound.AlwaysWordsFile = o.AlwaysWordsFile
+		}
 	}
 	return cfg.compile()
 }
@@ -442,6 +451,11 @@ func (o Outbound) check() error {
 			return fmt.Errorf("outbound.exempt_repos[%d]: must be owner/repo (got %q)", i, r)
 		}
 	}
+	if f := o.AlwaysWordsFile; f != "" {
+		if strings.ContainsAny(f, "\t\r\n") || !strings.HasPrefix(f, "/") && !strings.HasPrefix(f, "~/") {
+			return fmt.Errorf("outbound.always_words_file: must be an absolute path or start with ~/ (got %q)", f)
+		}
+	}
 	return nil
 }
 
@@ -519,7 +533,7 @@ func (c Config) Encode() string {
 	c.encodeLabels(&b)
 	c.encodeAssignees(&b)
 	o := c.Outbound
-	if len(o.Words)+len(o.Patterns)+len(o.ExemptRepos)+len(o.SkipTools) > 0 {
+	if len(o.Words)+len(o.Patterns)+len(o.ExemptRepos)+len(o.SkipTools) > 0 || o.AlwaysWordsFile != "" {
 		b.WriteString("\n[outbound]\n")
 		for _, kv := range []struct {
 			name string
@@ -533,6 +547,9 @@ func (c Config) Encode() string {
 				q[i] = quote(s)
 			}
 			fmt.Fprintf(&b, "%s = [%s]\n", kv.name, strings.Join(q, ", "))
+		}
+		if o.AlwaysWordsFile != "" {
+			fmt.Fprintf(&b, "always_words_file = %s\n", quote(o.AlwaysWordsFile))
 		}
 	}
 	return b.String()
