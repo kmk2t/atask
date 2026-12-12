@@ -53,7 +53,7 @@ func joinReport(report, text string) string {
 // checkOutbound refuses a report that could not go outside as it is: the
 // whole report after the write is checked with the rules of the outbound
 // guard (item numbers, #N, the item's and the writer's thread, the report
-// labels, [outbound] words and patterns).
+// labels, [outbound] words and patterns, the always-words file).
 func checkOutbound(cfg config.Config, it store.Item, writer, text, before string, replace bool) error {
 	rules := outbound.New(cfg, it.Thread, writer)
 	hits := rules.Find(it.Report)

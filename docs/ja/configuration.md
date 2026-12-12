@@ -126,6 +126,7 @@ Go のテストでは、プロセスの環境と cwd を読まず、`cli.Run` �
 | `[labels]` `how_to_add`・`names`・`groups`・`deny` | `[labels]` なし: どのラベルも付けられる | 項目に付けてよいラベルと、それぞれの説明（何のための印か・誰が付けるか） |
 | `[assignees]` `how_to_add`・`names`・`shapes` | `[assignees]` なし: どの名前も使え、すべてエージェント | 使ってよい担当者の名前。それぞれ人かエージェントかと、何のための名前かの説明つき |
 | `[outbound] words`・`patterns`・`exempt_repos`・`skip_tools` | `[]` | エージェントのプラグインの outbound guard が読む。atask は [report](items.md#report) を書く前に `words` と `patterns` で調べる |
+| `[outbound] always_words_file` | `""`（なし） | exempt の repo も含めてどこでも止める言葉を書いた手元のファイル。outbound guard と [report](items.md#report) の検査が読む |
 
 既定をファイルに書くと、こうなります。
 
@@ -352,7 +353,7 @@ desc  = "A worker session that has the item in hand"
 
 ### `[outbound]`
 
-atask は [report](items.md#report) を書く前に、`words` と `patterns` で調べます。Claude Code のプラグインの outbound guard は `atask config show --format json`
+atask は [report](items.md#report) を書く前に、`words`・`patterns` と always_words_file の言葉で調べます。Claude Code のプラグインの outbound guard は `atask config show --format json`
 から読み、外のサービス（GitHub・メール・ドキュメント・ほかのタスク管理）に出る文にローカルの作業情報が入らないように
 します。項目番号・`#N`・thread 名・`[post]` の書式はプラグインが自分で見分けます。ここには自分だけが知っている言葉を足します。
 
@@ -362,10 +363,32 @@ words        = ["~/work/", "_notes/"]   # 止める文字列（大文字小文�
 patterns     = ['kaizen *#?[0-9]+']     # 止める正規表現（POSIX の ERE としても読める形。(?i)・\d・\b・先読みは使えない）
 exempt_repos = ["me/handbook"]          # この運用そのものを扱う owner/repo。項目番号だけ見る
 skip_tools   = ['^mcp__playwright__']   # 見ないツール名（正規表現）
+always_words_file = "~/.config/atask/outbound-always.txt"   # どの repo でも止める言葉（下を参照）
 ```
 
 guard は、`git commit`・`git push` でファイルに新しく入る項目番号も、どの repo でも（exempt_repos でも）止めます。
 この節の設定では変わりません。例として番号の形を書くときの書き方はプラグインの README にあります。
+
+#### どこでも止める言葉: `always_words_file`
+
+個人名のように、`exempt_repos` の repo にも出してはいけない言葉があります。それは手元のファイルに書き、設定にはファイルの
+場所だけを書きます。一覧が設定にも、設定を共有する repo にも入りません。
+
+```text
+# 1 行に 1 つ。空行と # で始まる行は読み飛ばす
+Jane Example
+例野花子
+```
+
+- 場所は絶対パスか `~/` で始まるパスです（それ以外は設定の書き間違い）。ファイルが無い・読めないときは何も変わりません。
+- 文のどこにあっても（長い語の一部でも）見つけます。ASCII の大文字小文字は区別しません。全角の英数字・記号（`Ｊａｎｅ`）は、
+  ファイルの側も文の側も半角として読みます。かな・漢字は書いたとおりに比べます。ファイルの各行の前後の空白は落とします。
+- guard が見るものすべて（PR・issue・コメント・コミットのメッセージ・`git push`・`curl`・`mcp__` のツール・Web 検索・Artifact）で、
+  どの repo でも（`exempt_repos` でも）止めます。`skip_tools` のツールは今までどおり見ません。ファイルの中身
+  （`git commit` で入るもの）は見ません。
+- 止めたときの文には、言葉そのものではなくファイルの行番号を出します（`word from the file of [outbound] always_words_file …: line 2`）。
+  言葉がログや、この文を引いた報告に残りません。
+- `atask report` も同じファイルで調べます。
 
 ## 書き間違い
 
@@ -394,6 +417,7 @@ atask: config: /home/you/cfg/typo-op/config.toml: policy.roles.worker.deny: unkn
 | `name`・`desc`・`register` の無いまとまり、空の役割名、同じまとまりの 2 回目 | `labels.groups[<i>]: name is required`、`labels.groups.<名前>: register is required (…)`、`labels.groups.<名前>: register has an empty role`、`labels.groups.<名前>: the group is defined twice` |
 | `[post]` の名前・守るラベル・`keep` を `deny` に書いた | `labels.deny.<名前>: the label is a [post] name, so it cannot be denied`（`in policy.guard_labels`・`used by keep-open`） |
 | 空白だけの言葉、正規表現の誤り、`(?i)`・`\d` を使った正規表現、owner/repo でない repo | `outbound.<キー>[<i>]: …` |
+| 絶対パスでも `~/` で始まるのでもない `always_words_file` | `outbound.always_words_file: must be an absolute path or start with ~/ (got "…")` |
 
 **止めずに警告する間違い:** atask の知らない節とキーは読み飛ばし、どのコマンドも stderr に
 `atask: warning: <file>: unknown config key "policy.role.worker" is ignored` を出します（終了コードは変わらないので、今ある設定は壊れません）。

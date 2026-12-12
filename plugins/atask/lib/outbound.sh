@@ -13,12 +13,18 @@
 #   label    the report labels: [start], [done] … (the [post] names)
 #   word     [outbound] words and patterns of the atask config: what only the
 #            user knows, such as local paths or tool names
+#   always   the words of the local file that [outbound] always_words_file
+#            names (one per line; blank lines and lines starting with # left
+#            out), such as personal names: checked in every repository and
+#            for every tool that is looked at, ignoring ASCII case and with
+#            full-width ASCII read as ASCII. The reason names the line of the
+#            file, never the word
 #   file     atask item numbers that a git commit or push adds to a file
 #            (only item numbers: the other kinds are common in documents)
 #
 # [outbound] exempt_repos lists repositories whose subject is this workflow:
-# only item numbers and #N are checked there. [outbound] skip_tools lists tool
-# names (regular expressions) that are not looked at.
+# only item numbers, #N and the always-words are checked there. [outbound]
+# skip_tools lists tool names (regular expressions) that are not looked at.
 #
 # Files are compared by their added and removed lines, so a line that is
 # already in the repository never stops a commit: an item number counts only
@@ -626,19 +632,69 @@ ob_json_list() {
   ' | json_unescape
 }
 
+# ob_json_outbound_string <json> <key>: an [outbound] string of
+# `atask config show --format json`.
+ob_json_outbound_string() {
+  printf '%s\n' "$1" | awk -v k="$2" '
+    /^    "outbound": \{/ { inob = 1; next }
+    inob && /^    \}/ { exit }
+    inob && index($0, "      \"" k "\": \"") == 1 { s = substr($0, length(k) + 12); sub(/",?$/, "", s); print s; exit }
+  ' | json_unescape
+}
+
+# ob_always_file <json>: the always-words file when it can be read.
+ob_always_file() {
+  local f
+  f=$(ob_json_outbound_string "$1" always_words_file)
+  case $f in
+    \~/*) f=$HOME/${f#\~/} ;;
+    /*) ;;
+    *) return 0 ;;
+  esac
+  [ -f "$f" ] && [ -r "$f" ] && printf '%s\n' "$f"
+  return 0
+}
+
 # ob_post_names <json>: the [post] names.
 ob_post_names() {
   printf '%s\n' "$1" | sed -n 's/^        "name": "\(.*\)",\{0,1\}$/\1/p' | json_unescape
 }
 
-# ob_find <thread> <labels> <light> <exempt> <words file> <patterns file>:
-# the text on stdin -> "kind<TAB>found" lines; refs are "ref<TAB><repo or
-# empty><TAB><n><TAB>found".
+# ob_find <thread> <labels> <light> <exempt> <words file> <patterns file>
+# [always-words file]: the text on stdin -> "kind<TAB>found" lines; refs are
+# "ref<TAB><repo or empty><TAB><n><TAB>found", always-words "always<TAB>line <n>".
 ob_find() {
-  LC_ALL=C awk -v thread="$1" -v labels="$2" -v light="$3" -v exempt="$4" -v wf="$5" -v pf="$6" "$OB_AWK_ITEM"'
+  LC_ALL=C awk -v thread="$1" -v labels="$2" -v light="$3" -v exempt="$4" -v wf="$5" -v pf="$6" -v af="${7:-}" "$OB_AWK_ITEM"'
+    # fold: full-width ASCII (U+FF01 to U+FF5E, three bytes each) to ASCII,
+    # then ASCII lower case. fw_a and fw_b are the first two bytes they share.
+    function fold_init(   fw, k) {
+      fw = "！＂＃＄％＆＇（）＊＋，－．／０１２３４５６７８９：；＜＝＞？＠ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ［＼］＾＿｀ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ｛｜｝～"
+      for (k = 1; k <= 94; k++) fw_map[substr(fw, 3 * k - 2, 3)] = sprintf("%c", 32 + k)
+      fw_a = substr(fw, 1, 2); fw_b = substr(fw, 280, 2)
+    }
+    function fold(s,   out, i, j, c) {
+      out = ""
+      while (1) {
+        i = index(s, fw_a); j = index(s, fw_b)
+        if (i == 0 || (j > 0 && j < i)) i = j
+        if (i == 0) break
+        c = substr(s, i, 3)
+        out = out substr(s, 1, i - 1) ((c in fw_map) ? fw_map[c] : c)
+        s = substr(s, i + 3)
+      }
+      return tolower(out s)
+    }
     BEGIN {
       while ((getline l < wf) > 0) if (l != "") { nw++; word[nw] = l; lword[nw] = tolower(l) }
       while ((getline l < pf) > 0) if (l != "") pat[++np] = l
+      if (af != "") {
+        fold_init()
+        while ((getline l < af) > 0) {
+          an++
+          sub(/\r$/, "", l); sub(/^[ \t]+/, "", l); sub(/[ \t]+$/, "", l)
+          if (l != "" && substr(l, 1, 1) != "#") { na++; aword[na] = fold(l); aline[na] = an }
+        }
+      }
       nlab = split(labels, lab, " ")
       item_init()
       hash = "(#|＃)"
@@ -670,6 +726,10 @@ ob_find() {
         num = m; sub(/.*(#|＃)/, "", num)
         report("ref\t-\t" num "\t" m)
       }
+      if (na) {
+        folded = fold(line)
+        for (k = 1; k <= na; k++) if (index(folded, aword[k])) report("always\tline " aline[k])
+      }
       if (exempt) next
       if (thread != "" && index(line, thread)) report("thread\t" thread)
       if (light) next
@@ -700,7 +760,7 @@ ob_exists() {
 ob_reason() {
   printf '%s\n' "$2" | awk -F '\t' -v dest="$1" '
     BEGIN {
-      split("item file ref ref-unknown ref-other thread label word", order, " ")
+      norder = split("item file ref ref-unknown ref-other thread label word always", order, " ")
       what["item"] = "atask item number"
       fix["item"] = "remove it and say what the work is in plain words"
       what["file"] = "atask item number added to a file (atask items exist only on this machine, so nobody who reads the repository can follow it)"
@@ -717,11 +777,18 @@ ob_reason() {
       fix["label"] = "say it in plain words (what was decided, what is done)"
       what["word"] = "local word from [outbound] in the atask config"
       fix["word"] = "remove it, or use a general word (a relative path inside the repository for a path)"
+      what["always"] = "word from the file of [outbound] always_words_file in the atask config (checked in every repository, exempt ones too; the word itself is not shown)"
+      fix["always"] = "remove it or say it in general terms (a role instead of a name)"
     }
-    { if (!(($1, $2) in seen)) { seen[$1, $2] = 1; list[$1] = list[$1] (list[$1] == "" ? "" : ", ") "\"" $2 "\"" } }
+    {
+      if (($1, $2) in seen) next
+      seen[$1, $2] = 1
+      list[$1] = list[$1] (list[$1] == "" ? "" : ", ") ($1 == "always" ? $2 : "\"" $2 "\"")
+    }
     END {
       printf "outbound-guard: text that goes to %s carries local work information. Rewrite it and run again; do not work around this check.\n", dest
-      for (k = 1; k <= 8; k++) if (order[k] in list) printf "- %s: %s -> %s\n", what[order[k]], list[order[k]], fix[order[k]]
+      for (k = 1; k <= norder; k++) if (order[k] in list) printf "- %s: %s -> %s\n", what[order[k]], list[order[k]], fix[order[k]]
+      if ("always" in list) printf "Words of always_words_file are refused in every repository; exempt_repos does not lift them. "
       printf "If the text has to go out as it is, ask the human: a repository about this workflow can be listed in [outbound] exempt_repos of the atask config (only item numbers are checked there), or the plugin option outbound_guard can be turned off."
     }
   '
@@ -843,7 +910,7 @@ outbound_guard_main() {
   ob_json_list "$json" patterns >"$tmp/patterns"
 
   local found hits="" kind repo num m lookups=0 checked="" rc
-  found=$(ob_find "$thread" "$(ob_post_names "$json" | tr '\n' ' ')" "$light" "$exempt" "$tmp/words" "$tmp/patterns" <"$OB_TEXT")
+  found=$(ob_find "$thread" "$(ob_post_names "$json" | tr '\n' ' ')" "$light" "$exempt" "$tmp/words" "$tmp/patterns" "$(ob_always_file "$json")" <"$OB_TEXT")
   while IFS=$'\t' read -r kind repo num m; do
     [ -n "$kind" ] || continue
     if [ "$kind" != ref ]; then

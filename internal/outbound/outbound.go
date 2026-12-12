@@ -1,7 +1,8 @@
 // Package outbound finds local work information in text that is meant to go
 // outside (a report pasted into a GitHub pull request, an issue, a document):
 // atask item numbers, #N references, thread names, the report labels such as
-// [done], and the words and patterns of [outbound] in config.toml.
+// [done], the words and patterns of [outbound] in config.toml, and the words
+// of the local file that [outbound] always_words_file names.
 //
 // The rules are the ones of the agent plugin's outbound guard
 // (plugins/atask/lib/outbound.sh, ob_find), with one difference: text checked
@@ -10,7 +11,10 @@
 package outbound
 
 import (
+	"bufio"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -25,9 +29,12 @@ const (
 	KindThread = "thread"
 	KindLabel  = "label"
 	KindWord   = "word"
+	// KindAlways is a word of the always-words file. Its Text says where the
+	// word is in the file ("line 3"), never the word itself.
+	KindAlways = "always"
 )
 
-var kindOrder = []string{KindItem, KindRef, KindThread, KindLabel, KindWord}
+var kindOrder = []string{KindItem, KindRef, KindThread, KindLabel, KindWord, KindAlways}
 
 // Hit is one thing found.
 type Hit struct {
@@ -42,6 +49,13 @@ type Rules struct {
 	words    []string // as written in the config
 	lwords   []string // the same in lower case (ASCII)
 	patterns []*regexp.Regexp
+	always   []alwaysWord
+}
+
+// alwaysWord is one word of the always-words file (folded) and its line.
+type alwaysWord struct {
+	line int
+	word string
 }
 
 // New makes the rules from the config and the threads to look for. A thread is
@@ -71,7 +85,51 @@ func New(cfg config.Config, threads ...string) Rules {
 		}
 		r.patterns = append(r.patterns, re)
 	}
+	r.always = readAlways(cfg.Outbound.AlwaysWordsFile)
 	return r
+}
+
+// readAlways reads the always-words file: one word per line, blank lines and
+// lines that start with "#" left out, spaces around a word dropped. A file
+// that cannot be read adds nothing, as in the plugin.
+func readAlways(path string) []alwaysWord {
+	if path == "" {
+		return nil
+	}
+	if rest, ok := strings.CutPrefix(path, "~/"); ok {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil
+		}
+		path = filepath.Join(home, rest)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	var words []alwaysWord
+	sc := bufio.NewScanner(f)
+	for n := 1; sc.Scan(); n++ {
+		w := strings.Trim(sc.Text(), " \t\r")
+		if w == "" || strings.HasPrefix(w, "#") {
+			continue
+		}
+		words = append(words, alwaysWord{n, fold(w)})
+	}
+	return words
+}
+
+// fold makes text comparable with the always-words: full-width ASCII
+// (U+FF01 to U+FF5E) becomes ASCII, then ASCII letters become lower case.
+// Kana and kanji stay as written.
+func fold(s string) string {
+	return asciiLower(strings.Map(func(r rune) rune {
+		if 0xFF01 <= r && r <= 0xFF5E {
+			return r - 0xFEE0
+		}
+		return r
+	}, s))
 }
 
 var (
@@ -141,6 +199,14 @@ func (r Rules) Find(text string) []Hit {
 				add(KindWord, m)
 			}
 		}
+		if len(r.always) > 0 {
+			folded := fold(line)
+			for _, w := range r.always {
+				if strings.Contains(folded, w.word) {
+					add(KindAlways, fmt.Sprintf("line %d", w.line))
+				}
+			}
+		}
 	}
 	return hits
 }
@@ -171,6 +237,7 @@ var what = map[string][2]string{
 	KindThread: {"atask thread name", "remove it"},
 	KindLabel:  {"atask report label", "say it in plain words (what was decided, what is done)"},
 	KindWord:   {"local word from [outbound] in the atask config", "remove it, or use a general word (a relative path inside the repository for a path)"},
+	KindAlways: {"word from the file of [outbound] always_words_file (the word itself is not shown)", "remove it or say it in general terms (a role instead of a name)"},
 }
 
 // Describe lists the hits by kind, one line each: what was found and how to
@@ -178,7 +245,11 @@ var what = map[string][2]string{
 func Describe(hits []Hit) string {
 	byKind := map[string][]string{}
 	for _, h := range hits {
-		byKind[h.Kind] = append(byKind[h.Kind], fmt.Sprintf("%q", h.Text))
+		s := fmt.Sprintf("%q", h.Text)
+		if h.Kind == KindAlways {
+			s = h.Text
+		}
+		byKind[h.Kind] = append(byKind[h.Kind], s)
 	}
 	var b strings.Builder
 	for _, k := range kindOrder {

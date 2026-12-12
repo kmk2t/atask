@@ -43,3 +43,28 @@ EOF
   out=$(cd ws && real_og "gh issue create -t x -b 'Fix the log output'")
   assert_eq "" "$out" "plain text"
 }
+
+# The always-words file and its name are made up.
+test_outbound_real_always_words_file() {
+  mkdir -p ws home/.config/atask
+  PATH="$REAL_ATASK_DIR:$PATH" atask init ws >/dev/null || fail "atask init" || return 1
+  cat >>ws/.atask/config.toml <<'EOF'
+
+[outbound]
+words             = ["localmux"]
+exempt_repos      = ["me/tooling"]
+always_words_file = "~/.config/atask/outbound-always.txt"
+EOF
+  (cd ws && git init -q -b main . && git remote add origin https://github.com/me/repo.git) || return 1
+  local out h=$PWD/home
+  out=$(cd ws && real_og "gh pr create -R me/tooling -t x --body 'Reviewed with Zorblax Quint, localmux'" HOME="$h")
+  assert_eq "" "$out" "no always-words file yet" || return 1
+  printf 'Zorblax Quint\n' >home/.config/atask/outbound-always.txt
+  out=$(cd ws && real_og "gh pr create -R me/tooling -t x --body 'Reviewed with Zorblax Quint, localmux'" HOME="$h")
+  assert_contains "$out" '"permissionDecision":"deny"' || return 1
+  assert_contains "$out" 'always_words_file' || return 1
+  assert_contains "$out" 'line 1' || return 1
+  assert_not_contains "$out" 'Zorblax' || return 1
+  out=$(cd ws && real_og "gh pr create -R me/tooling -t x --body 'Reviewed with the team, localmux'" HOME="$h")
+  assert_eq "" "$out" "exempt repository without the word"
+}

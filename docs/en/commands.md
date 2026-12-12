@@ -464,7 +464,7 @@ carries local work information is refused (exit code 1) and nothing is written:
   request as its URL;
 - the item's thread and the writer's thread (composite names such as `web__login`);
 - the report labels in brackets (`[done]`, the `[post]` names);
-- the words and patterns of [`[outbound]`](configuration.md#outbound).
+- the words and patterns of [`[outbound]`](configuration.md#outbound), and the words of its `always_words_file` (the message names the line of the file, not the word).
 
 ```console
 $ atask report 1 "PR #19 merged"

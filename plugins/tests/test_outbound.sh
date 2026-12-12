@@ -208,6 +208,34 @@ test_outbound_thread_labels_and_exempt_repos() {
   denied "$(og "$(sh_in "gh issue create -R other/x -t x -b 'localmux notes'")" STUB_ATASK_OUTBOUND="$exempt")" 'localmux'
 }
 
+# The always-words file and its names are made up.
+test_outbound_always_words_apply_in_exempt_repos() {
+  repo || return 1
+  printf '# made-up names\nZorblax Quint\n\n  架空太郎  \n' >always.txt
+  local cfg out
+  cfg="$(outbound_json localmux '' Me/Repo '')"$',\n      "always_words_file": "'"$PWD/always.txt"'"'
+  out=$(og "$(sh_in "gh pr create -t x --body 'Reviewed with zorblax quint, localmux [start]'")" STUB_ATASK_OUTBOUND="$cfg")
+  denied "$out" 'always_words_file' 'line 2' 'exempt_repos does not lift' || return 1
+  assert_not_contains "$out" 'orblax' || return 1
+  assert_not_contains "$out" '\"localmux\"' || return 1
+  passes "$(og "$(sh_in "gh pr create -t x --body 'Reviewed with the team, localmux [start]'")" STUB_ATASK_OUTBOUND="$cfg")" || return 1
+  out=$(og "$(sh_in "gh pr create -t 'ＺＯＲＢＬＡＸ Ｑｕｉｎｔ' --body '架空太郎さんと確かめた'")" STUB_ATASK_OUTBOUND="$cfg")
+  denied "$out" 'line 2, line 4' || return 1
+  assert_not_contains "$out" '架空' || return 1
+  passes "$(og "$(sh_in "gh pr create -t x --body '# made-up names'")" STUB_ATASK_OUTBOUND="$cfg")" || return 1
+  denied "$(og "$(sh_in "git commit -m 'Pair with Zorblax Quint'")" STUB_ATASK_OUTBOUND="$cfg")" 'line 2' || return 1
+  commit 'Pair with 架空太郎' || return 1
+  denied "$(og "$(sh_in "git push origin main")" STUB_ATASK_OUTBOUND="$cfg")" 'line 4' || return 1
+  denied "$(og "$(tool WebSearch '{"query":"zorblax quint"}')" STUB_ATASK_OUTBOUND="$cfg")" 'line 2' || return 1
+  # a path under the home directory
+  cfg="$(outbound_json '' '' '' '')"$',\n      "always_words_file": "~/always.txt"'
+  denied "$(og "$(sh_in "gh issue create -t x -b 'Zorblax Quint'")" STUB_ATASK_OUTBOUND="$cfg" HOME="$PWD")" 'line 2' || return 1
+  # no file: nothing changes
+  cfg="$(outbound_json localmux '' Me/Repo '')"$',\n      "always_words_file": "'"$PWD/missing.txt"'"'
+  passes "$(og "$(sh_in "gh pr create -t x --body 'Reviewed with Zorblax Quint, localmux'")" STUB_ATASK_OUTBOUND="$cfg")" || return 1
+  denied "$(og "$(sh_in "gh pr create -R other/x -t x --body 'Zorblax Quint, localmux'")" STUB_ATASK_OUTBOUND="$cfg")" '\"localmux\"'
+}
+
 test_outbound_other_clients() {
   repo || return 1
   denied "$(og "$(sh_in "curl -X POST https://api.example.com/x -d '{\"t\":\"atask-6521\"}'")")" 'atask-6521' || return 1
