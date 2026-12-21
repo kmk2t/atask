@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -228,12 +229,33 @@ func TestPage(t *testing.T) {
 		!strings.Contains(body, `<meta name="atask-interval" content="1000">`) {
 		t.Fatalf("page lacks the token or the interval:\n%s", body)
 	}
-	if ct := f.get("/static/app.js").Header().Get("Content-Type"); !strings.Contains(ct, "javascript") {
-		t.Fatalf("app.js served as %q", ct)
+	for _, name := range []string{"app.js", "api.js", "dom.js", "now.js", "items.js", "detail.js"} {
+		w := f.get("/static/" + name)
+		wantCode(t, w, http.StatusOK)
+		if ct := w.Header().Get("Content-Type"); !strings.Contains(ct, "javascript") {
+			t.Errorf("%s served as %q", name, ct)
+		}
 	}
-	js := f.get("/static/app.js").Body.String()
-	if !strings.Contains(js, "const ref = (id) => 'atask-' + id;") || strings.Contains(js, "'#' + it.id") || strings.Contains(js, "`#${") {
-		t.Errorf("app.js does not write item numbers as atask-N")
+	sources := map[string]string{"index.html": body}
+	scripts, err := fs.Glob(staticFS, "static/*.js")
+	if err != nil || len(scripts) == 0 {
+		t.Fatal(scripts, err)
+	}
+	for _, p := range scripts {
+		sources[p] = f.get("/" + p).Body.String()
+	}
+	for name, src := range sources {
+		for _, bad := range []string{"style=", "innerHTML", "insertAdjacentHTML"} {
+			if strings.Contains(src, bad) {
+				t.Errorf("%s has %s", name, bad)
+			}
+		}
+		if strings.Contains(src, "'#' + it.id") || strings.Contains(src, "`#${") || strings.Contains(src, "'#' + id") {
+			t.Errorf("%s writes an item number with #", name)
+		}
+	}
+	if !strings.Contains(sources["static/dom.js"], "const ref = (id) => 'atask-' + id;") {
+		t.Errorf("dom.js does not write item numbers as atask-N")
 	}
 	wantCode(t, f.get("/nope"), http.StatusNotFound)
 }
@@ -283,6 +305,19 @@ func TestList(t *testing.T) {
 	}
 	wantCode(t, f.get("/api/items?status=-nope"), http.StatusBadRequest)
 	wantCode(t, f.get("/api/items?limit=0"), http.StatusBadRequest)
+
+	wantCode(t, f.post("/api/items/2/comment", `{"body":"later"}`), http.StatusOK)
+	day := f.item(2).UpdatedAt
+	if got := ids("/api/items?status=all&since=" + day[:10]); !equal(got, []int{1, 2, 4, 3}) {
+		t.Errorf("since the day: %v", got)
+	}
+	if got := ids("/api/items?status=all&since=" + strings.ReplaceAll(day, "+", "%2B")); !equal(got, []int{2}) {
+		t.Errorf("since %s: %v", day, got)
+	}
+	if got := ids("/api/items?status=all&since=2099-01-01"); len(got) != 0 {
+		t.Errorf("since 2099: %v", got)
+	}
+	wantCode(t, f.get("/api/items?since=x"), http.StatusBadRequest)
 }
 
 func equal(a, b []int) bool {

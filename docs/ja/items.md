@@ -135,7 +135,7 @@ atask ls -s review -l feature  # 確かめる報告（ある種類のものだ�
 
 ### 誰の番か: board
 
-[`atask board`](commands.md#board)（と `atask web` の Board）は、終わっていない項目すべてを、ステータスと担当者の種類で 1 か所に
+[`atask board`](commands.md#board)（と `atask web` の Now）は、終わっていない項目すべてを、ステータスと担当者の種類で 1 か所に
 まとめます。
 
 | | open | waiting, review |

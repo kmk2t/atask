@@ -48,6 +48,7 @@ type Filter struct {
 	Assignee *string  // exactly this assignee ("" selects items without one)
 	Labels   []string // every one of these labels
 	Thread   *string  // exactly this thread
+	Threads  []string // any of these threads (empty: any thread)
 	Since    string   // updated at or after this time (a prefix such as yyyy-MM-dd works)
 	Grep     string   // in the title, the body or the report, ignoring ASCII case
 	ByID     bool     // order by number; default: priority, then the most recently updated
@@ -103,6 +104,12 @@ func listItems(ctx context.Context, q querier, f Filter) ([]Item, error) {
 	if f.Thread != nil {
 		where = append(where, "thread = ?")
 		args = append(args, *f.Thread)
+	}
+	if len(f.Threads) > 0 {
+		where = append(where, "thread IN ("+strings.TrimSuffix(strings.Repeat("?,", len(f.Threads)), ",")+")")
+		for _, t := range f.Threads {
+			args = append(args, t)
+		}
 	}
 	if f.Since != "" {
 		where = append(where, "updated_at >= ?")

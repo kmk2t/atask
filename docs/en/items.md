@@ -141,7 +141,7 @@ name — a person's name, a role (`lead`), the name of a session — and has not
 
 ### Whose turn it is: the board
 
-[`atask board`](commands.md#board) (and the Board of `atask web`) puts every unfinished item in one place by the
+[`atask board`](commands.md#board) (and the Now view of `atask web`) puts every unfinished item in one place by the
 status and the kind of its assignee:
 
 | | open | waiting, review |

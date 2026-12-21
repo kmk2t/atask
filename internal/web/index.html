@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="atask-token" content="{{.Token}}">
 <meta name="atask-interval" content="{{.Interval}}">
@@ -13,91 +13,102 @@
 <script type="module" src="/static/app.js"></script>
 </head>
 <body>
-<header class="bar">
-  <h1>atask</h1>
-  <p class="actor">acting as <strong id="actor">…</strong></p>
-  <p id="live" class="live" role="status"></p>
-</header>
+<svg class="symbols" aria-hidden="true">
+  <symbol id="i-now" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-items" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to the list</a>
 
-<nav class="views" aria-label="Views">
-  <a id="view-board" href="#view=board">Board</a>
-  <a id="view-list" href="#view=list">List</a>
-</nav>
+<div class="app">
+  <header class="top">
+    <span class="brand">atask</span>
+    <span class="actor">acting as <b id="actor">…</b></span>
+    <p id="live" class="live" role="status"></p>
+    <button type="button" class="ghost" id="help-button" command="show-modal" commandfor="help">Help</button>
+  </header>
 
-<form id="filters" class="filters" role="search">
-  <label>Status
-    <select name="status">
-      <option value="unfinished">unfinished</option>
-      <option value="waiting,review">waiting, review</option>
-      <option value="open">open</option>
-      <option value="waiting">waiting</option>
-      <option value="review">review</option>
-      <option value="closed" data-more-statuses-before>closed (done, cancelled)</option>
-      <option value="done">done</option>
-      <option value="cancelled">cancelled</option>
-      <option value="all">all</option>
-    </select>
-  </label>
-  <label>Assignee <select name="assignee"><option value="">any</option></select></label>
-  <label>Label <select name="label"><option value="">any</option></select></label>
-  <label>Thread <select name="thread"><option value="">any</option></select></label>
-  <label class="grow">Search <input type="search" name="q" placeholder="title or description"></label>
-</form>
+  <nav class="tabs" aria-label="Views">
+    <a id="tab-now" href="#view=now"><svg class="icon" aria-hidden="true"><use href="#i-now"/></svg><span>Now</span><span id="tab-now-n" class="n" hidden></span></a>
+    <a id="tab-items" href="#view=items"><svg class="icon" aria-hidden="true"><use href="#i-items"/></svg><span>Items</span></a>
+  </nav>
 
-<details id="legend" class="legend">
-  <summary>What the board, statuses and labels mean</summary>
-  <h2 class="legend-heading">Board</h2>
-  <p class="legend-group">The unfinished items by whose turn they are. The assignee is whoever has the turn now; <code>[assignees]</code> in config.toml says which names are people (kind = "person"), and every other one counts as an agent.</p>
-  <dl id="board-legend" class="fields"></dl>
-  <h2 class="legend-heading">Statuses</h2>
-  <dl id="status-legend" class="fields"></dl>
-  <h2 class="legend-heading">Labels</h2>
-  <div id="label-legend"></div>
-</details>
+  <main id="main" tabindex="-1">
+    <section id="now" class="view" aria-labelledby="now-heading" hidden>
+      <div class="vhead"><h1 id="now-heading">Now</h1><span id="now-date" class="sub"></span></div>
+      <div id="now-body" class="stack"></div>
+    </section>
 
-<main class="layout">
-  <section id="board" class="board" aria-labelledby="board-heading" hidden>
-    <h2 id="board-heading" class="count">Board: whose turn it is</h2>
-    <div id="board-lanes" class="scroll"></div>
-  </section>
-
-  <section id="list" class="list" aria-labelledby="list-heading" hidden>
-    <h2 id="list-heading" class="count"><span id="count">Items</span></h2>
-    <div class="scroll">
-      <table id="items">
-        <thead>
-          <tr><th scope="col" class="num">Item</th><th scope="col" class="num">P</th><th scope="col">Status</th><th scope="col">Title</th><th scope="col">Assignee</th><th scope="col">Thread</th><th scope="col">Updated</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section id="detail" class="detail" aria-labelledby="detail-heading" hidden>
-    <p class="back"><a id="back" href="#">← Items</a></p>
-    <div id="view"></div>
-    <div class="actions">
-      <p id="result" class="result" role="status"></p>
-      <form id="done-form">
-        <label for="done-note">Done, with a note (optional)</label>
-        <textarea id="done-note" name="note" rows="2"></textarea>
-        <button type="submit">Done</button>
+    <section id="items" class="view" aria-labelledby="items-heading" hidden>
+      <div class="vhead"><h1 id="items-heading">Items</h1><span id="items-count" class="sub"></span></div>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Group by" id="group-by">
+          <button type="button" data-group="status" aria-pressed="true">Status</button>
+          <button type="button" data-group="who" aria-pressed="false">Who</button>
+        </div>
+        <div class="seg" role="group" aria-label="Layout" id="layout">
+          <button type="button" data-layout="sections" aria-pressed="true">Sections</button>
+          <button type="button" data-layout="columns" aria-pressed="false">Columns</button>
+        </div>
+      </div>
+      <form id="filters" class="filters" role="search">
+        <label class="search"><span class="visually-hidden">Search</span>
+          <input type="search" name="q" placeholder="Search titles and descriptions" autocomplete="off">
+        </label>
+        <details id="filter-more" class="filter-more">
+          <summary>Filters</summary>
+          <div class="filter-grid">
+            <label>Status
+              <select name="status">
+                <option value="">unfinished</option>
+                <option value="waiting,review">waiting, review</option>
+                <option value="open">open</option>
+                <option value="waiting">waiting</option>
+                <option value="review">review</option>
+                <option value="closed" data-more-statuses-before>closed (done, cancelled)</option>
+                <option value="done">done</option>
+                <option value="cancelled">cancelled</option>
+                <option value="all">all</option>
+              </select>
+            </label>
+            <label>Assignee <select name="assignee"><option value="">any</option></select></label>
+            <label>Label <select name="label"><option value="">any</option></select></label>
+            <label>Thread <select name="thread"><option value="">any</option></select></label>
+            <label class="check"><input type="checkbox" name="aside"> Include put aside</label>
+          </div>
+        </details>
       </form>
-      <div class="row">
+      <div id="chips" class="fchips"></div>
+      <p id="cli" class="cli"></p>
+      <div id="items-body"></div>
+      <details id="finished" class="grp finished" hidden>
+        <summary><span class="gh">Finished, updated today</span><span id="finished-n" class="gn"></span></summary>
+        <label class="check"><input type="checkbox" id="show-reports"> Show reports</label>
+        <div id="finished-body" class="list"></div>
+      </details>
+    </section>
+  </main>
+
+  <aside id="detail" class="detail" aria-labelledby="detail-heading" hidden>
+    <div id="detail-view" class="d-in"></div>
+    <details id="more" class="d-more">
+      <summary>More: status, priority, labels, report</summary>
+      <div class="more-forms">
         <form id="status-form">
           <label for="status-select">Status</label>
-          <select id="status-select" name="status"></select>
-          <button type="submit">Set status</button>
+          <div class="cr">
+            <select id="status-select" name="status"></select>
+            <button type="submit" class="btn alt">Set status</button>
+          </div>
         </form>
         <form id="priority-form">
           <label for="priority-input">Priority (0 removes it)</label>
-          <input id="priority-input" name="priority" type="number" min="0" step="1" required>
-          <button type="submit">Set priority</button>
+          <div class="cr">
+            <input id="priority-input" name="priority" type="number" min="0" step="1" required>
+            <button type="submit" class="btn alt">Set priority</button>
+          </div>
         </form>
-      </div>
-      <form id="labels-form" aria-labelledby="labels-heading">
-        <h3 id="labels-heading" class="form-heading">Labels</h3>
-        <div class="row">
+        <form id="labels-form" aria-labelledby="labels-heading">
+          <h3 id="labels-heading" class="form-heading">Labels</h3>
           <p class="field">
             <label for="label-add">Put on (a,b)</label>
             <input id="label-add" name="add" list="label-options" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="label-help">
@@ -106,26 +117,55 @@
             <label for="label-remove">Take off (a,b)</label>
             <input id="label-remove" name="remove" list="item-label-options" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
           </p>
-        </div>
-        <p id="label-help" class="hint">What each label is for: “What the board, statuses and labels mean” at the top.</p>
-        <datalist id="label-options"></datalist>
-        <datalist id="item-label-options"></datalist>
-        <button type="submit">Change labels</button>
-      </form>
-      <form id="report-form">
-        <label for="report-body">Add to the report</label>
-        <textarea id="report-body" name="body" rows="3" required aria-describedby="report-help"></textarea>
-        <p id="report-help" class="hint">What was done and what was found, in words that can go outside as they are: GitHub links as URLs, no item numbers or local paths.</p>
-        <p class="submit"><button type="submit">Add to report</button> <span class="hint">or ⌘/Ctrl + Enter</span></p>
-      </form>
-      <form id="comment-form">
-        <label for="comment-body">Comment</label>
-        <textarea id="comment-body" name="body" rows="4" required></textarea>
-        <p class="submit"><button type="submit">Add comment</button> <span class="hint">or ⌘/Ctrl + Enter</span></p>
-      </form>
-    </div>
-  </section>
-  <p id="empty-detail" class="empty">Choose an item to see its description and comments.</p>
-</main>
+          <p id="label-help" class="hint">What each label is for: Help at the top.</p>
+          <datalist id="label-options"></datalist>
+          <datalist id="item-label-options"></datalist>
+          <p><button type="submit" class="btn alt">Change labels</button></p>
+        </form>
+        <form id="report-form">
+          <label for="report-body">Add to the report</label>
+          <textarea id="report-body" name="body" rows="3" required aria-describedby="report-help"></textarea>
+          <p id="report-help" class="hint">What was done and what was found, in words that can go outside as they are: GitHub links as URLs, no item numbers or local paths.</p>
+          <p class="cr"><button type="submit" class="btn alt">Add to report</button> <span class="hint">or ⌘/Ctrl + Enter</span></p>
+        </form>
+      </div>
+    </details>
+    <form id="composer" class="composer">
+      <p id="result" class="result" role="status"></p>
+      <label for="reply-body" class="visually-hidden">Comment, or a note to close with</label>
+      <textarea id="reply-body" name="body" rows="2" placeholder="Comment, or a note to close with"></textarea>
+      <div class="cr">
+        <button type="submit" class="btn" id="comment-button" value="comment">Comment</button>
+        <button type="submit" class="btn alt" id="done-button" value="done">Done</button>
+        <span class="hint">⌘/Ctrl + Enter comments</span>
+      </div>
+    </form>
+  </aside>
+  <p id="empty-detail" class="detail-empty">Choose an item to read it and answer.</p>
+</div>
+
+<dialog id="help" aria-labelledby="help-heading" closedby="any">
+  <div class="g-in">
+    <h1 id="help-heading">What the views, statuses and labels mean</h1>
+    <h2>Now</h2>
+    <p>The unfinished items by whose turn they are. The assignee is whoever has the turn now; <code>[assignees]</code> in config.toml says which names are people (kind = "person", round and yellow), and every other name counts as an agent (square).</p>
+    <dl class="fields">
+      <dt>Your turn</dt><dd>Items assigned to you (or to another person): to do (open) or to answer (waiting, review).</dd>
+      <dt>Waiting for an answer or a check</dt><dd>Questions, requests and finished work (waiting, review) that an agent, or nobody yet, has to answer or check.</dd>
+      <dt>Agents at work</dt><dd>One card per thread with something unfinished: what it waits on, or the work in hand, and its reports so far.</dd>
+      <dt>In hand</dt><dd>Open items an agent has.</dd>
+      <dt>Not assigned</dt><dd>Open items nobody has taken yet.</dd>
+      <dt>Put aside</dt><dd>Items in a parked status, counted; the link opens them in Items.</dd>
+    </dl>
+    <p class="hint">How long an item has waited is counted from its last update, and the turn is its assignee now: atask does not record when the assignee changed.</p>
+    <h2>Items</h2>
+    <p>Every unfinished item, grouped by status, by who has it, or by a label group. The line under the filters is the same list as an <code>atask ls</code> command.</p>
+    <h2>Statuses</h2>
+    <dl id="status-legend" class="fields"></dl>
+    <h2>Labels</h2>
+    <div id="label-legend"></div>
+    <p><button type="button" class="btn" id="help-close" command="close" commandfor="help" autofocus>Close</button></p>
+  </div>
+</dialog>
 </body>
 </html>
