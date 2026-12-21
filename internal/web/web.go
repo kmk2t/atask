@@ -133,6 +133,7 @@ func New(ctx context.Context, opt Options) (*Server, error) {
 	mux.HandleFunc("GET /api/threads", s.threads)
 	mux.HandleFunc("GET /api/thread", s.thread)
 	mux.HandleFunc("GET /api/activity", s.activity)
+	mux.HandleFunc("GET /api/matrix", s.matrix)
 	mux.HandleFunc("GET /api/items/{id}", s.show)
 	mux.HandleFunc("GET /api/meta", s.meta)
 	mux.HandleFunc("GET /api/version", s.version)
@@ -270,6 +271,22 @@ func (s *Server) thread(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, tl)
+}
+
+// matrix is GET /api/matrix?group=<label group>&since=<day>: the unfinished
+// items counted by the labels of the group and by status, and how many were
+// closed since the day.
+func (s *Server) matrix(w http.ResponseWriter, r *http.Request) {
+	since, ok := sinceParam(w, r)
+	if !ok {
+		return
+	}
+	m, err := item.LoadMatrix(r.Context(), s.opt.Store, s.config(), r.URL.Query().Get("group"), since)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
 }
 
 // MaxActivity caps the events GET /api/activity returns (and is its default).

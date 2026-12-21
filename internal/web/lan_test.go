@@ -145,7 +145,7 @@ func TestLANWrites(t *testing.T) {
 func TestLANRefusesWithoutTheToken(t *testing.T) {
 	f := newLANFixture(t)
 	for _, path := range []string{"/", "/api/items", "/api/items/1", "/api/meta", "/api/version",
-		"/api/thread?name=a", "/api/activity?day=2026-12-10", "/static/app.js", "/nope"} {
+		"/api/thread?name=a", "/api/activity?day=2026-12-10", "/api/matrix?group=repo", "/static/app.js", "/nope"} {
 		wantNothing(t, "no cookie "+path, f.lan(lanGet(path, "")))
 		wantNothing(t, "wrong cookie "+path, f.lan(lanGet(path, "guess")))
 		wantNothing(t, "write token as cookie "+path, f.lan(lanGet(path, token)))

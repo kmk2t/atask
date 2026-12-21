@@ -229,7 +229,7 @@ func TestPage(t *testing.T) {
 		!strings.Contains(body, `<meta name="atask-interval" content="1000">`) {
 		t.Fatalf("page lacks the token or the interval:\n%s", body)
 	}
-	for _, name := range []string{"app.js", "api.js", "dom.js", "now.js", "items.js", "detail.js", "timeline.js"} {
+	for _, name := range []string{"app.js", "api.js", "dom.js", "now.js", "items.js", "detail.js", "timeline.js", "labels.js"} {
 		w := f.get("/static/" + name)
 		wantCode(t, w, http.StatusOK)
 		if ct := w.Header().Get("Content-Type"); !strings.Contains(ct, "javascript") {
