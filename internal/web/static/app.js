@@ -75,7 +75,7 @@ const ctx = {
   itemHref: (id) => hashOf({ ...state, item: id }),
   timelineHref: (partial) => hashOf({ view: 'timeline', tl: 'threads', item: state.item, ...partial }),
   labelsHref: (partial) => hashOf({ view: 'labels', item: state.item, ...partial }),
-  threadHref: (name) => hashOf({ view: 'timeline', tl: 'threads', open: name, item: state.item }),
+  threadHref: (name) => hashOf({ view: 'timeline', tl: 'threads', open: name, item: narrow.matches ? null : state.item }),
   go: (partial) => setState({ ...state, ...partial }),
   replace: (partial) => setState({ ...state, ...partial }, true),
   open: (id, focus) => {
@@ -135,11 +135,11 @@ function viewChanged(prev, next) {
 
 function apply(next) {
   const prev = state;
+  const moved = prev.view !== next.view || (next.view === 'timeline' && (prev.tl !== next.tl || prev.open !== next.open));
   state = next;
   setTabs();
   if (viewChanged(prev, next)) {
     VIEWS[state.view].render(ctx).catch(showError);
-    const moved = prev.view !== next.view || (next.view === 'timeline' && (prev.tl !== next.tl || prev.open !== next.open));
     if (moved && !next.item) scrollList(0);
   }
   if (prev.item !== next.item) {
@@ -147,7 +147,7 @@ function apply(next) {
     detail.select(ctx, next.item).then(() => {
       if (!narrow.matches) return;
       if (next.item) window.scrollTo(0, 0);
-      else scrollList(listScroll);
+      else scrollList(moved ? 0 : listScroll);
     });
   }
   VIEWS[state.view].mark?.(state.item);
