@@ -131,6 +131,8 @@ func New(ctx context.Context, opt Options) (*Server, error) {
 	mux.HandleFunc("GET /api/items", s.list)
 	mux.HandleFunc("GET /api/board", s.board)
 	mux.HandleFunc("GET /api/threads", s.threads)
+	mux.HandleFunc("GET /api/thread", s.thread)
+	mux.HandleFunc("GET /api/activity", s.activity)
 	mux.HandleFunc("GET /api/items/{id}", s.show)
 	mux.HandleFunc("GET /api/meta", s.meta)
 	mux.HandleFunc("GET /api/version", s.version)
@@ -251,6 +253,52 @@ func (s *Server) threads(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"threads": list})
+}
+
+// thread is GET /api/thread?name=<thread>: the thread's summary and its
+// rows (items, comments, closings and the gaps between them), oldest first.
+func (s *Server) thread(w http.ResponseWriter, r *http.Request) {
+	name := r.URL.Query().Get("name")
+	if name == "" {
+		writeError(w, http.StatusBadRequest, "give the thread as ?name=", "")
+		return
+	}
+	svc := s.opt.Items()
+	tl, err := item.LoadTimeline(r.Context(), s.opt.Store, svc.Config, name, svc.Now())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, tl)
+}
+
+// MaxActivity caps the events GET /api/activity returns (and is its default).
+const MaxActivity = 2000
+
+// activity is GET /api/activity?day=<yyyy-MM-dd>&limit=<n>: what happened
+// that day, newest first, and the latest earlier day with anything.
+func (s *Server) activity(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	day := q.Get("day")
+	if !item.ValidDay(day) {
+		writeError(w, http.StatusBadRequest, "day takes yyyy-MM-dd", "")
+		return
+	}
+	limit := MaxActivity
+	if v := q.Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > MaxActivity {
+			writeError(w, http.StatusBadRequest, "limit must be a number from 1 to "+strconv.Itoa(MaxActivity), "")
+			return
+		}
+		limit = n
+	}
+	a, err := item.LoadActivity(r.Context(), s.opt.Store, s.config(), day, limit)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, a)
 }
 
 // board is GET /api/board: what atask board --format json prints. ?label=a,b

@@ -3,6 +3,7 @@ import { el, day, setActor, setPeople, setPosts } from './dom.js';
 import * as now from './now.js';
 import * as items from './items.js';
 import * as detail from './detail.js';
+import * as timeline from './timeline.js';
 
 if (new URLSearchParams(location.search).has('t')) {
   history.replaceState(null, '', location.pathname + location.hash);
@@ -11,18 +12,27 @@ if (new URLSearchParams(location.search).has('t')) {
 const $ = (sel) => document.querySelector(sel);
 const interval = Number(document.querySelector('meta[name="atask-interval"]').content) || 2000;
 const defaultView = document.querySelector('meta[name="atask-view"]')?.content === 'now' ? 'now' : 'items';
-const VIEWS = { now, items };
+const VIEWS = { now, timeline, items };
 const OLD_VIEWS = { board: 'now', list: 'items' };
 const FILTERS = ['status', 'assignee', 'label', 'thread', 'q', 'since'];
 const KEYS = [...FILTERS, 'group', 'layout', 'aside'];
+const TL_KEYS = ['tl', 'open', 'day'];
 const EMPTY_MEANS_NONE = new Set(['assignee', 'thread']);
 
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   const state = { item: Number(p.get('item')) || null };
-  for (const k of KEYS) state[k] = p.has(k) ? p.get(k).replaceAll('\u0000', '') : null;
+  const get = (k) => (p.has(k) ? p.get(k).replaceAll('\u0000', '') : null);
+  for (const k of KEYS) state[k] = get(k);
   const v = OLD_VIEWS[p.get('view')] ?? p.get('view');
   state.view = v in VIEWS ? v : FILTERS.some((k) => p.has(k)) ? 'items' : defaultView;
+  state.tl = p.get('tl') === 'days' ? 'days' : 'threads';
+  state.open = null;
+  state.day = /^\d{4}-\d{2}-\d{2}$/.test(p.get('day') || '') ? p.get('day') : null;
+  if (state.view === 'timeline') {
+    state.open = get('thread') || null;
+    state.thread = null;
+  }
   return state;
 }
 
@@ -35,6 +45,12 @@ function hashOf(state) {
       if (v == null || (v === '' && !EMPTY_MEANS_NONE.has(k))) continue;
       p.set(k, v);
     }
+  }
+  if (state.view === 'timeline') {
+    const tl = state.tl === 'days' ? 'days' : 'threads';
+    p.set('tl', tl);
+    if (tl === 'threads' && state.open) p.set('thread', state.open);
+    if (tl === 'days' && state.day) p.set('day', state.day);
   }
   if (state.item) p.set('item', state.item);
   return '#' + p.toString();
@@ -55,6 +71,8 @@ const ctx = {
   hashOf,
   href: (partial) => hashOf({ ...blank(), item: state.item, ...partial }),
   itemHref: (id) => hashOf({ ...state, item: id }),
+  timelineHref: (partial) => hashOf({ view: 'timeline', tl: 'threads', item: state.item, ...partial }),
+  threadHref: (name) => hashOf({ view: 'timeline', tl: 'threads', open: name, item: state.item }),
   go: (partial) => setState({ ...state, ...partial }),
   replace: (partial) => setState({ ...state, ...partial }, true),
   open: (id, focus) => {
@@ -95,7 +113,9 @@ function showError(e) {
 function setTabs() {
   for (const v of Object.keys(VIEWS)) {
     const tab = $('#tab-' + v);
-    tab.href = v === 'items' ? hashOf({ ...state, view: 'items' }) : hashOf({ view: v, item: state.item });
+    tab.href = v === 'items' ? hashOf({ ...state, view: 'items' })
+      : v === 'timeline' ? hashOf({ view: v, tl: state.tl, item: state.item })
+        : hashOf({ view: v, item: state.item });
     if (state.view === v) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
     $('#' + v).hidden = state.view !== v;
@@ -104,6 +124,7 @@ function setTabs() {
 
 function viewChanged(prev, next) {
   if (prev.view !== next.view) return true;
+  if (next.view === 'timeline') return TL_KEYS.some((k) => prev[k] !== next[k]);
   return next.view === 'items' && KEYS.some((k) => prev[k] !== next[k]);
 }
 
@@ -113,7 +134,8 @@ function apply(next) {
   setTabs();
   if (viewChanged(prev, next)) {
     VIEWS[state.view].render(ctx).catch(showError);
-    if (prev.view !== next.view && !next.item) scrollList(0);
+    const moved = prev.view !== next.view || (next.view === 'timeline' && (prev.tl !== next.tl || prev.open !== next.open));
+    if (moved && !next.item) scrollList(0);
   }
   if (prev.item !== next.item) {
     if (!prev.item && narrow.matches) listScroll = window.scrollY;
@@ -232,6 +254,7 @@ async function start() {
   setTabs();
   detail.init(ctx);
   items.init(ctx);
+  timeline.init(ctx);
   try {
     await loadMeta();
   } catch (e) {

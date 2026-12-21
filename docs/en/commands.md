@@ -600,9 +600,10 @@ $ atask web
 atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
 ```
 
-The page has two views, **Now** and **Items** (the tabs: at the bottom on a phone, on the left on a wide
-screen), and one item beside them. It opens on Now when [`[assignees]`](configuration.md#assignees) has a person
-(`kind = "person"`), else on Items; `#view=now` and `#view=items` in the address choose one. Older addresses
+The page has three views, **Now**, **Timeline** and **Items** (the tabs: at the bottom on a phone, on the left
+on a wide screen), and one item beside them. It opens on Now when [`[assignees]`](configuration.md#assignees) has
+a person (`kind = "person"`), else on Items; `#view=now`, `#view=timeline` and `#view=items` in the address
+choose one. Older addresses
 still work: `#view=board` opens Now, `#view=list` opens Items, and an address with only filters, such as a
 bookmark of `#assignee=user`, opens Items with them. On a phone the item takes the whole screen, and Back returns
 to the list where it was.
@@ -614,10 +615,24 @@ to the list where it was.
   - **Waiting for an answer or a check**: the waiting and review items of agents and of nobody (12, then "N
     more" in Items).
   - **Agents at work**: one card per thread with something unfinished: its name, whose turn it is and for how
-    long, the item at work, and a square per report so far (yellow: waiting for a person). The card opens Items
-    filtered to the thread.
+    long, the item at work, and a square per report so far (yellow: waiting for a person). The card opens the
+    thread in Timeline; past 8 threads, "N more" opens the list of threads.
   - **The rest**: the open items each agent has, the open items nobody has, and the parked ones, as counts that
     open Items filtered to them.
+  - **Latest**: the last six things that happened today (as in Days, below), and **Open the timeline**.
+- **Timeline**: what happened, read two ways.
+  - **Threads**: the threads with something unfinished or updated today, as the cards of Now, with a box to
+    filter them by name. A thread opens as one line from top to bottom: each item when it was made (its kind,
+    status, assignee, title and the start of its description), each comment (who wrote it, and "closed with" for
+    the note of `atask done -m`), each item closed without a note, a line for each day, and the gaps of ten
+    minutes or more between them. A gap during which an item waited for an answer or a check says **waiting for
+    \<name\>** (yellow when it is a person); the name is the item's assignee now, since atask does not record when
+    the assignee changed. The last line is the thread now. A title opens the item; the thread link of an item
+    opens its thread here too (`#view=timeline&tl=threads&thread=web__login`).
+  - **Days**: what happened each day, newest first: new items, comments and closings, with the counts of the
+    day. The chips keep one kind of report (the [`post`](#post) names that day has) or **Items** (the items
+    that are not reports). **Earlier** adds the last day before with anything. `#view=timeline&tl=days&day=2026-12-21`
+    starts at a given day.
 - **Items**: filter by text in the title or description, and under **Filters** by status (unfinished by
   default; `closed` and `all` show finished items too; the parked statuses of config.toml and the statuses that
   config.toml no longer lists are there too), assignee, label and thread, or tick **Include put aside** to add the
@@ -630,7 +645,7 @@ to the list where it was.
   and the open item are kept in the address (`#view=items&status=all&item=12`), so a reload or a bookmark keeps
   them. **Help** explains the views, the statuses and the labels of `[labels]` by group (with who puts them on),
   the labels atask uses and the refused ones.
-- **One item**: whose turn it is and for how long, the labels, the thread (a link to Items filtered to it), the
+- **One item**: whose turn it is and for how long, the labels, the thread (a link to it in Timeline), the
   description, the [report](#report) (links open in a new tab; **Copy** puts the whole report on the clipboard,
   and over the plain http of `--lan`, where the browser has no clipboard for the page, selects it so that the
   system's menu can copy it) and the comments. Under them, the answer box: **Comment** (as `atask comment`;
