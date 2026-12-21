@@ -19,6 +19,11 @@ export function focus() {
   $('#reply-body').focus();
 }
 
+export function focusHeading() {
+  $('#detail').scrollTop = 0;
+  ($('#detail-heading') || $('.d-back'))?.focus({ preventScroll: true });
+}
+
 export function setMeta(ctx, labelTitle) {
   const st = $('#status-select');
   const keep = st.value;
@@ -108,7 +113,7 @@ function render(ctx, it) {
       it.priority ? el('span', { class: 'prio', text: 'P' + it.priority }) : null,
       statusPill(it.status),
       kind ? kindChip(kind, it.status) : null),
-    el('h2', { id: 'detail-heading', class: 'd-title', text: it.title }),
+    el('h2', { id: 'detail-heading', class: 'd-title', tabindex: '-1', text: it.title }),
     turnBand(it),
     el('div', { class: 'card-meta' },
       it.labels.filter((l) => l !== kind).map(labelChip),
@@ -146,6 +151,8 @@ export async function load(ctx) {
     return;
   }
   if (id !== current) return;
+  const active = document.activeElement;
+  const focusSelector = active.id === 'detail-heading' ? '#detail-heading' : active.matches('.d-back') ? '.d-back' : null;
   render(ctx, it);
   shown = it;
   $('#more').hidden = false;
@@ -161,6 +168,7 @@ export async function load(ctx) {
   $('#reply-body').placeholder = it.status === 'waiting' && mine(it) ? 'Your answer' : 'Comment, or a note to close with';
   aside.hidden = false;
   $('#empty-detail').hidden = true;
+  if (focusSelector) $(focusSelector).focus({ preventScroll: true });
 }
 
 async function act(ctx, form, button, path, body, done, after) {

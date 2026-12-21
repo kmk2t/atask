@@ -44,14 +44,15 @@ type Comment struct {
 
 // Filter selects items. Zero values do not filter.
 type Filter struct {
-	Statuses []string // any of these
-	Assignee *string  // exactly this assignee ("" selects items without one)
-	Labels   []string // every one of these labels
-	Thread   *string  // exactly this thread
-	Threads  []string // any of these threads (empty: any thread)
-	Since    string   // updated at or after this time (a prefix such as yyyy-MM-dd works)
-	Grep     string   // in the title, the body or the report, ignoring ASCII case
-	ByID     bool     // order by number; default: priority, then the most recently updated
+	Statuses    []string // any of these
+	Assignee    *string  // exactly this assignee ("" selects items without one)
+	Labels      []string // every one of these labels
+	Thread      *string  // exactly this thread
+	Threads     []string // any of these threads (empty: any thread)
+	Since       string   // updated at or after this time (a prefix such as yyyy-MM-dd works)
+	ClosedSince string
+	Grep        string // in the title, the body or the report, ignoring ASCII case
+	ByID        bool   // order by number; default: priority, then the most recently updated
 }
 
 const itemCols = `id, title, body, status, assignee, priority, labels, thread, created_at, updated_at, closed_at, report`
@@ -114,6 +115,10 @@ func listItems(ctx context.Context, q querier, f Filter) ([]Item, error) {
 	if f.Since != "" {
 		where = append(where, "updated_at >= ?")
 		args = append(args, f.Since)
+	}
+	if f.ClosedSince != "" {
+		where = append(where, "closed_at >= ?")
+		args = append(args, f.ClosedSince)
 	}
 	if f.Grep != "" {
 		where = append(where, "(instr(lower(title), lower(?)) > 0 OR instr(lower(body), lower(?)) > 0"+

@@ -231,11 +231,10 @@ func defaultView(cfg config.Config) string {
 	return "items"
 }
 
-// sinceParam is the since query parameter, checked as atask ls --since checks it.
-func sinceParam(w http.ResponseWriter, r *http.Request) (string, bool) {
-	since := r.URL.Query().Get("since")
+func sinceParam(w http.ResponseWriter, r *http.Request, name string) (string, bool) {
+	since := r.URL.Query().Get(name)
 	if since != "" && !item.ValidSince(since) {
-		writeError(w, http.StatusBadRequest, "since takes yyyy-MM-dd or an ISO 8601 time like 2006-01-02T15:04:05+09:00", "")
+		writeError(w, http.StatusBadRequest, name+" takes yyyy-MM-dd or an ISO 8601 time like 2006-01-02T15:04:05+09:00", "")
 		return "", false
 	}
 	return since, true
@@ -244,7 +243,7 @@ func sinceParam(w http.ResponseWriter, r *http.Request) (string, bool) {
 // threads is GET /api/threads: the threads worth showing, each with its state
 // and whose turn it is. ?since=<day> adds the threads updated since then.
 func (s *Server) threads(w http.ResponseWriter, r *http.Request) {
-	since, ok := sinceParam(w, r)
+	since, ok := sinceParam(w, r, "since")
 	if !ok {
 		return
 	}
@@ -277,7 +276,7 @@ func (s *Server) thread(w http.ResponseWriter, r *http.Request) {
 // items counted by the labels of the group and by status, and how many were
 // closed since the day.
 func (s *Server) matrix(w http.ResponseWriter, r *http.Request) {
-	since, ok := sinceParam(w, r)
+	since, ok := sinceParam(w, r, "since")
 	if !ok {
 		return
 	}
@@ -342,11 +341,15 @@ func newListItem(it store.Item) listItem { return item.NewBoardItem(it) }
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	since, ok := sinceParam(w, r)
+	since, ok := sinceParam(w, r, "since")
 	if !ok {
 		return
 	}
-	f := store.Filter{Grep: strings.TrimSpace(q.Get("q")), Since: since}
+	closedSince, ok := sinceParam(w, r, "closed_since")
+	if !ok {
+		return
+	}
+	f := store.Filter{Grep: strings.TrimSpace(q.Get("q")), Since: since, ClosedSince: closedSince}
 	switch st := q.Get("status"); st {
 	case "", "unfinished":
 		f.Statuses = []string{config.StatusOpen, config.StatusWaiting, config.StatusReview}

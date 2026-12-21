@@ -15,7 +15,7 @@ const interval = Number(document.querySelector('meta[name="atask-interval"]').co
 const defaultView = document.querySelector('meta[name="atask-view"]')?.content === 'now' ? 'now' : 'items';
 const VIEWS = { now, timeline, items, labels };
 const OLD_VIEWS = { board: 'now', list: 'items' };
-const FILTERS = ['status', 'assignee', 'label', 'thread', 'q', 'since'];
+const FILTERS = ['status', 'assignee', 'label', 'thread', 'q', 'since', 'closed_since'];
 const KEYS = [...FILTERS, 'group', 'layout', 'aside'];
 const TL_KEYS = ['tl', 'open', 'day'];
 const EMPTY_MEANS_NONE = new Set(['assignee', 'thread']);
@@ -65,6 +65,7 @@ let version = null;
 
 const narrow = matchMedia('(width < 900px)');
 let listScroll = 0;
+let itemOpener = null;
 
 const ctx = {
   get state() { return state; },
@@ -145,9 +146,14 @@ function apply(next) {
   if (prev.item !== next.item) {
     if (!prev.item && narrow.matches) listScroll = window.scrollY;
     detail.select(ctx, next.item).then(() => {
-      if (!narrow.matches) return;
-      if (next.item) window.scrollTo(0, 0);
-      else scrollList(moved ? 0 : listScroll);
+      if (state.item !== next.item) return;
+      if (narrow.matches) {
+        if (next.item) window.scrollTo(0, 0);
+        else scrollList(moved ? 0 : listScroll);
+      }
+      if (state.view !== 'items') return;
+      if (next.item) detail.focusHeading();
+      else if (!moved) items.restoreFocus(prev.item, itemOpener);
     });
   }
   VIEWS[state.view].mark?.(state.item);
@@ -231,6 +237,13 @@ async function refresh() {
 }
 
 window.addEventListener('hashchange', () => apply(readHash()));
+$('#items').addEventListener('click', (event) => {
+  const link = event.target.closest('a[data-open]');
+  if (!link || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  itemOpener = link;
+  if (Number(link.dataset.open) === state.item) detail.focusHeading();
+});
 $('.skip').addEventListener('click', (event) => {
   event.preventDefault();
   $('#main').focus();

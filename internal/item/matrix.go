@@ -201,8 +201,7 @@ func LoadMatrix(ctx context.Context, st *store.Store, cfg config.Config, group, 
 		return Matrix{}, err
 	}
 	if since != "" {
-		// closed_at <= updated_at, so what closed since is among what updated since.
-		closed, err := st.List(ctx, store.Filter{Statuses: []string{config.StatusDone, config.StatusCancelled}, Since: since})
+		closed, err := st.List(ctx, store.Filter{Statuses: []string{config.StatusDone, config.StatusCancelled}, ClosedSince: since})
 		if err != nil {
 			return Matrix{}, err
 		}
