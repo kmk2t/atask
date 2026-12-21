@@ -600,10 +600,10 @@ $ atask web
 atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
 ```
 
-The page has three views, **Now**, **Timeline** and **Items** (the tabs: at the bottom on a phone, on the left
-on a wide screen), and one item beside them. It opens on Now when [`[assignees]`](configuration.md#assignees) has
-a person (`kind = "person"`), else on Items; `#view=now`, `#view=timeline` and `#view=items` in the address
-choose one. Older addresses
+The page has four views, **Now**, **Timeline**, **Items** and **Labels** (the tabs: at the bottom on a phone, on
+the left on a wide screen), and one item beside them. It opens on Now when [`[assignees]`](configuration.md#assignees)
+has a person (`kind = "person"`), else on Items; `#view=now`, `#view=timeline`, `#view=items` and `#view=labels` in
+the address choose one. Older addresses
 still work: `#view=board` opens Now, `#view=list` opens Items, and an address with only filters, such as a
 bookmark of `#assignee=user`, opens Items with them. On a phone the item takes the whole screen, and Back returns
 to the list where it was.
@@ -645,6 +645,17 @@ to the list where it was.
   and the open item are kept in the address (`#view=items&status=all&item=12`), so a reload or a bookmark keeps
   them. **Help** explains the views, the statuses and the labels of `[labels]` by group (with who puts them on),
   the labels atask uses and the refused ones.
+- **Labels**: the unfinished items counted by label and status, in one table. The rows are the labels of one
+  label group of [`[labels]`](configuration.md#labels) (with several groups, a switch above the table picks one;
+  without any group, the rows are the labels in use, except the ones atask itself uses: the [`post`](#post)
+  names, the guard labels, `keep`, and the refused ones). The columns are waiting, review, open, the parked
+  statuses of config.toml, and **closed today** (done or cancelled today). A number opens those items in Items
+  (for example `#view=items&label=web&status=waiting`); a dot is zero. The yellow number beside a label is how
+  many of its items wait for a person. An item with two labels of the group counts in both rows, and once in the
+  last row (**all**); the row above it counts the items with no label of the group. Labels with nothing
+  unfinished (only items closed today) fold into **N labels with nothing unfinished**. Rows with the most for
+  people come first, then those with the most unfinished. On a narrow screen only the table scrolls sideways,
+  and the label stays in view. `#view=labels&group=repo` opens a given group.
 - **One item**: whose turn it is and for how long, the labels, the thread (a link to it in Timeline), the
   description, the [report](#report) (links open in a new tab; **Copy** puts the whole report on the clipboard,
   and over the plain http of `--lan`, where the browser has no clipboard for the page, selects it so that the

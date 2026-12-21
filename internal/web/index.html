@@ -16,7 +16,8 @@
 <svg class="symbols" aria-hidden="true">
   <symbol id="i-now" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></symbol>
   <symbol id="i-timeline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4v16"/><circle cx="7" cy="7" r="2" fill="currentColor"/><circle cx="7" cy="16" r="2" fill="currentColor"/><path d="M12 7h7M12 16h5"/></symbol>
-  <symbol id="i-items"viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
+  <symbol id="i-items" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
+  <symbol id="i-labels" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></symbol>
 </svg>
 <a class="skip" href="#main">Skip to the list</a>
 
@@ -32,6 +33,7 @@
     <a id="tab-now" href="#view=now"><svg class="icon" aria-hidden="true"><use href="#i-now"/></svg><span>Now</span><span id="tab-now-n" class="n" hidden></span></a>
     <a id="tab-timeline" href="#view=timeline&amp;tl=threads"><svg class="icon" aria-hidden="true"><use href="#i-timeline"/></svg><span>Timeline</span></a>
     <a id="tab-items" href="#view=items"><svg class="icon" aria-hidden="true"><use href="#i-items"/></svg><span>Items</span></a>
+    <a id="tab-labels" href="#view=labels"><svg class="icon" aria-hidden="true"><use href="#i-labels"/></svg><span>Labels</span></a>
   </nav>
 
   <main id="main" tabindex="-1">
@@ -103,6 +105,11 @@
         <label class="check"><input type="checkbox" id="show-reports"> Show reports</label>
         <div id="finished-body" class="list"></div>
       </details>
+    </section>
+
+    <section id="labels" class="view" aria-labelledby="labels-view-heading" hidden>
+      <div class="vhead"><h1 id="labels-view-heading">Labels</h1><span id="labels-sub" class="sub"></span></div>
+      <div id="labels-body" class="stack"></div>
     </section>
   </main>
 
@@ -184,9 +191,12 @@
     <p class="hint">Whose turn a wait was is worked out from the times of the reports and the assignee of the item now: atask does not record when the assignee changed.</p>
     <h2>Items</h2>
     <p>Every unfinished item, grouped by status, by who has it, or by a label group. The line under the filters is the same list as an <code>atask ls</code> command.</p>
+    <h2>Labels</h2>
+    <p>The unfinished items counted by label and status: one row per label of a label group (<code>[[labels.groups]]</code> in config.toml; with several groups, pick one above the table). Each number opens those items in Items. The yellow number on a label is how many of its items wait for a person. An item with two labels of the group counts in both rows, and once in the last row. <b>Closed today</b> counts the items done or cancelled today.</p>
+    <p class="hint">Without a label group, the rows are the labels in use, except the ones atask itself uses (reports, guard labels, keep).</p>
     <h2>Statuses</h2>
     <dl id="status-legend" class="fields"></dl>
-    <h2>Labels</h2>
+    <h2>What the labels are for</h2>
     <div id="label-legend"></div>
     <p><button type="button" class="btn" id="help-close" command="close" commandfor="help" autofocus>Close</button></p>
   </div>

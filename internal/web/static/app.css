@@ -71,7 +71,7 @@ code { font-family: var(--mono); font-size: 0.85em; }
 
 .tabs {
   position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(3, 1fr);
+  display: grid; grid-template-columns: repeat(4, 1fr);
   background: var(--surface); border-block-start: 1px solid var(--line);
   padding-block-end: env(safe-area-inset-bottom, 0px);
   padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
@@ -442,6 +442,43 @@ dialog::backdrop { background: var(--shade); }
 .fields dd { margin: 0; overflow-wrap: anywhere; }
 .legend-group { margin-block: 6px 2px; }
 .by { color: var(--muted); }
+
+/* Labels: the matrix. Only the table scrolls sideways; the first column stays. */
+.scroller { position: relative; overflow-x: auto; max-inline-size: 100%; overscroll-behavior-x: contain; border-radius: var(--r); }
+.scroller:focus-visible { outline-offset: -2px; }
+table.mx { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; background: var(--surface); }
+.mx th, .mx td { padding: 2px; text-align: center; border-block-start: 1px solid var(--line); }
+.mx thead th { border-block-start: 0; font: 500 0.7rem var(--mono); color: var(--muted); padding-block: 8px 4px; min-inline-size: 3.2rem; }
+.mx thead th.rh { text-align: start; min-inline-size: 7rem; }
+.mx tbody th.rn, .mx tfoot th.rn, .mx thead th.rh {
+  position: sticky; inset-inline-start: 0; z-index: 1; background: var(--surface);
+  text-align: start; padding: 4px 8px; font-weight: 500;
+}
+.mx th.rn { max-inline-size: 11rem; overflow-wrap: anywhere; font: 500 0.82rem var(--mono); }
+.mx th.rn a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; display: inline-block; padding-block: 8px; }
+.mx th.rn .rn-name { color: var(--muted); }
+.mx tfoot td, .mx tfoot th { background: var(--sunken); }
+.mx tfoot th.rn { background: var(--sunken); }
+.mx .yb {
+  display: inline-block; margin-inline-start: 6px; background: var(--you); color: var(--on-you);
+  font: 600 0.66rem/1.5 var(--mono); border-radius: 1em; padding: 0 6px; vertical-align: 2px;
+}
+.mx .cell {
+  --c: var(--muted); --n: 1;
+  display: flex; align-items: center; justify-content: center; min-inline-size: 44px; min-block-size: 44px;
+  border-radius: 7px; font: 500 0.9rem var(--mono); color: var(--ink); text-decoration: none;
+  background: color-mix(in srgb, var(--c) calc(var(--n) * 9% + 6%), transparent);
+}
+.mx .cell:hover { outline: 2px solid var(--c); outline-offset: -2px; }
+.mx .cell.k1 { --n: 1; } .mx .cell.k2 { --n: 2; } .mx .cell.k3 { --n: 3; } .mx .cell.k4 { --n: 4; } .mx .cell.k5 { --n: 5; }
+.mx .s-waiting { --c: var(--waiting); }
+.mx .s-review { --c: var(--review); }
+.mx .s-open { --c: var(--muted); }
+.mx .s-parked { --c: var(--nobody); }
+.mx .s-done { --c: var(--ok); }
+.mx .num { display: flex; align-items: center; justify-content: center; min-block-size: 44px; font: 500 0.9rem var(--mono); color: var(--muted); }
+.mx .zero { display: block; color: var(--muted); opacity: 0.55; }
+.grp.idle .scroller { margin-block: 4px 10px; }
 
 @media (pointer: coarse) {
   .tabs a, .others a { min-block-size: 44px; }
