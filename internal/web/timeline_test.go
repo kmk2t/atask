@@ -54,7 +54,6 @@ func TestThreadAPI(t *testing.T) {
 	wantCode(t, f.get("/api/thread?name="), http.StatusBadRequest)
 }
 
-// activityServer is a server whose clock the test sets.
 func activityServer(t *testing.T) (*Server, *time.Time) {
 	t.Helper()
 	ctx := context.Background()

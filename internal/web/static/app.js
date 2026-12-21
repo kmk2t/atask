@@ -16,8 +16,6 @@ const VIEWS = { now, timeline, items };
 const OLD_VIEWS = { board: 'now', list: 'items' };
 const FILTERS = ['status', 'assignee', 'label', 'thread', 'q', 'since'];
 const KEYS = [...FILTERS, 'group', 'layout', 'aside'];
-// The timeline's keys: tl (threads or days), open (the thread shown; thread
-// in the address) and day (the newest day Days shows).
 const TL_KEYS = ['tl', 'open', 'day'];
 const EMPTY_MEANS_NONE = new Set(['assignee', 'thread']);
 

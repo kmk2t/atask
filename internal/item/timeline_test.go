@@ -35,7 +35,6 @@ func noon(t *testing.T) time.Time {
 	return now
 }
 
-// describe writes a row as one short line, for comparing whole timelines.
 func describe(r TimelineRow) string {
 	clock := func(s string) string { return s[11:16] }
 	switch r.Type {

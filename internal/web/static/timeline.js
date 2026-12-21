@@ -14,7 +14,6 @@ let days = [];
 let firstDay = null;
 let kindFilter = 'all';
 
-// eventRow is one event of /api/activity, for Days and for Latest on Now.
 export function eventRow(ctx, e) {
   const it = e.item;
   const what = e.type === 'comment'

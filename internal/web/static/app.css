@@ -295,7 +295,6 @@ label.check { flex-direction: row; align-items: center; gap: 6px; min-block-size
   .cols { scroll-behavior: smooth; }
 }
 
-/* Timeline: thread list, one thread, days. */
 #tl-list .search { display: flex; }
 #thread-filter {
   inline-size: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;

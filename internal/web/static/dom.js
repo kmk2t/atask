@@ -65,14 +65,12 @@ export function when(t) {
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-// clock is the hour and minute of a stored time.
 export function clock(t) {
   const d = new Date(t);
   if (Number.isNaN(d.getTime())) return t.slice(11, 16);
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
-// dayName names a day (yyyy-MM-dd): "Today · Mon 21 Dec".
 export function dayName(d) {
   const [y, m, n] = d.split('-').map(Number);
   const date = new Date(y, m - 1, n);
@@ -90,7 +88,6 @@ export function since(t) {
   return duration(m);
 }
 
-// duration writes a number of minutes as 5m, 2h 10m or 3d 4h.
 export function duration(m) {
   if (Number.isNaN(m)) return '';
   if (m < 60) return m + 'm';
@@ -115,7 +112,6 @@ function agentColor(name) {
   return 'c' + (h % 5);
 }
 
-// tone is the colour of a name: person, c0 … c4 for agents, or nobody.
 export const tone = (name) => (!name ? 'nobody' : isPerson(name) ? 'person' : agentColor(name));
 
 export function avatar(name) {
@@ -152,7 +148,6 @@ export function timeOf(it) {
   return el('time', { class: 'time', datetime: it.updated_at, title: it.updated_at, text: when(it.updated_at) });
 }
 
-// stateTag is whose turn a thread (from /api/threads) is, and since when.
 export function stateTag(t) {
   if (t.state === 'waiting') {
     return el('span', { class: 'turn ' + (t.person ? 't-you' : 't-wait') },
@@ -172,7 +167,6 @@ function steps(t) {
     }));
 }
 
-// threadCard is a thread as Now and the timeline show it; the title links to href.
 export function threadCard(t, href) {
   const work = t.work;
   const title = t.awaiting && t.awaiting.id !== work?.id ? t.awaiting : work;

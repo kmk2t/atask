@@ -57,7 +57,6 @@ type Timeline struct {
 	Rows    []TimelineRow `json:"rows"`
 }
 
-// head is the first n characters of s, never cutting one in two.
 func head(s string, n int) string {
 	i := 0
 	for pos := range s {
@@ -69,7 +68,6 @@ func head(s string, n int) string {
 	return s
 }
 
-// parseAt reads a stored time.
 func parseAt(s string) (time.Time, bool) {
 	for _, layout := range []string{TimeLayout, time.RFC3339Nano, "2006-01-02T15:04:05", "2006-01-02 15:04:05"} {
 		if t, err := time.Parse(layout, s); err == nil {
@@ -79,7 +77,6 @@ func parseAt(s string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// compareAt orders two stored times; times it cannot read compare as text.
 func compareAt(a, b string) int {
 	ta, okA := parseAt(a)
 	tb, okB := parseAt(b)
@@ -89,20 +86,14 @@ func compareAt(a, b string) int {
 	return strings.Compare(a, b)
 }
 
-// closedWith reports whether the comment is the note its item was closed
-// with (atask done -m writes both at the same time).
 func closedWith(it *store.Item, c store.Comment) bool {
 	return it != nil && it.ClosedAt != nil && *it.ClosedAt == c.CreatedAt
 }
 
-// closedQuietly reports whether the item needs a row of its own for being
-// closed: it was closed after it was made, without a note.
 func closedQuietly(it store.Item, noted map[int64]bool) bool {
 	return it.ClosedAt != nil && *it.ClosedAt != it.CreatedAt && !noted[it.ID]
 }
 
-// entry is a row with what orders it: time, item number, then the item
-// before its comments before its closing, comments by number.
 type entry struct {
 	row  TimelineRow
 	id   int64
@@ -166,8 +157,7 @@ func waitSpans(cfg config.Config, items []store.Item, now time.Time) []waitSpan 
 // closed without a note a row when it was closed. Between two rows ten
 // minutes or more apart there is a gap row, and one from the last row until
 // now while the thread is not closed. A gap is a wait when its middle falls
-// in a wait span (the newest item's, when several): whose turn it was is that
-// item's assignee now, since atask does not record when the assignee changed.
+// in a wait span (the newest item's, when several).
 // Any other gap is the turn of whoever has the item of work.
 func BuildTimeline(cfg config.Config, name string, items []store.Item, comments []store.Comment, now time.Time) Timeline {
 	summary := SummarizeThread(cfg, name, items)
