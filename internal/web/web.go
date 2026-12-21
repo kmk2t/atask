@@ -130,6 +130,7 @@ func New(ctx context.Context, opt Options) (*Server, error) {
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(assets)))
 	mux.HandleFunc("GET /api/items", s.list)
 	mux.HandleFunc("GET /api/board", s.board)
+	mux.HandleFunc("GET /api/threads", s.threads)
 	mux.HandleFunc("GET /api/items/{id}", s.show)
 	mux.HandleFunc("GET /api/meta", s.meta)
 	mux.HandleFunc("GET /api/version", s.version)
@@ -218,13 +219,38 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 }
 
 // defaultView is the screen the page opens on when the address names none:
-// the board when [assignees] has a person (whose turn is then worth seeing
-// first), else the list.
+// Now when [assignees] has a person (whose turn is then worth seeing first),
+// else Items.
 func defaultView(cfg config.Config) string {
 	if len(cfg.People()) > 0 {
-		return "board"
+		return "now"
 	}
-	return "list"
+	return "items"
+}
+
+// sinceParam is the since query parameter, checked as atask ls --since checks it.
+func sinceParam(w http.ResponseWriter, r *http.Request) (string, bool) {
+	since := r.URL.Query().Get("since")
+	if since != "" && !item.ValidSince(since) {
+		writeError(w, http.StatusBadRequest, "since takes yyyy-MM-dd or an ISO 8601 time like 2006-01-02T15:04:05+09:00", "")
+		return "", false
+	}
+	return since, true
+}
+
+// threads is GET /api/threads: the threads worth showing, each with its state
+// and whose turn it is. ?since=<day> adds the threads updated since then.
+func (s *Server) threads(w http.ResponseWriter, r *http.Request) {
+	since, ok := sinceParam(w, r)
+	if !ok {
+		return
+	}
+	list, err := item.LoadThreads(r.Context(), s.opt.Store, s.config(), since)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"threads": list})
 }
 
 // board is GET /api/board: what atask board --format json prints. ?label=a,b
@@ -251,7 +277,11 @@ func newListItem(it store.Item) listItem { return item.NewBoardItem(it) }
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	f := store.Filter{Grep: strings.TrimSpace(q.Get("q"))}
+	since, ok := sinceParam(w, r)
+	if !ok {
+		return
+	}
+	f := store.Filter{Grep: strings.TrimSpace(q.Get("q")), Since: since}
 	switch st := q.Get("status"); st {
 	case "", "unfinished":
 		f.Statuses = []string{config.StatusOpen, config.StatusWaiting, config.StatusReview}

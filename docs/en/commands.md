@@ -230,7 +230,7 @@ $ atask board
 assignee, then the ten columns of `atask ls --format tsv`. `--format json` prints
 `{"people", "sections", "not_assigned", "parked"}`: `sections` are `{"key", "title", "desc", "count", "groups"}`,
 a group is `{"assignee", "person", "allowed", "items"}`, and the items have the fields of `atask ls --format json`
-without `body` and `report`. [`atask web`](#web) shows the same board (`GET /api/board`).
+without `body` and `report`. The Now view of [`atask web`](#web) is built from the same board (`GET /api/board`).
 
 ## show
 
@@ -600,34 +600,48 @@ $ atask web
 atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
 ```
 
-The page has two views on the left, **Board** and **List** (the tabs at the top), and one item on the right. It
-opens on the Board when [`[assignees]`](configuration.md#assignees) has a person (`kind = "person"`), else on
-the List; `#view=board` and `#view=list` in the address choose one (an address with only list filters, such as a
-bookmark of `#assignee=user`, opens the List as before). On a phone the views and the item take the whole width
-one after the other.
+The page has two views, **Now** and **Items** (the tabs: at the bottom on a phone, on the left on a wide
+screen), and one item beside them. It opens on Now when [`[assignees]`](configuration.md#assignees) has a person
+(`kind = "person"`), else on Items; `#view=now` and `#view=items` in the address choose one. Older addresses
+still work: `#view=board` opens Now, `#view=list` opens Items, and an address with only filters, such as a
+bookmark of `#assignee=user`, opens Items with them. On a phone the item takes the whole screen, and Back returns
+to the list where it was.
 
-- **Board**: the sections of [`atask board`](#board) with their numbers, each by assignee (a person's name is
-  marked `person`). An assignee with more than 8 items shows the first 8 and "N more", which opens the List
-  filtered to that assignee. The open items nobody has are counted and listed when their section is opened, and
-  the parked ones are counted with a link to them in the List. Titles are cut after two lines.
-- **List**: filter by status (unfinished by default; `closed` and `all` show finished items too), assignee,
-  label, thread, and text in the title or description. It shows up to 500 items; narrow the filters for the rest.
-  The filters and the open item are kept in the address (`#status=all&item=12`), so a reload or a bookmark
-  keeps them. The status filter also has the parked statuses of config.toml (not in "unfinished") and any
-  status items have that config.toml no longer lists; each choice shows its description as a tooltip, and so does
-  each label of the label filter. "What the board, statuses and labels mean" at the top lists them all: the
-  board's sections, the statuses, then the labels of `[labels]` by group (with who puts them on), the labels atask uses and the
-  refused ones.
-- **One item**: the description, the [report](#report) (links open in a new tab; **Copy** puts the whole
-  report on the clipboard, and over the plain http of `--lan`, where the browser has no clipboard for the page,
-  selects it so that the system's menu can copy it) and the comments, and six writes: **done** (with an
-  optional note, as `atask done -m`), **status** (as `atask edit -s`), **priority** (as `atask edit -p`; 0
-  removes it), **labels** (put on and take off, as `atask edit -l` and `--unlabel`; the labels that may be put
-  on are offered as you type), **add to the report** (as `atask report <n> <text>`; a refusal shows why and
-  keeps the text) and **comment** (as `atask comment`; ⌘/Ctrl + Enter sends either). Nothing else is written
-  from the page: adding, retitling, editing the description, replacing the report, assignee and cancel stay
-  with the commands.
-- The page reloads by itself when the database changes (another session wrote, say), the Board too.
+- **Now**: what to look at first. The numbers at the top jump to their sections.
+  - **Your turn** (or **Waiting for people** when there are several people): the items a person has to do or to
+    answer, by person, yours first. **Answer** (or **Open**) opens the item with the cursor in the answer box. A
+    person with more than 20 shows "N more", which opens Items filtered to them.
+  - **Waiting for an answer or a check**: the waiting and review items of agents and of nobody (12, then "N
+    more" in Items).
+  - **Agents at work**: one card per thread with something unfinished: its name, whose turn it is and for how
+    long, the item at work, and a square per report so far (yellow: waiting for a person). The card opens Items
+    filtered to the thread.
+  - **The rest**: the open items each agent has, the open items nobody has, and the parked ones, as counts that
+    open Items filtered to them.
+- **Items**: filter by text in the title or description, and under **Filters** by status (unfinished by
+  default; `closed` and `all` show finished items too; the parked statuses of config.toml and the statuses that
+  config.toml no longer lists are there too), assignee, label and thread, or tick **Include put aside** to add the
+  parked ones. Each filter shows as a chip that removes it, and the same list as an `atask ls` command under
+  them. Group by status, by who has them, or by the labels of a label group of `[labels]`, as sections that fold
+  or as columns side by side (columns by default on a wide screen). Items in a group are in the order of whose
+  turn: waiting, review, open, then parked; then by priority and the newest first. A group shows 50 and "Show N
+  more". It asks for up to 2,000 items; narrow the filters for the rest. **Finished, updated today**, at the
+  bottom, lists what was closed and updated today (reports only with **Show reports**). The view, the filters
+  and the open item are kept in the address (`#view=items&status=all&item=12`), so a reload or a bookmark keeps
+  them. **Help** explains the views, the statuses and the labels of `[labels]` by group (with who puts them on),
+  the labels atask uses and the refused ones.
+- **One item**: whose turn it is and for how long, the labels, the thread (a link to Items filtered to it), the
+  description, the [report](#report) (links open in a new tab; **Copy** puts the whole report on the clipboard,
+  and over the plain http of `--lan`, where the browser has no clipboard for the page, selects it so that the
+  system's menu can copy it) and the comments. Under them, the answer box: **Comment** (as `atask comment`;
+  ⌘/Ctrl + Enter) and **Done** (as `atask done -m` with the text as the note; it reads **Answer and close** on a
+  waiting item). What you type is kept per item while you look at others and while the page reloads. **More**
+  has the other writes: **status** (as `atask edit -s`), **priority** (as `atask edit -p`; 0 removes it),
+  **labels** (put on and take off, as `atask edit -l` and `--unlabel`; the labels that may be put on are offered
+  as you type) and **add to the report** (as `atask report <n> <text>`; a refusal shows why and keeps the text).
+  Nothing else is written from the page: adding, retitling, editing the description, replacing the report,
+  assignee and cancel stay with the commands.
+- The page reloads by itself when the database changes (another session wrote, say).
 
 Writes go through the same code as the commands, as the role atask web was started with (`acting as` in the
 header): the [policy](roles.md) and the guard labels apply the same way, the daily backup is made, and a

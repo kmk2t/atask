@@ -221,8 +221,8 @@ $ atask board
 `--format tsv` は項目ごとに 1 行です。節（`people`・`answers`・`progress`・`not-assigned`）、担当者、そのあとに
 `atask ls --format tsv` の 10 列が続きます。`--format json` は `{"people", "sections", "not_assigned", "parked"}` です。
 `sections` は `{"key", "title", "desc", "count", "groups"}`、groups の 1 つは `{"assignee", "person", "allowed", "items"}`、
-項目は `atask ls --format json` のフィールドから `body` と `report` を除いたものです。[`atask web`](#web) も同じ board を
-出します（`GET /api/board`）。
+項目は `atask ls --format json` のフィールドから `body` と `report` を除いたものです。[`atask web`](#web) の Now も同じ board から
+作ります（`GET /api/board`）。
 
 ## show
 
@@ -579,23 +579,16 @@ $ atask web
 atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
 ```
 
-画面は、左に **Board** と **List** の 2 つの見方（上のタブ）、右に 1 件です。[`[assignees]`](configuration.md#assignees) に人（`kind = "person"`）がいれば Board で、いなければ List で開きます。アドレスの `#view=board` と `#view=list` で選べます（`#assignee=user` のブックマークのように、一覧の絞り込みだけのアドレスは、これまでどおり List で開きます）。スマホでは、見方と 1 件が順に画面いっぱいに出ます。
+画面は **Now** と **Items** の 2 つの見方（タブはスマホでは下、広い画面では左）と、その横の 1 件です。[`[assignees]`](configuration.md#assignees) に人（`kind = "person"`）がいれば Now で、いなければ Items で開きます。アドレスの `#view=now` と `#view=items` で選べます。前のアドレスもそのまま使えます（`#view=board` は Now、`#view=list` は Items、`#assignee=user` のブックマークのように絞り込みだけのアドレスは、その絞り込みの Items で開く）。スマホでは 1 件が画面いっぱいに出て、Back で一覧の元の位置に戻ります。
 
-- **Board**: [`atask board`](#board) の節を、数つきで担当者別に出します（人の名前には `person` が付く）。項目が 8 件より多い担当者は、先頭の 8 件と「N more」を出し、「N more」を押すとその担当者で絞った List が開きます。担当者のいない open の項目は数だけ出し、その節を開くと一覧が出ます。parked のものは数と、List の該当の絞り込みへのリンクを出します。題名は 2 行で切ります。
-- **List**: ステータス（既定は終わっていないもの。`closed` と `all` で閉じたものも）・担当者・ラベル・thread・
-  題名と説明の文字列で絞り込めます。出すのは 500 件までで、それより多いときは絞り込みます。絞り込みと開いている
-  項目はアドレス（`#status=all&item=12`）に入るので、読み直しやブックマークでも残ります。ステータスの絞り込みには、
-  config.toml の parked のステータス（unfinished には入らない）と、config.toml から外したが項目に残っているステータスも
-  出ます。ステータスとラベルの選択肢にマウスを載せると説明が出て、上の「What the board, statuses and labels mean」に
-  全部の説明があります（board の節、ステータス、`[labels]` のラベルをまとまりごとに〈付ける人つき〉、atask の使うラベル、拒否するラベル）。
-- **1 件**: 説明・[report](#report)（リンクは新しいタブで開く。**Copy** で report の全文をクリップボードへ。`--lan` の平文の
-  http ではブラウザがクリップボードを使わせないので、文を選択した状態にして、OS のメニューで写せるようにする）・コメント、
-  それと 6 つの書き込み。**done**（メモは任意。`atask done -m` と同じ）、**ステータス**（`atask edit -s`）、**優先度**
-  （`atask edit -p`。0 で外す）、**ラベル**（付ける・外す。`atask edit -l` と `--unlabel`。打つと付けてよいラベルが候補に出る）、
-  **report に足す**（`atask report <n> <text>`。拒否されたら理由が出て、書いた文は残る）、**コメント**（`atask comment`）。
-  どちらも ⌘/Ctrl + Enter でも送れます。ほかの書き込み（追加・題名や説明の編集・report の置き換え・担当者・cancel）は
-  コマンドで行います。
-- DB が変わると（ほかのセッションが書いた、など）画面が自分で読み直します。Board も同じです。
+- **Now**: まず見るところです。上の数を押すと、その節へ移ります。
+  - **Your turn**（人が複数いれば **Waiting for people**）: 人がする・答える項目を人ごとに、自分を先頭に出します。**Answer**（open なら **Open**）で項目が開き、返事の欄に入力できる状態になります。20 件より多い人は「N more」で、その人で絞った Items が開きます。
+  - **Waiting for an answer or a check**: エージェントと担当者なしの waiting・review の項目（12 件と、残りは「N more」で Items）。
+  - **Agents at work**: 終わっていないもののある thread を 1 枚ずつ。thread の名前・誰の番か・その長さ・進めている項目と、これまでの報告を 1 つ 1 つの四角で出します（黄色は人の返事待ち）。押すとその thread で絞った Items が開きます。
+  - **The rest**: エージェントごとの open の数、担当者なしの open の数、parked の数。押すとそれで絞った Items が開きます。
+- **Items**: 題名と説明の文字列で絞り込み、**Filters** の中でステータス（既定は終わっていないもの。`closed` と `all` で閉じたものも。config.toml の parked のステータスと、config.toml から外したが項目に残っているステータスも選べる）・担当者・ラベル・thread でも絞り込めます。**Include put aside** で parked のものも足します。絞り込みは押すと外れるチップで出て、その下に同じ一覧を出す `atask ls` のコマンドが出ます。束ね方はステータス・担当者・`[labels]` のラベルの組で選べ、たためる節か横に並ぶ列（広い画面の既定）で出します。束の中は番の順（waiting・review・open・parked）、次に優先度、新しい順です。束ごとに 50 件と「Show N more」を出します。取るのは 2,000 件までで、それより多いときは絞り込みます。下の **Finished, updated today** は、今日閉じて更新されたものを出します（報告は **Show reports** のときだけ）。見方・絞り込み・開いている項目はアドレス（`#view=items&status=all&item=12`）に入るので、読み直しやブックマークでも残ります。**Help** に見方・ステータス・`[labels]` のラベルをまとまりごとに〈付ける人つき〉・atask の使うラベル・拒否するラベルの説明があります。
+- **1 件**: 誰の番かとその長さ・ラベル・thread（その thread で絞った Items へのリンク）・説明・[report](#report)（リンクは新しいタブで開く。**Copy** で report の全文をクリップボードへ。`--lan` の平文の http ではブラウザがクリップボードを使わせないので、文を選択した状態にして、OS のメニューで写せるようにする）・コメント。その下に返事の欄があり、**Comment**（`atask comment`。⌘/Ctrl + Enter でも送れる）と **Done**（書いた文をメモにした `atask done -m`。waiting の項目では **Answer and close**）で送ります。書きかけの文は、ほかの項目を見ている間も、画面の読み直しでも項目ごとに残ります。**More** にほかの書き込みがあります。**ステータス**（`atask edit -s`）、**優先度**（`atask edit -p`。0 で外す）、**ラベル**（付ける・外す。`atask edit -l` と `--unlabel`。打つと付けてよいラベルが候補に出る）、**report に足す**（`atask report <n> <text>`。拒否されたら理由が出て、書いた文は残る）。ほかの書き込み（追加・題名や説明の編集・report の置き換え・担当者・cancel）はコマンドで行います。
+- DB が変わると（ほかのセッションが書いた、など）画面が自分で読み直します。
 
 書き込みはコマンドと同じ処理を、atask web を起動したときの役割（画面の上の `acting as`）で通します。
 [policy](roles.md) とガードラベルは同じように効き、日次のバックアップも作られ、拒否されたときは同じメッセージと hint

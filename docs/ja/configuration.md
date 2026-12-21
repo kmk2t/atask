@@ -334,7 +334,7 @@ desc  = "A worker session that has the item in hand"
 ```
 
 - `kind` は `"person"` か `"agent"`（既定）です。[`atask board`](commands.md#board) は人の項目を「Waiting for people」に
-  まとめ、[`atask ls --who`](commands.md#ls) は kind で絞り込み、`atask web` は人がいれば Board で開きます。
+  まとめ、[`atask ls --who`](commands.md#ls) は kind で絞り込み、`atask web` は人がいれば Now で開きます。
 - `desc` は必須で、1 行です。名前は、タブを含まない 1 行で、空でなく、両端に空白がないものです。shape の `{part}` は、
   英字・数字・`_`・`-` の名前で、`/` と空白以外の 1 文字以上に当てはまります。`worker:{repo}/{task}` は `worker:atask/board` を
   許し、`worker:a/b/c` と `worker:a b/c` は許しません。決めた名前は shape より先に見ます（両方に当てはまるときは、kind を決めます）。

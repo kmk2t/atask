@@ -98,11 +98,11 @@ func TestBoardAPI(t *testing.T) {
 	}
 }
 
-func TestPageOpensOnTheBoardWhenThereIsAPerson(t *testing.T) {
+func TestPageOpensOnNowWhenThereIsAPerson(t *testing.T) {
 	for _, tc := range []struct{ cfg, want string }{
-		{boardConfig, "board"},
-		{"[assignees.names]\nlead = { desc = \"the coordinator\" }\n", "list"},
-		{"", "list"},
+		{boardConfig, "now"},
+		{"[assignees.names]\nlead = { desc = \"the coordinator\" }\n", "items"},
+		{"", "items"},
 	} {
 		srv := boardServer(t, tc.cfg, nil)
 		_, body := get(srv, "/")
@@ -112,8 +112,9 @@ func TestPageOpensOnTheBoardWhenThereIsAPerson(t *testing.T) {
 	}
 	srv := boardServer(t, "", nil)
 	_, js := get(srv, "/static/app.js")
-	// Bookmarks of the list (#assignee=user) still open the list.
-	if !strings.Contains(js, "FILTERS.some((k) => state[k]) ? 'list'") {
-		t.Error("app.js no longer opens filter-only addresses on the list")
+	for _, want := range []string{"board: 'now'", "list: 'items'", "FILTERS.some((k) => p.has(k)) ? 'items'"} {
+		if !strings.Contains(js, want) {
+			t.Errorf("app.js lacks %q (reading old addresses)", want)
+		}
 	}
 }

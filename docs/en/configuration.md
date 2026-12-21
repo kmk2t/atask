@@ -357,7 +357,7 @@ desc  = "A worker session that has the item in hand"
 ```
 
 - `kind` is `"person"` or `"agent"` (the default). [`atask board`](commands.md#board) puts a person's items under
-  "Waiting for people", [`atask ls --who`](commands.md#ls) filters by kind, and `atask web` opens on the Board when
+  "Waiting for people", [`atask ls --who`](commands.md#ls) filters by kind, and `atask web` opens on Now when
   there is a person.
 - `desc` is required, one line. A name is one line without tabs, not empty and without spaces at either end. In a
   shape, `{part}` is a name of letters, digits, `_` and `-`; it matches one or more characters other than `/`

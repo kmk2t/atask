@@ -258,15 +258,6 @@ func (c *ctx) bodyOf(cmd string, body, bodyFile *string) (string, error) {
 	return *body, nil
 }
 
-func validSince(s string) bool {
-	for _, layout := range []string{"2006-01-02", "2006-01-02T15:04", "2006-01-02T15:04:05", "2006-01-02T15:04:05-07:00"} {
-		if _, err := time.Parse(layout, s); err == nil {
-			return true
-		}
-	}
-	return false
-}
-
 func deref(p *string) string {
 	if p == nil {
 		return ""
