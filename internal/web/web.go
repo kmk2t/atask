@@ -194,8 +194,10 @@ func (s *Server) serveLAN(w http.ResponseWriter, r *http.Request) {
 		// out of the address bar. Not a redirect: after a navigation that came
 		// from another site, a SameSite=Strict cookie set by a redirect is not
 		// sent to where it leads.
+		//
+		// Browsers never send a Secure cookie back over plain HTTP.
 		http.SetCookie(w, &http.Cookie{Name: s.lanCookie, Value: s.opt.LANToken, Path: "/", HttpOnly: true,
-			SameSite: http.SameSiteStrictMode})
+			SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil})
 	} else if c, err := r.Cookie(s.lanCookie); err != nil || !s.lanTokenOK(c.Value) {
 		w.WriteHeader(http.StatusNotFound)
 		return

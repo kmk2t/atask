@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -91,6 +92,37 @@ func TestLANOpensWithTheToken(t *testing.T) {
 		}
 	}
 	wantCode(t, f.lan(lanGet("/nope", lanToken)), http.StatusNotFound)
+}
+
+func lanCookieSecure(t *testing.T, f *fixture, r *http.Request) bool {
+	t.Helper()
+	w := f.lan(r)
+	wantCode(t, w, http.StatusOK)
+	cookies := w.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("cookies %v", cookies)
+	}
+	return cookies[0].Secure
+}
+
+func TestLANCookieSecureOnlyOverTLS(t *testing.T) {
+	f := newLANFixture(t)
+
+	if lanCookieSecure(t, f, lanGet("/?t="+lanToken, "")) {
+		t.Error("plain HTTP: cookie is Secure; the browser would not send it back over http")
+	}
+
+	r := lanGet("/?t="+lanToken, "")
+	r.TLS = &tls.ConnectionState{}
+	if !lanCookieSecure(t, f, r) {
+		t.Error("HTTPS: cookie is not Secure")
+	}
+
+	r = lanGet("/?t="+lanToken, "")
+	r.Header.Set("X-Forwarded-Proto", "https")
+	if lanCookieSecure(t, f, r) {
+		t.Error("X-Forwarded-Proto is believed; any client on the network can send it")
+	}
 }
 
 func TestLANWrites(t *testing.T) {
