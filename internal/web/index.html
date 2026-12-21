@@ -19,7 +19,7 @@
   <symbol id="i-items" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
   <symbol id="i-labels" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></symbol>
 </svg>
-<a class="skip" href="#main">Skip to the list</a>
+<a class="skip" href="#main">Skip to main content</a>
 
 <div class="app">
   <header class="top">
@@ -166,12 +166,15 @@
       </div>
     </form>
   </aside>
-  <p id="empty-detail" class="detail-empty">Choose an item to read it and answer.</p>
+  <p id="empty-detail" class="detail-empty">Select an item to read or reply.</p>
 </div>
 
 <dialog id="help" aria-labelledby="help-heading" closedby="any">
   <div class="g-in">
-    <h1 id="help-heading">What the views, statuses and labels mean</h1>
+    <header class="help-header">
+      <h1 id="help-heading">What the views, statuses and labels mean</h1>
+      <button type="button" class="btn" id="help-close" command="close" commandfor="help" autofocus>Close</button>
+    </header>
     <h2>Now</h2>
     <p>The unfinished items by whose turn they are. The assignee is whoever has the turn now; <code>[assignees]</code> in config.toml says which names are people (kind = "person", round and yellow), and every other name counts as an agent (square).</p>
     <dl class="fields">
@@ -186,7 +189,7 @@
     <h2>Timeline</h2>
     <dl class="fields">
       <dt>Threads</dt><dd>The threads with something unfinished or updated today. One thread reads from top to bottom: each item when it was made, each comment, and each closing, with the quiet stretches between them.</dd>
-      <dt>Days</dt><dd>What happened each day, newest first: new items, comments and closings. The chips keep one kind of report, or the items that are not reports; Earlier adds the day before.</dd>
+      <dt>Days</dt><dd>What happened each day, newest first: new items, comments and closings. Filter by report type, or select Items to hide reports. Earlier adds the previous day with activity.</dd>
     </dl>
     <p class="hint">Whose turn a wait was is worked out from the times of the reports and the assignee of the item now: atask does not record when the assignee changed.</p>
     <h2>Items</h2>
@@ -198,7 +201,6 @@
     <dl id="status-legend" class="fields"></dl>
     <h2>What the labels are for</h2>
     <div id="label-legend"></div>
-    <p><button type="button" class="btn" id="help-close" command="close" commandfor="help" autofocus>Close</button></p>
   </div>
 </dialog>
 </body>

@@ -195,6 +195,8 @@ function counts(events) {
 }
 
 function renderDays(ctx) {
+  const view = $('#tl-dayview');
+  const keepFocus = view.querySelector('.kinds')?.contains(document.activeElement);
   const kinds = [...new Set(days.flatMap((d) => d.events.map((e) => e.kind)).filter(Boolean))].sort();
   if (kindFilter !== 'all' && kindFilter !== '' && !kinds.includes(kindFilter)) kindFilter = 'all';
   const chip = (value, text) => el('button', {
@@ -203,7 +205,7 @@ function renderDays(ctx) {
   });
   const last = days[days.length - 1];
   setSub(days.length === 1 ? days[0].day : `${last.day} – ${days[0].day}`);
-  $('#tl-dayview').replaceChildren(
+  view.replaceChildren(
     el('div', { class: 'fchips kinds', role: 'group', 'aria-label': 'Show' },
       chip('all', 'All'), kinds.map((k) => chip(k, k)), chip('', 'Items')),
     ...days.map((d) => {
@@ -223,6 +225,7 @@ function renderDays(ctx) {
         onclick: () => earlier(ctx, last.prev).catch(ctx.report),
       }))
       : el('p', { class: 'empty', text: 'Nothing earlier.' }));
+  if (keepFocus) view.querySelector('.kinds button[aria-pressed="true"]').focus({ preventScroll: true });
 }
 
 export function init(ctx) {

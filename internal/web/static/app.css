@@ -36,6 +36,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); }
 h1, h2, h3, p { margin: 0; }
 a { color: var(--focus); }
 button, input, select, textarea { font: inherit; color: inherit; }
+::placeholder { color: var(--muted); opacity: 1; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .symbols { display: none; }
@@ -435,10 +436,11 @@ dialog {
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { background: var(--shade); }
 .g-in { padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem; }
+.help-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .g-in h1 { font-size: 1.2rem; }
 .g-in h2 { font-size: 0.98rem; margin-block-start: 6px; }
-.fields { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; font-size: 0.85rem; }
-.fields dt { color: var(--muted); }
+.fields { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 2px 12px; margin: 0; font-size: 0.85rem; }
+.fields dt { color: var(--muted); overflow-wrap: anywhere; }
 .fields dd { margin: 0; overflow-wrap: anywhere; }
 .legend-group { margin-block: 6px 2px; }
 .by { color: var(--muted); }
@@ -480,5 +482,5 @@ table.mx { inline-size: 100%; border-collapse: separate; border-spacing: 0; font
 .grp.idle .scroller { margin-block: 4px 10px; }
 
 @media (pointer: coarse) {
-  .tabs a, .others a { min-block-size: 44px; }
+  .tabs a, .others a, .btn, .ghost, .seg button, .seg a, .kinds button { min-block-size: 44px; }
 }
