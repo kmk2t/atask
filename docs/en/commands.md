@@ -661,7 +661,8 @@ to the list where it was.
   and over the plain http of `--lan`, where the browser has no clipboard for the page, selects it so that the
   system's menu can copy it) and the comments. Under them, the answer box: **Comment** (as `atask comment`;
   ⌘/Ctrl + Enter) and **Done** (as `atask done -m` with the text as the note; it reads **Answer and close** on a
-  waiting item). What you type is kept per item while you look at others and while the page reloads. **More**
+  waiting item). Your draft is kept per item while you browse or the view updates automatically. Reloading the
+  browser tab clears drafts. **More**
   has the other writes: **status** (as `atask edit -s`), **priority** (as `atask edit -p`; 0 removes it),
   **labels** (put on and take off, as `atask edit -l` and `--unlabel`; the labels that may be put on are offered
   as you type) and **add to the report** (as `atask report <n> <text>`; a refusal shows why and keeps the text).
@@ -698,7 +699,7 @@ atask: warning: anyone on the same Wi-Fi who knows this URL can read and change 
 ```
 
 Open the second URL on the phone (or point its camera at the QR code). The page is the same, with the same
-writes, laid out for a narrow screen: the list as cards, and one item at a time with **← Items** to go back.
+writes, laid out for a narrow screen: the list as cards, and one item at a time with **← Back** to return to the list.
 
 - Without `--lan` nothing changes: atask web listens on 127.0.0.1 only.
 - With it, atask web listens on one more address: an IPv4 address of a network interface that is up, not

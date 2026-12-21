@@ -231,6 +231,10 @@ async function refresh() {
 }
 
 window.addEventListener('hashchange', () => apply(readHash()));
+$('.skip').addEventListener('click', (event) => {
+  event.preventDefault();
+  $('#main').focus();
+});
 
 // Invoker commands (command="show-modal") where the browser has them; the
 // same by click elsewhere.
