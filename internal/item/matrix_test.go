@@ -95,8 +95,6 @@ func TestNewMatrix(t *testing.T) {
 	for _, r := range m.Rows {
 		got = append(got, rowText(r))
 	}
-	// people first (zeta 2, then web and api 1 each, told apart by their
-	// unfinished items 3 and 2), then the names (cli and docs have none).
 	want := []string{
 		"zeta map[open:1 waiting:1] people=2 closed=0",
 		"web map[open:1 review:1 waiting:1] people=1 closed=1",

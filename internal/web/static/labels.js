@@ -27,8 +27,6 @@ function peopleBadge(n) {
     : null;
 }
 
-// cell is a count. A link to the items it counts when href is given, else
-// only the number; zero is a dot and no link.
 function cell(n, cls, href, name) {
   if (!n) {
     return el('td', {}, el('span', { class: 'zero' },

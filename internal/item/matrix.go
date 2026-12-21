@@ -61,8 +61,6 @@ func (t *MatrixTally) add(status string, person, closed bool) {
 	}
 }
 
-// matrixStatuses are the columns of the matrix, and the statuses the items
-// of which are counted in them.
 func matrixStatuses(cfg config.Config) []string {
 	out := []string{config.StatusWaiting, config.StatusReview, config.StatusOpen}
 	for _, s := range cfg.Statuses {
@@ -73,19 +71,18 @@ func matrixStatuses(cfg config.Config) []string {
 	return out
 }
 
-// matrixLabels are the labels that make the rows of a group, with their
-// descriptions: the labels of the group, or (group == "") every label in use
-// except those atask uses (post, guard, keep) and the refused ones.
-func matrixLabels(cfg config.Config, reg map[string]config.Registered, items []store.Item, group string) map[string]string {
+func groupLabels(cfg config.Config, reg map[string]config.Registered, group string) map[string]string {
 	out := map[string]string{}
-	if group != "" {
-		for n := range reg {
-			if info := cfg.JudgeLabel(n, reg); info.Kind == config.LabelGroupKind && info.Group == group {
-				out[n] = info.Desc
-			}
+	for n := range reg {
+		if info := cfg.JudgeLabel(n, reg); info.Kind == config.LabelGroupKind && info.Group == group {
+			out[n] = info.Desc
 		}
-		return out
 	}
+	return out
+}
+
+func usedLabels(cfg config.Config, reg map[string]config.Registered, items []store.Item) map[string]string {
+	out := map[string]string{}
 	for _, it := range items {
 		for _, l := range it.Labels {
 			if _, ok := out[l]; ok {
@@ -129,7 +126,12 @@ func NewMatrix(cfg config.Config, reg map[string]config.Registered, items []stor
 	for _, s := range m.Statuses {
 		counted[s] = true
 	}
-	wanted := matrixLabels(cfg, reg, items, m.Group)
+	var wanted map[string]string
+	if m.Group != "" {
+		wanted = groupLabels(cfg, reg, m.Group)
+	} else {
+		wanted = usedLabels(cfg, reg, items)
+	}
 	rows := map[string]*MatrixRow{}
 	for _, it := range items {
 		closed := it.Status == config.StatusDone || it.Status == config.StatusCancelled
@@ -199,8 +201,7 @@ func LoadMatrix(ctx context.Context, st *store.Store, cfg config.Config, group, 
 		return Matrix{}, err
 	}
 	if since != "" {
-		// closed_at is never later than updated_at, so the items closed at or
-		// after since are among those updated at or after it.
+		// closed_at <= updated_at, so what closed since is among what updated since.
 		closed, err := st.List(ctx, store.Filter{Statuses: []string{config.StatusDone, config.StatusCancelled}, Since: since})
 		if err != nil {
 			return Matrix{}, err

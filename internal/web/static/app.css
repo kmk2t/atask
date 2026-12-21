@@ -443,7 +443,6 @@ dialog::backdrop { background: var(--shade); }
 .legend-group { margin-block: 6px 2px; }
 .by { color: var(--muted); }
 
-/* Labels: the matrix. Only the table scrolls sideways; the first column stays. */
 .scroller { position: relative; overflow-x: auto; max-inline-size: 100%; overscroll-behavior-x: contain; border-radius: var(--r); }
 .scroller:focus-visible { outline-offset: -2px; }
 table.mx { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; background: var(--surface); }
