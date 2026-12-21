@@ -15,7 +15,8 @@
 <body>
 <svg class="symbols" aria-hidden="true">
   <symbol id="i-now" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></symbol>
-  <symbol id="i-items" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
+  <symbol id="i-timeline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4v16"/><circle cx="7" cy="7" r="2" fill="currentColor"/><circle cx="7" cy="16" r="2" fill="currentColor"/><path d="M12 7h7M12 16h5"/></symbol>
+  <symbol id="i-items"viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
 </svg>
 <a class="skip" href="#main">Skip to the list</a>
 
@@ -29,6 +30,7 @@
 
   <nav class="tabs" aria-label="Views">
     <a id="tab-now" href="#view=now"><svg class="icon" aria-hidden="true"><use href="#i-now"/></svg><span>Now</span><span id="tab-now-n" class="n" hidden></span></a>
+    <a id="tab-timeline" href="#view=timeline&amp;tl=threads"><svg class="icon" aria-hidden="true"><use href="#i-timeline"/></svg><span>Timeline</span></a>
     <a id="tab-items" href="#view=items"><svg class="icon" aria-hidden="true"><use href="#i-items"/></svg><span>Items</span></a>
   </nav>
 
@@ -36,6 +38,22 @@
     <section id="now" class="view" aria-labelledby="now-heading" hidden>
       <div class="vhead"><h1 id="now-heading">Now</h1><span id="now-date" class="sub"></span></div>
       <div id="now-body" class="stack"></div>
+    </section>
+
+    <section id="timeline" class="view" aria-labelledby="timeline-heading" hidden>
+      <div class="vhead"><h1 id="timeline-heading">Timeline</h1><span id="timeline-sub" class="sub"></span></div>
+      <nav class="seg" aria-label="Read the timeline by">
+        <a id="tl-threads" href="#view=timeline&amp;tl=threads">Threads</a>
+        <a id="tl-days" href="#view=timeline&amp;tl=days">Days</a>
+      </nav>
+      <div id="tl-list" class="blk" hidden>
+        <label class="search"><span class="visually-hidden">Filter threads by name</span>
+          <input type="search" id="thread-filter" placeholder="Filter threads by name" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </label>
+        <div id="thread-list"></div>
+      </div>
+      <div id="tl-flow" class="blk" hidden></div>
+      <div id="tl-dayview" class="stack" hidden></div>
     </section>
 
     <section id="items" class="view" aria-labelledby="items-heading" hidden>
@@ -152,12 +170,18 @@
     <dl class="fields">
       <dt>Your turn</dt><dd>Items assigned to you (or to another person): to do (open) or to answer (waiting, review).</dd>
       <dt>Waiting for an answer or a check</dt><dd>Questions, requests and finished work (waiting, review) that an agent, or nobody yet, has to answer or check.</dd>
-      <dt>Agents at work</dt><dd>One card per thread with something unfinished: what it waits on, or the work in hand, and its reports so far.</dd>
+      <dt>Agents at work</dt><dd>One card per thread with something unfinished: what it waits on, or the work in hand, and its reports so far. The card opens the thread in the timeline.</dd>
       <dt>In hand</dt><dd>Open items an agent has.</dd>
       <dt>Not assigned</dt><dd>Open items nobody has taken yet.</dd>
       <dt>Put aside</dt><dd>Items in a parked status, counted; the link opens them in Items.</dd>
     </dl>
     <p class="hint">How long an item has waited is counted from its last update, and the turn is its assignee now: atask does not record when the assignee changed.</p>
+    <h2>Timeline</h2>
+    <dl class="fields">
+      <dt>Threads</dt><dd>The threads with something unfinished or updated today. One thread reads from top to bottom: each item when it was made, each comment, and each closing, with the quiet stretches between them.</dd>
+      <dt>Days</dt><dd>What happened each day, newest first: new items, comments and closings. The chips keep one kind of report, or the items that are not reports; Earlier adds the day before.</dd>
+    </dl>
+    <p class="hint">Whose turn a wait was is worked out from the times of the reports and the assignee of the item now: atask does not record when the assignee changed.</p>
     <h2>Items</h2>
     <p>Every unfinished item, grouped by status, by who has it, or by a label group. The line under the filters is the same list as an <code>atask ls</code> command.</p>
     <h2>Statuses</h2>

@@ -1,13 +1,13 @@
 import { api } from './api.js';
-import { el, card, who, when, since, isPerson, actorName, kindChip } from './dom.js';
+import { el, card, who, actorName, threadCard } from './dom.js';
+import { eventRow } from './timeline.js';
 
 const $ = (sel) => document.querySelector(sel);
 
 const PEOPLE_LIMIT = 20;
 const ANSWERS_LIMIT = 12;
 const THREADS_LIMIT = 8;
-
-let threadsOpen = false;
+const LATEST_LIMIT = 6;
 
 function section(id, title, n, desc, ...body) {
   return el('section', { class: 'blk', id, 'aria-labelledby': id + '-h' },
@@ -59,55 +59,24 @@ function peopleSection(ctx, board) {
     'Items a person has to do (open) or to answer (waiting, review).', body);
 }
 
-function stateTag(t) {
-  if (t.state === 'waiting') {
-    const you = t.person;
-    return el('span', { class: 'turn ' + (you ? 't-you' : 't-wait') },
-      (t.turn ? 'waiting for ' + t.turn : 'waiting') + ' · ' + since(t.since));
-  }
-  if (t.state === 'working') return el('span', { class: 'turn t-working', text: 'working · ' + (t.turn || '') });
-  return el('span', { class: 'turn t-closed', text: 'closed ' + when(t.since) });
-}
-
-function steps(t) {
-  if (!t.posts.length) return null;
-  return el('span', { class: 'steps', role: 'img', 'aria-label': 'Reports: ' + t.posts.map((p) => p.kind).join(', ') },
-    t.posts.map((p) => {
-      const pending = p.status === 'waiting' || p.status === 'review';
-      const cls = pending ? (isPerson(p.assignee) ? ' pend-you' : ' pend') : '';
-      return el('span', { class: 'step' + cls, title: `${p.kind} (${p.status})`, text: p.kind.slice(0, 1) });
-    }));
-}
-
-function threadCard(ctx, t) {
-  const work = t.work;
-  const title = t.awaiting && t.awaiting.id !== work?.id ? t.awaiting : work;
-  const kind = t.awaiting && t.posts.find((p) => p.id === t.awaiting.id)?.kind;
-  return el('article', { class: 'card' + (t.state === 'waiting' && t.person ? ' is-you' : '') },
-    el('div', { class: 'card-top' },
-      el('span', { class: 'thread-name', text: t.thread }),
-      el('span', { class: 'grow' }),
-      stateTag(t)),
-    el('a', { class: 'card-title', href: ctx.href({ thread: t.thread }), text: title ? title.title : t.thread }),
-    el('div', { class: 'card-meta' },
-      kind ? kindChip(kind, 'waiting') : null,
-      work && title !== work ? el('span', { class: 'dim', text: 'work: ' + work.title }) : null,
-      el('span', { class: 'grow' }),
-      steps(t),
-      work?.assignee ? who(work.assignee) : null));
-}
-
 function threadsSection(ctx, threads) {
   const active = threads.filter((t) => t.state !== 'closed');
-  const shown = threadsOpen ? active : active.slice(0, THREADS_LIMIT);
+  const shown = active.slice(0, THREADS_LIMIT);
   const rest = active.length - shown.length;
   return section('now-threads', 'Agents at work', active.length,
-    'One card per thread with something unfinished. The squares are its reports so far.',
-    active.length ? el('div', { class: 'list' }, shown.map((t) => threadCard(ctx, t))) : el('p', { class: 'empty', text: 'Nothing at work.' }),
-    rest > 0 ? el('p', { class: 'more' }, el('button', {
-      type: 'button', class: 'ghost', text: `Show ${rest} more`,
-      onclick: () => { threadsOpen = true; render(ctx); },
-    })) : null);
+    'One card per thread with something unfinished. The squares are its reports so far; a card opens its timeline.',
+    active.length
+      ? el('div', { class: 'list' }, shown.map((t) => threadCard(t, ctx.threadHref(t.thread))))
+      : el('p', { class: 'empty', text: 'Nothing at work.' }),
+    rest > 0 ? el('p', { class: 'more' }, el('a', { href: ctx.timelineHref({ tl: 'threads' }), text: `${rest} more` }), ' in the timeline') : null);
+}
+
+function latestSection(ctx, activity) {
+  return section('now-latest', 'Latest', null, null,
+    activity.events.length
+      ? el('div', { class: 'rows' }, activity.events.map((e) => eventRow(ctx, e)))
+      : el('p', { class: 'empty', text: 'Nothing has happened today yet.' }),
+    el('p', { class: 'more' }, el('a', { class: 'ghost', href: ctx.timelineHref({ tl: 'days' }), text: 'Open the timeline' })));
 }
 
 function others(ctx, board) {
@@ -137,7 +106,10 @@ function jump(id, n, text, cls) {
 
 export async function render(ctx) {
   const board = ctx.board || await api('/api/board');
-  const { threads } = await api('/api/threads');
+  const [{ threads }, activity] = await Promise.all([
+    api('/api/threads'),
+    api(`/api/activity?day=${ctx.today()}&limit=${LATEST_LIMIT}`),
+  ]);
   const people = board.sections.find((s) => s.key === 'people');
   const answers = board.sections.find((s) => s.key === 'answers');
   const yours = people.groups.find((g) => g.assignee === actorName());
@@ -155,7 +127,8 @@ export async function render(ctx) {
         ? cards(ctx, answers.groups.flatMap((g) => g.items), ANSWERS_LIMIT, ctx.href({ status: 'waiting,review' }))
         : el('p', { class: 'empty', text: 'Nothing.' })),
     threadsSection(ctx, threads),
-    others(ctx, board));
+    others(ctx, board),
+    latestSection(ctx, activity));
   mark(ctx.state.item);
 }
 

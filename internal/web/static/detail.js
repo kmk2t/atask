@@ -112,7 +112,7 @@ function render(ctx, it) {
     turnBand(it),
     el('div', { class: 'card-meta' },
       it.labels.filter((l) => l !== kind).map(labelChip),
-      it.thread ? el('a', { class: 'thread', href: ctx.href({ thread: it.thread }), text: it.thread }) : null),
+      it.thread ? el('a', { class: 'thread', href: ctx.threadHref(it.thread), text: it.thread }) : null),
     el('p', { class: 'd-times' }, times),
     el('h3', { class: 'd-h', text: 'Description' }),
     it.body ? el('div', { class: 'pre box' }, linkify(it.body)) : el('p', { class: 'empty', text: 'No description.' }),

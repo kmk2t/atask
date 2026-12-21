@@ -63,8 +63,35 @@ export function when(t) {
   return d.getFullYear() === now.getFullYear() ? `${date} ${clock}` : `${date} ${d.getFullYear()}`;
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// clock is the hour and minute of a stored time.
+export function clock(t) {
+  const d = new Date(t);
+  if (Number.isNaN(d.getTime())) return t.slice(11, 16);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+// dayName names a day (yyyy-MM-dd): "Today · Mon 21 Dec".
+export function dayName(d) {
+  const [y, m, n] = d.split('-').map(Number);
+  const date = new Date(y, m - 1, n);
+  if (Number.isNaN(date.getTime())) return d;
+  const name = `${WEEKDAYS[date.getDay()]} ${n} ${MONTHS[m - 1]}` + (y === new Date().getFullYear() ? '' : ` ${y}`);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (d === day(today)) return 'Today · ' + name;
+  if (d === day(yesterday)) return 'Yesterday · ' + name;
+  return name;
+}
+
 export function since(t) {
   const m = Math.max(0, Math.floor((Date.now() - new Date(t).getTime()) / 60000));
+  return duration(m);
+}
+
+// duration writes a number of minutes as 5m, 2h 10m or 3d 4h.
+export function duration(m) {
   if (Number.isNaN(m)) return '';
   if (m < 60) return m + 'm';
   if (m < 24 * 60) return Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '');
@@ -88,9 +115,12 @@ function agentColor(name) {
   return 'c' + (h % 5);
 }
 
+// tone is the colour of a name: person, c0 … c4 for agents, or nobody.
+export const tone = (name) => (!name ? 'nobody' : isPerson(name) ? 'person' : agentColor(name));
+
 export function avatar(name) {
   if (!name) return el('span', { class: 'av av-nobody', 'aria-hidden': 'true', text: '–' });
-  const kind = isPerson(name) ? 'av-person' : 'av-' + agentColor(name);
+  const kind = 'av-' + tone(name);
   return el('span', { class: 'av ' + kind, 'aria-hidden': 'true', text: name.split(':')[0].slice(0, 1).toUpperCase() });
 }
 
@@ -120,6 +150,45 @@ export const mine = (it) => isPerson(actor) && it.assignee === actor && UNFINISH
 export function timeOf(it) {
   if (STOPPED.includes(it.status)) return el('span', { class: 'time', title: it.updated_at, text: 'for ' + since(it.updated_at) });
   return el('time', { class: 'time', datetime: it.updated_at, title: it.updated_at, text: when(it.updated_at) });
+}
+
+// stateTag is whose turn a thread (from /api/threads) is, and since when.
+export function stateTag(t) {
+  if (t.state === 'waiting') {
+    return el('span', { class: 'turn ' + (t.person ? 't-you' : 't-wait') },
+      (t.turn ? 'waiting for ' + t.turn : 'waiting') + ' · ' + since(t.since));
+  }
+  if (t.state === 'working') return el('span', { class: 'turn t-working', text: 'working · ' + (t.turn || '') });
+  return el('span', { class: 'turn t-closed', text: 'closed ' + when(t.since) });
+}
+
+function steps(t) {
+  if (!t.posts.length) return null;
+  return el('span', { class: 'steps', role: 'img', 'aria-label': 'Reports: ' + t.posts.map((p) => p.kind).join(', ') },
+    t.posts.map((p) => {
+      const pending = STOPPED.includes(p.status);
+      const cls = pending ? (isPerson(p.assignee) ? ' pend-you' : ' pend') : '';
+      return el('span', { class: 'step' + cls, title: `${p.kind} (${p.status})`, text: p.kind.slice(0, 1) });
+    }));
+}
+
+// threadCard is a thread as Now and the timeline show it; the title links to href.
+export function threadCard(t, href) {
+  const work = t.work;
+  const title = t.awaiting && t.awaiting.id !== work?.id ? t.awaiting : work;
+  const kind = t.awaiting && t.posts.find((p) => p.id === t.awaiting.id)?.kind;
+  return el('article', { class: 'card' + (t.state === 'waiting' && t.person ? ' is-you' : ''), 'data-thread': t.thread },
+    el('div', { class: 'card-top' },
+      el('span', { class: 'thread-name', text: t.thread }),
+      el('span', { class: 'grow' }),
+      stateTag(t)),
+    el('a', { class: 'card-title', href, text: title ? title.title : t.thread }),
+    el('div', { class: 'card-meta' },
+      kind ? kindChip(kind, 'waiting') : null,
+      work && title !== work ? el('span', { class: 'dim', text: 'work: ' + work.title }) : null,
+      el('span', { class: 'grow' }),
+      steps(t),
+      work?.assignee ? who(work.assignee) : null));
 }
 
 // card is an item as Now and Items show it. The title is the link that opens

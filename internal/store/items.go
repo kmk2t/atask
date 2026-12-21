@@ -129,6 +129,10 @@ func listItems(ctx context.Context, q querier, f Filter) ([]Item, error) {
 	} else {
 		query += " ORDER BY (priority = 0), priority, updated_at DESC, id DESC"
 	}
+	return queryItems(ctx, q, query, args...)
+}
+
+func queryItems(ctx context.Context, q querier, query string, args ...any) ([]Item, error) {
 	rows, err := q.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -151,10 +155,10 @@ func (s *Store) Item(ctx context.Context, id int64) (Item, error) { return getIt
 // List returns the items the filter selects.
 func (s *Store) List(ctx context.Context, f Filter) ([]Item, error) { return listItems(ctx, s.db, f) }
 
-// Comments returns the comments of an item, oldest first.
-func (s *Store) Comments(ctx context.Context, itemID int64) ([]Comment, error) {
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, item_id, author, body, created_at FROM comments WHERE item_id = ? ORDER BY id`, itemID)
+const commentCols = `id, item_id, author, body, created_at`
+
+func (s *Store) queryComments(ctx context.Context, query string, args ...any) ([]Comment, error) {
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -168,6 +172,63 @@ func (s *Store) Comments(ctx context.Context, itemID int64) ([]Comment, error) {
 		out = append(out, c)
 	}
 	return out, rows.Err()
+}
+
+// Comments returns the comments of an item, oldest first.
+func (s *Store) Comments(ctx context.Context, itemID int64) ([]Comment, error) {
+	return s.queryComments(ctx, `SELECT `+commentCols+` FROM comments WHERE item_id = ? ORDER BY id`, itemID)
+}
+
+// maxIDsPerQuery keeps an IN (...) list well under SQLite's limit on bound
+// parameters.
+const maxIDsPerQuery = 500
+
+// CommentsOf returns the comments of the items, by item number and then
+// oldest first.
+func (s *Store) CommentsOf(ctx context.Context, itemIDs []int64) ([]Comment, error) {
+	out := []Comment{}
+	for start := 0; start < len(itemIDs); start += maxIDsPerQuery {
+		ids := itemIDs[start:min(start+maxIDsPerQuery, len(itemIDs))]
+		args := make([]any, len(ids))
+		for i, id := range ids {
+			args[i] = id
+		}
+		cs, err := s.queryComments(ctx, `SELECT `+commentCols+` FROM comments WHERE item_id IN (`+
+			strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")+`) ORDER BY item_id, id`, args...)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, cs...)
+	}
+	return out, nil
+}
+
+// Day is what happened on one day: the items made or closed that day or
+// commented on that day (by number), and that day's comments (oldest first).
+// A day is the first 10 characters of the stored times (yyyy-MM-dd), so each
+// time counts on the day of the machine that wrote it.
+func (s *Store) Day(ctx context.Context, day string) ([]Item, []Comment, error) {
+	items, err := queryItems(ctx, s.db, `SELECT `+itemCols+` FROM items WHERE substr(created_at, 1, 10) = ?
+ OR substr(closed_at, 1, 10) = ? OR id IN (SELECT item_id FROM comments WHERE substr(created_at, 1, 10) = ?) ORDER BY id`,
+		day, day, day)
+	if err != nil {
+		return nil, nil, err
+	}
+	comments, err := s.queryComments(ctx,
+		`SELECT `+commentCols+` FROM comments WHERE substr(created_at, 1, 10) = ? ORDER BY id`, day)
+	return items, comments, err
+}
+
+// DayBefore returns the latest day before day on which an item was made or
+// closed or a comment was written, or "" when there is none.
+func (s *Store) DayBefore(ctx context.Context, day string) (string, error) {
+	var d sql.NullString
+	err := s.db.QueryRowContext(ctx, `SELECT MAX(d) FROM (
+ SELECT MAX(substr(created_at, 1, 10)) AS d FROM items WHERE substr(created_at, 1, 10) < ?
+ UNION ALL SELECT MAX(substr(closed_at, 1, 10)) FROM items WHERE substr(closed_at, 1, 10) < ?
+ UNION ALL SELECT MAX(substr(created_at, 1, 10)) FROM comments WHERE substr(created_at, 1, 10) < ?)`,
+		day, day, day).Scan(&d)
+	return d.String, err
 }
 
 // Item returns one item inside the transaction, or ErrNotFound.
