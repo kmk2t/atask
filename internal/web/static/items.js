@@ -44,6 +44,7 @@ function cli(ctx, s) {
 
 function statusParam(ctx, s) {
   if (s.status) return s.status;
+  if (s.closed_since) return 'closed';
   if (s.aside) return ['open', 'waiting', 'review', ...ctx.parkedStatuses()].join(',');
   return 'unfinished';
 }
@@ -51,7 +52,7 @@ function statusParam(ctx, s) {
 function query(ctx, s) {
   const p = new URLSearchParams({ limit: '2000', status: statusParam(ctx, s) });
   for (const k of ['assignee', 'thread']) if (s[k] != null) p.set(k, s[k]);
-  for (const k of ['label', 'q', 'since']) if (s[k]) p.set(k, s[k]);
+  for (const k of ['label', 'q', 'since', 'closed_since']) if (s[k]) p.set(k, s[k]);
   return '/api/items?' + p.toString();
 }
 
@@ -117,7 +118,7 @@ function sections(ctx, groups, hide, filtered) {
 
 function columns(ctx, groups, hide) {
   const cols = el('div', { class: 'cols', tabindex: '0', role: 'group', 'aria-label': 'Columns (left and right arrow keys move)' },
-    groups.map((g) => el('section', { class: 'col', 'aria-label': g.key.split(':').slice(1).join(':') || '(none)' },
+    groups.map((g) => el('section', { class: 'col', 'data-key': g.key, 'aria-label': g.key.split(':').slice(1).join(':') || '(none)' },
       el('h2', { class: 'col-h' }, g.head, el('span', { class: 'gn', text: String(g.items.length) })),
       el('div', { class: 'list' }, groupItems(ctx, g, hide)))));
   const move = (d) => () => cols.scrollBy({ left: d * cols.clientWidth * 0.86 });
@@ -146,6 +147,7 @@ function chips(ctx, s) {
   if (s.thread != null) chip('thread: ' + (s.thread || '(none)'), { thread: null });
   if (s.q) chip('search: ' + s.q, { q: null });
   if (s.since) chip('since ' + s.since, { since: null });
+  if (s.closed_since) chip('closed since ' + s.closed_since, { closed_since: null });
   $('#chips').replaceChildren(...out);
 }
 
@@ -161,11 +163,13 @@ function setControls(ctx, s) {
   for (const b of $('#layout').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.layout === layout));
   const f = filters().elements;
   if (document.activeElement !== f.q) f.q.value = s.q || '';
-  setStatusFilter(s.status || '');
+  setStatusFilter(s.status || (s.closed_since ? 'closed' : ''));
   for (const k of ['assignee', 'thread']) setSelect(f[k], s[k] == null ? '' : s[k] === '' ? NONE : s[k]);
   setSelect(f.label, s.label || '');
   f.aside.checked = !!s.aside;
-  $('#cli').textContent = cli(ctx, s);
+  const command = $('#cli');
+  command.hidden = !!s.closed_since;
+  command.textContent = command.hidden ? '' : cli(ctx, s);
 }
 
 const NONE = '\u0000';
@@ -224,7 +228,7 @@ let finishedReports = false;
 
 async function renderFinished(ctx) {
   const d = $('#finished');
-  d.hidden = !!ctx.state.status;
+  d.hidden = !!(ctx.state.status || ctx.state.closed_since);
   if (d.hidden || !d.open) return;
   const data = await api('/api/items?' + new URLSearchParams({ status: 'closed', since: day(), limit: '2000' }));
   const list = data.items.filter((it) => finishedReports || !postKind(it));
@@ -244,7 +248,7 @@ export async function render(ctx) {
   const by = s.group || 'status';
   const groups = groupsOf(ctx, data.items, by);
   const hide = by === 'status' ? ['status'] : by === 'who' ? ['who'] : [];
-  const filtered = !!(s.status || s.assignee != null || s.label || s.thread != null || s.q);
+  const filtered = !!(s.status || s.closed_since || s.assignee != null || s.label || s.thread != null || s.q);
   $('#items-count').textContent = data.total > data.items.length
     ? `${data.items.length} of ${data.total} (narrow the filters to see the rest)`
     : `${data.total} shown`;
@@ -259,6 +263,14 @@ export function mark(id) {
   for (const c of document.querySelectorAll('#items .card[data-id]')) {
     c.classList.toggle('is-current', Number(c.dataset.id) === id);
   }
+}
+
+export function restoreFocus(id, opener) {
+  const links = [...document.querySelectorAll(`#items a[data-open="${id}"]`)].filter((link) => link.getClientRects().length);
+  const group = (link) => link?.closest('[data-key], #finished');
+  const key = (link) => group(link)?.dataset.key || group(link)?.id;
+  const target = links.includes(opener) ? opener : links.find((link) => key(link) === key(opener)) || links[0];
+  (target || $('#main')).focus();
 }
 
 export function init(ctx) {

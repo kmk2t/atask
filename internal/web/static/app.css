@@ -445,16 +445,23 @@ dialog::backdrop { background: var(--shade); }
 .legend-group { margin-block: 6px 2px; }
 .by { color: var(--muted); }
 
-.scroller { position: relative; overflow-x: auto; max-inline-size: 100%; overscroll-behavior-x: contain; border-radius: var(--r); }
+.scroller {
+  position: relative; overflow: auto; max-inline-size: 100%; max-block-size: 65dvh;
+  overscroll-behavior-x: contain; scroll-padding-block-start: 3rem; border-radius: var(--r);
+}
 .scroller:focus-visible { outline-offset: -2px; }
 table.mx { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; background: var(--surface); }
 .mx th, .mx td { padding: 2px; text-align: center; border-block-start: 1px solid var(--line); }
-.mx thead th { border-block-start: 0; font: 500 0.7rem var(--mono); color: var(--muted); padding-block: 8px 4px; min-inline-size: 3.2rem; }
+.mx thead th {
+  position: sticky; inset-block-start: 0; z-index: 2; background: var(--surface);
+  border-block-start: 0; font: 500 0.7rem var(--mono); color: var(--muted); padding-block: 8px 4px; min-inline-size: 3.2rem;
+}
 .mx thead th.rh { text-align: start; min-inline-size: 7rem; }
 .mx tbody th.rn, .mx tfoot th.rn, .mx thead th.rh {
   position: sticky; inset-inline-start: 0; z-index: 1; background: var(--surface);
   text-align: start; padding: 4px 8px; font-weight: 500;
 }
+.mx thead th.rh { z-index: 3; }
 .mx th.rn { max-inline-size: 11rem; overflow-wrap: anywhere; font: 500 0.82rem var(--mono); }
 .mx th.rn a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; display: inline-block; padding-block: 8px; }
 .mx th.rn .rn-name { color: var(--muted); }

@@ -3,8 +3,10 @@ package web
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kmk2t/atask/internal/item"
 )
@@ -132,4 +134,67 @@ func TestMatrixAPIWithoutGroups(t *testing.T) {
 		t.Errorf("%+v", m)
 	}
 	wantCode(t, f.get("/api/matrix?group=repo"), http.StatusBadRequest)
+}
+
+func TestMatrixClosedTodayMatchesItems(t *testing.T) {
+	srv := boardServer(t, matrixConfig, nil)
+	f := &fixture{t: t, srv: srv}
+	ctx := context.Background()
+	svc := srv.opt.Items()
+	if _, err := svc.RegisterLabel(ctx, "repo", "web", "the web page"); err != nil {
+		t.Fatal(err)
+	}
+	add := func(title, status string, labels ...string) int64 {
+		t.Helper()
+		id, err := svc.Add(ctx, item.AddInput{Title: title, Status: status, Labels: labels})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	zone := time.FixedZone("", 9*3600)
+	svc.Now = func() time.Time { return time.Date(2026, 12, 9, 23, 59, 59, 0, zone) }
+	old := add("closed yesterday", "done", "web")
+	svc.Now = func() time.Time { return time.Date(2026, 12, 10, 0, 0, 0, 0, zone) }
+	if _, err := svc.Comment(ctx, old, "a follow-up today"); err != nil {
+		t.Fatal(err)
+	}
+	done := add("done today", "done", "web")
+	cancelled := add("cancelled today", "cancelled")
+	add("still open", "open", "web")
+
+	const day = "2026-12-10"
+	w := f.get("/api/matrix?group=repo&since=" + day)
+	wantCode(t, w, http.StatusOK)
+	m := decodeJSON[item.Matrix](t, w)
+	if len(m.Rows) != 1 || m.Rows[0].Label != "web" {
+		t.Fatalf("matrix rows = %+v", m.Rows)
+	}
+	for _, tc := range []struct {
+		name, query string
+		count       int
+		ids         []int64
+	}{
+		{"label", "label=web&closed_since=" + day, m.Rows[0].Closed, []int64{done}},
+		{"total", "closed_since=" + day, m.Totals.Closed, []int64{done, cancelled}},
+		{"updated since", "label=web&since=" + day, 2, []int64{old, done}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := f.get("/api/items?status=closed&" + tc.query)
+			wantCode(t, w, http.StatusOK)
+			got := decodeJSON[struct {
+				Items []listItem `json:"items"`
+				Total int        `json:"total"`
+			}](t, w)
+			var ids []int64
+			for _, it := range got.Items {
+				ids = append(ids, it.ID)
+			}
+			slices.Sort(ids)
+			if got.Total != tc.count || !slices.Equal(ids, tc.ids) {
+				t.Errorf("got total %d and IDs %v, want %d and %v", got.Total, ids, tc.count, tc.ids)
+			}
+		})
+	}
+	wantCode(t, f.get("/api/items?status=closed&closed_since=2026-02-30"), http.StatusBadRequest)
 }

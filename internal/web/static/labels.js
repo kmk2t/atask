@@ -47,7 +47,7 @@ function rowOf(ctx, m, r, today) {
   return el('tr', {}, head,
     m.statuses.map((s) => cell(r.counts[s], 's-' + (statusInfo(ctx, s)?.kind === 'parked' ? 'parked' : s),
       ctx.href({ label, status: s }), `${label}, ${s}`)),
-    cell(r.closed, 's-done', ctx.href({ label, status: 'closed', since: today }), `${label}, closed today`));
+    cell(r.closed, 's-done', ctx.href({ label, status: 'closed', closed_since: today }), `${label}, closed today`));
 }
 
 function plainRow(ctx, m, name, tally, today, links) {
@@ -55,7 +55,7 @@ function plainRow(ctx, m, name, tally, today, links) {
   return el('tr', { class: 'sum-row' }, head,
     m.statuses.map((s) => cell(tally.counts[s], 's-' + (statusInfo(ctx, s)?.kind === 'parked' ? 'parked' : s),
       links ? ctx.href({ status: s }) : null, `${name}, ${s}`)),
-    cell(tally.closed, 's-done', links ? ctx.href({ status: 'closed', since: today }) : null, `${name}, closed today`));
+    cell(tally.closed, 's-done', links ? ctx.href({ status: 'closed', closed_since: today }) : null, `${name}, closed today`));
 }
 
 function tableOf(ctx, m, caption, rows, foot) {
@@ -90,8 +90,11 @@ export async function render(ctx) {
   const m = await api('/api/matrix?' + params);
   if (mine !== seq) return;
   const body = $('#labels-body');
-  const keep = body.querySelector('.scroller');
-  const left = keep ? keep.scrollLeft : 0;
+  const scrollers = [':scope > .scroller', '.idle .scroller'];
+  const offsets = scrollers.map((sel) => {
+    const scroller = body.querySelector(sel);
+    return { left: scroller?.scrollLeft || 0, top: scroller?.scrollTop || 0 };
+  });
   const main = $('#main');
   const y = main.scrollTop;
 
@@ -125,7 +128,6 @@ export async function render(ctx) {
   }
   parts.push(el('p', { class: 'hint', text: 'A number is a count of items: it opens them in Items. The yellow number is how many of them wait for a person. Closed today counts what was done or cancelled today.' }));
   body.replaceChildren(...parts.filter(Boolean));
-  const scroller = body.querySelector('.scroller');
-  if (scroller) scroller.scrollLeft = left;
+  scrollers.forEach((sel, i) => body.querySelector(sel)?.scrollTo(offsets[i]));
   main.scrollTop = y;
 }
