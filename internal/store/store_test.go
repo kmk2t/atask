@@ -106,7 +106,7 @@ func TestOpenLeavesOtherVersionsAlone(t *testing.T) {
 		old     bool
 		message string
 	}{
-		{1, true, "0.x format"}, {2, true, "0.x format"}, {3, true, "0.x format"}, {4, true, "0.x format"},
+		{1, true, "old format"}, {2, true, "old format"}, {3, true, "old format"}, {4, true, "old format"},
 		{5, true, "older format (schema version 5; this atask uses 7)"},
 		{6, true, "older format (schema version 6; this atask uses 7)"},
 		{8, false, "newer than this atask"},

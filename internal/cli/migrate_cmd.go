@@ -245,7 +245,7 @@ func (c *ctx) printPlan(p migrate.Plan, applied bool) error {
 	if applied {
 		verb = "became"
 	}
-	fmt.Fprintf(w, "0.x database (schema version %d): what %s items and comments\n", p.Version, verb)
+	fmt.Fprintf(w, "Old database (schema version %d): what %s items and comments\n", p.Version, verb)
 	fmt.Fprintf(w, "  todos      %5d  numbers kept\n", p.Todos)
 	fmt.Fprintf(w, "  entries    %5d  numbers + %d\n", p.Entries, p.Offset)
 	fmt.Fprintf(w, "  tickets    %5d%s\n", p.Tickets, numberRange(p.Tickets, ticketFirst, ticketLast))

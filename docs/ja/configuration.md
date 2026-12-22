@@ -6,7 +6,7 @@
 - [置き場](#置き場) · [環境変数](#環境変数) · [バックアップ](#バックアップ)
 - [config.toml](#configtoml): [`[identity]`](#identity) · [`[thread]`](#thread) · [`[post]`](#post) ·
   [`[policy]`](#policy) · [`[outbound]`](#outbound)
-- [書き間違い](#書き間違い) · [0.x 向けに書いた設定](#0x-向けに書いた設定)
+- [書き間違い](#書き間違い) · [古い atask 向けに書いた設定](#古い-atask-向けに書いた設定)
 
 ## 置き場
 
@@ -422,14 +422,14 @@ atask: config: /home/you/cfg/typo-op/config.toml: policy.roles.worker.deny: unkn
 **止めずに警告する間違い:** atask の知らない節とキーは読み飛ばし、どのコマンドも stderr に
 `atask: warning: <file>: unknown config key "policy.role.worker" is ignored` を出します（終了コードは変わらないので、今ある設定は壊れません）。
 `[policy.role.worker]`（正しくは `roles`）や `defaultrole = "lead"` と書いても何も変わらず、その役割は制限なしになるので警告します。
-0.x の節（`[ticket]`・`[history]`・`[import]`・`[messages]`・`[inbox]`）は報告しません。設定してある役割に近い名前（1〜2 文字違い）も警告します。
+古い atask の節（`[ticket]`・`[history]`・`[import]`・`[messages]`・`[inbox]`）は報告しません。設定してある役割に近い名前（1〜2 文字違い）も警告します。
 `ATASK_ROLE=wroker` なら `role "wroker" is not in [policy.roles], so it has no limits; did you mean "worker"?` と出ます。
 ほかの未記載の役割（まとめ役）は普通のことなので何も出しません。ファイルを直したら `atask config show` を見て、
 役割ごとに、拒否されるはずのコマンドを 1 つ試してください。
 
-## 0.x 向けに書いた設定
+## 古い atask 向けに書いた設定
 
-atask 0.x 向けに書いた設定は、次の 1 版だけ読めます。
+2026 年 12 月より前の atask 向けに書いた設定は、次の 1 版だけ読めます。
 
 - `[inbox] kinds = [{ name = "…", awaits_reply = true }, …]` は、`[post]` が無いときに `[post]` として読みます。
   返事の要る kind は `waiting`（`done` という kind は `review`）、それ以外は `done` になります。

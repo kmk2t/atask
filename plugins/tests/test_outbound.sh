@@ -275,3 +275,44 @@ test_outbound_can_be_turned_off_and_lets_unclear_calls_through() {
   passes "$(og 'not json')" || return 1
   passes "$(printf '%s' "$(sh_in "gh issue create -t atask-1 -b x")" | env PATH="$(base_path)" "$AGENT" outbound-guard)"
 }
+
+test_outbound_reason_shows_the_rule_and_the_part() {
+  repo || return 1
+  local out
+  out=$(og "$(sh_in "gh issue create -t x -b 'これは長い説明の文です。これは長い説明の文です。atask-6521 の続きとして直します。'")")
+  denied "$out" '[item] atask item number' 'in: …' 'atask-6521 の続き' || return 1
+  printf '%s' "$out" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1 || fail "the reason is not valid UTF-8: $out"
+}
+
+test_outbound_records_denials() {
+  repo || return 1
+  local fake=made-up-value eq='='
+  local cmd="gh issue create -t x -b 'follows atask-6521 TOKEN$eq$fake'" log="$PWD/state/claude-hooks/denials.jsonl"
+  local env=(XDG_STATE_HOME="$PWD/state" CLAUDE_PROJECT_DIR="$PWD")
+
+  denied "$(og "$(sh_in "$cmd")" "${env[@]}")" 'atask-6521' || return 1
+  [ ! -e "$log" ] || fail "a log was made without the directory" || return 1
+  mkdir -p "$PWD/state/claude-hooks"
+  denied "$(og "$(sh_in "$cmd")" XDG_STATE_HOME="$PWD/state" CLAUDE_PROJECT_DIR=)" 'atask-6521' || return 1
+  [ ! -e "$log" ] || fail "recorded outside a Claude Code hook" || return 1
+  denied "$(og "$(sh_in "$cmd")" "${env[@]}")" 'atask-6521' || return 1
+  local line
+  line=$(cat "$log")
+  assert_contains "$line" '"hook":"atask-outbound-guard","decision":"deny","rule":"item","agent":"claude","role":"worker"' || return 1
+  assert_contains "$line" "TOKEN$eq<REDACTED>" || return 1
+  case $line in *"$fake"*) fail "the secret is in the log: $line" || return 1 ;; esac
+  passes "$(og "$(sh_in "gh issue create -t x -b ok")" "${env[@]}")" || return 1
+  assert_eq 1 "$(($(wc -l <"$log")))" "one line for one denial"
+}
+
+test_outbound_records_no_always_word() {
+  repo || return 1
+  printf 'Taro Yamada\n' >always.txt
+  local cfg out
+  cfg="$(outbound_json '' '' '' '')"$',\n      "always_words_file": "'"$PWD/always.txt"'"'
+  mkdir -p state/claude-hooks
+  out=$(og "$(sh_in "gh issue create -t x -b 'ask Taro Yamada about atask-6521'")" \
+    XDG_STATE_HOME="$PWD/state" CLAUDE_PROJECT_DIR="$PWD" STUB_ATASK_OUTBOUND="$cfg")
+  denied "$out" '[item]' '[always]' || return 1
+  case $out$(cat state/claude-hooks/denials.jsonl) in *Yamada*) fail "the always-word is shown: $out" || return 1 ;; esac
+}

@@ -256,7 +256,6 @@ func TestGoldenItems(t *testing.T) {
 		a("edit", "4", "-s", "done"),
 		a("edit", "4", "-s", "review"),
 		a("done", "99"),
-		a("done", "1", "2"),
 		a("done", "x"),
 		a("done", "atask-"),
 		a("done", "atask-0"),

@@ -86,8 +86,8 @@ func init() {
 		{name: "show", usage: "show <n>", summary: "show one item with its description and comments", run: cmdShow},
 		{name: "edit", usage: "edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]",
 			summary: `change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority)`, run: cmdEdit},
-		{name: "done", usage: "done <n> [-m <note>]", summary: "finish one item; the note is kept as a comment (already done: nothing is written; cancelled: becomes done)", run: closer("done")},
-		{name: "cancel", usage: "cancel <n> -m <reason>", summary: "close one item as not done (already cancelled: nothing is written; done: becomes cancelled)", run: cmdCancel},
+		{name: "done", usage: "done <n>... [-m <note>]", summary: "finish items; the note is kept as a comment on each (already done: nothing is written; cancelled: becomes done); of several, one that fails does not stop the others", run: closer("done")},
+		{name: "cancel", usage: "cancel <n>... -m <reason>", summary: "close items as not done (already cancelled: nothing is written; done: becomes cancelled); of several, one that fails does not stop the others", run: cmdCancel},
 		{name: "reopen", usage: "reopen <n>", summary: "make a done or cancelled item open again", run: cmdReopen},
 		{name: "comment", usage: "comment <n> <text>|--body-file <path|->", summary: "add a comment to an item", run: cmdComment},
 		{name: "report", usage: "report <n> [<text>|--body-file <path|->] [--replace]",
@@ -109,7 +109,7 @@ func init() {
 				"(a trailing * on both renames by prefix: 'session:*' 'worker:*'; writes only with --apply; updated_at is kept)", run: cmdAssignees},
 		{name: "backup", usage: "backup", summary: "copy the database to <workspace>/backups/ (VACUUM INTO); prints the file", run: cmdBackup},
 		{name: "migrate", usage: "migrate [--apply]",
-			summary: "show what moving an older database (0.x, or schema version 5 or 6) to the current format would do; --apply moves it", run: cmdMigrate},
+			summary: "show what moving an older database (schema version 1 to 6) to the current format would do; --apply moves it", run: cmdMigrate},
 		{name: "awaiting", usage: "awaiting <thread>", summary: "for scripts: the name of the thread's newest item when it is waiting or in review (else nothing); --format tsv adds the number (name<TAB>number)", run: cmdAwaiting},
 		{name: "counts", usage: "counts", summary: "for scripts: thread<TAB>number of items posted as waiting or review, for every thread", run: cmdCounts},
 		{name: "open-count", usage: "open-count <thread>", summary: "for scripts: the number of waiting and review items (- if the thread has no items)", run: cmdOpenCount},
@@ -174,11 +174,15 @@ func (a *App) Run(args []string, env map[string]string, stdin io.Reader, stdout,
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
 	}
-	fmt.Fprintf(stderr, "atask: %s\n", err)
-	if h := errs.HintOf(err); h != "" {
-		fmt.Fprintf(stderr, "  hint: %s\n", strings.ReplaceAll(h, "\n", "\n        "))
-	}
+	c.printError(err)
 	return int(errs.CodeOf(err))
+}
+
+func (c *ctx) printError(err error) {
+	fmt.Fprintf(c.stderr, "atask: %s\n", err)
+	if h := errs.HintOf(err); h != "" {
+		fmt.Fprintf(c.stderr, "  hint: %s\n", strings.ReplaceAll(h, "\n", "\n        "))
+	}
 }
 
 func (c *ctx) run(args []string) error {

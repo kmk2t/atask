@@ -251,11 +251,6 @@ $ atask done 99
 !   hint: list items with: atask ls --all
 [exit 2]
 
-$ atask done 1 2
-! atask: expected: atask done <n> (one item at a time)
-!   hint: run `atask done -h` for usage
-[exit 1]
-
 $ atask done x
 ! atask: invalid number "x"
 !   hint: write an item number as atask-12 or 12 (add and post print the number, ls shows atask-12)
