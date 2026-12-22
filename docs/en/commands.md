@@ -13,7 +13,7 @@ fresh workspace (`~/work`), in the order shown.
 - Other: [web](#web) · [init](#init) · [config show](#config-show) · [statuses](#statuses) · [labels](#labels) · [assignees](#assignees) · [backup](#backup) · [migrate](#migrate) ·
   [awaiting](#awaiting) · [counts](#counts) · [open-count](#open-count) · [keep](#keep) ·
   [version](#version) · [help](#help)
-- [Names from 0.x](#names-from-0x)
+- [Old command names](#old-command-names)
 
 ## Conventions
 
@@ -22,7 +22,7 @@ fresh workspace (`~/work`), in the order shown.
 | Global flags | `--db <path>` (a database file or a workspace directory; see [configuration](configuration.md#where-the-data-lives)) and `--format text\|tsv\|json` (default `text`; see [scripting](scripting.md)). Both may be written before or after the command name. |
 | Where flags go | Anywhere: before, between or after the positional arguments. `--` ends the flags, so a title that starts with `-` is written `atask add -- "-v flag needs a description"`. |
 | Short and long names | `-b` = `--body`, `-s` = `--status`, `-a` = `--assignee`, `-p` = `--priority`, `-l` = `--label`, `-m` = `--note`. The help shows only the short ones. |
-| Item numbers | `atask-12` or `12` (`#12`, the 0.x way, is still read for now). Text for people (`show`, `ls`, errors and hints, the help, `atask web`) writes `atask-12`, so it is not taken for a GitHub pull request or issue (`#12`); what scripts read (the number a write prints, `tsv`, `json`, `awaiting`) stays the bare number. Every command that changes an item takes exactly one number; only [`labels merge` and `labels --prune`](#labels) change the labels, and [`assignees rename`](#assignees) the assignees, of many items at once (with `--apply`). |
+| Item numbers | `atask-12` or `12` (`#12`, the old way, is still read for now). Text for people (`show`, `ls`, errors and hints, the help, `atask web`) writes `atask-12`, so it is not taken for a GitHub pull request or issue (`#12`); what scripts read (the number a write prints, `tsv`, `json`, `awaiting`) stays the bare number. A command that changes an item takes exactly one number, except [`done`](#done) and [`cancel`](#cancel), which take several; only [`labels merge` and `labels --prune`](#labels) change the labels, and [`assignees rename`](#assignees) the assignees, of many items at once (with `--apply`). |
 | What a write prints | The number of the item, on one line (`{"id": 12}` with `--format json`). |
 | Help | `atask help` (or `atask` alone) lists the commands; `atask <command> -h` prints its usage line, summary and flags. |
 | Errors | One line on stderr, `atask: <message>`, followed by `  hint: <what to do>`, and an [exit code](scripting.md#exit-codes) from 1 to 4. |
@@ -319,10 +319,10 @@ atask: nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --un
 
 ## done
 
-Finishes one item: its status becomes `done` and the closing time is recorded.
+Finishes items: the status becomes `done` and the closing time is recorded.
 
 ```
-atask done <n> [-m <note>]
+atask done <n>... [-m <note>]
 ```
 
 | Flag | Meaning |
@@ -356,12 +356,29 @@ published
 
 (The first two comments were added with [comment](#comment) before the item was finished.)
 
+With several numbers, the same note goes on each item, and the items are changed one by one (each in its own
+write; a number given twice counts once). The number of each closed item is printed. One that fails (not found,
+refused by policy) is reported on stderr and does not stop the others; the last line names the numbers that were
+not closed, and the exit code is that of the first failure. A word that is not an item number stops the command
+before anything is written.
+
+```console
+$ atask done 3 99 4 -m "merged"
+3
+atask: atask-99: item atask-99 not found
+  hint: list items with: atask ls --all
+atask: not closed: atask-99 (1 of 3)
+4
+```
+
+[`cancel`](#cancel) takes several numbers in the same way.
+
 ## cancel
 
-Closes one item as not done: its status becomes `cancelled`. The reason is required and is kept as a comment.
+Closes items as not done: the status becomes `cancelled`. The reason is required and is kept as a comment.
 
 ```
-atask cancel <n> -m <reason>
+atask cancel <n>... -m <reason>
 ```
 
 | Flag | Meaning |
@@ -747,7 +764,7 @@ from the directories below it.
 
 Shows which workspace is in use, how it was found, the acting role, the current thread, and the effective
 config (the file merged over the defaults, written as TOML). It reads no database, so it works before `init`
-and with a 0.x database.
+and with a database of schema version 1 to 4.
 
 ```
 atask config show
@@ -1009,7 +1026,7 @@ atask also copies the database by itself before the first write of each day
 
 ## migrate
 
-Moves an older database to the current format (schema version 7): one written by atask 0.x (separate todos,
+Moves an older database to the current format (schema version 7): one written by atask from before December 2026 (separate todos,
 inbox entries and tickets; schema versions 1 to 4) to items and comments, or one of schema version 5 (before
 `[status]`) or 6 (before the [report](#report)). Without `--apply` it only reads and prints what would happen.
 Afterwards an older atask cannot open the database.
@@ -1054,12 +1071,12 @@ schema version 5: what moving the database to version 7 changed
 migrated: the database is now schema version 7 (an atask that uses version 5 cannot open it)
 ```
 
-From version 6 only the last change is listed. With a 0.x database (this output is from the tests,
+From version 6 only the last change is listed. With a database of schema version 4 (this output is from the tests,
 `internal/cli/testdata/migrate.golden`; such a database goes straight to version 7):
 
 ```console
 $ atask migrate
-0.x database (schema version 4): what would become items and comments
+Old database (schema version 4): what would become items and comments
   todos          6  numbers kept
   entries        8  numbers + 1000
   tickets        5  numbers 1009–1013
@@ -1233,10 +1250,10 @@ Everyday:
       show one item with its description and comments
   atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
       change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority)
-  atask done <n> [-m <note>]
-      finish one item; the note is kept as a comment (already done: nothing is written; cancelled: becomes done)
-  atask cancel <n> -m <reason>
-      close one item as not done (already cancelled: nothing is written; done: becomes cancelled)
+  atask done <n>... [-m <note>]
+      finish items; the note is kept as a comment on each (already done: nothing is written; cancelled: becomes done); of several, one that fails does not stop the others
+  atask cancel <n>... -m <reason>
+      close items as not done (already cancelled: nothing is written; done: becomes cancelled); of several, one that fails does not stop the others
   atask reopen <n>
       make a done or cancelled item open again
   atask comment <n> <text>|--body-file <path|->
@@ -1266,7 +1283,7 @@ Other:
   atask backup
       copy the database to <workspace>/backups/ (VACUUM INTO); prints the file
   atask migrate [--apply]
-      show what moving an older database (0.x, or schema version 5 or 6) to the current format would do; --apply moves it
+      show what moving an older database (schema version 1 to 6) to the current format would do; --apply moves it
   atask awaiting <thread>
       for scripts: the name of the thread's newest item when it is waiting or in review (else nothing); --format tsv adds the number (name<TAB>number)
   atask counts
@@ -1301,13 +1318,13 @@ are left out, `atask help` describes them):
 
 ```console
 $ atask done -h
-Usage: atask done <n> [-m <note>]
-  finish one item; the note is kept as a comment (already done: nothing is written; cancelled: becomes done)
+Usage: atask done <n>... [-m <note>]
+  finish items; the note is kept as a comment on each (already done: nothing is written; cancelled: becomes done); of several, one that fails does not stop the others
 Flags:
   -m, --note         note, kept as a comment
 ```
 
-## Names from 0.x
+## Old command names
 
 | Typed | What happens |
 |-------|--------------|

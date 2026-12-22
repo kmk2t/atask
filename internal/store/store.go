@@ -80,7 +80,7 @@ func (e *VersionError) ZeroX() bool { return e.Version >= 1 && e.Version <= 4 }
 func (e *VersionError) Error() string {
 	switch {
 	case e.ZeroX():
-		return fmt.Sprintf("the database is in the 0.x format (schema version %d); nothing was changed", e.Version)
+		return fmt.Sprintf("the database is in an old format (schema version %d); nothing was changed", e.Version)
 	case e.Old():
 		return fmt.Sprintf("the database is in an older format (schema version %d; this atask uses %d); nothing was changed",
 			e.Version, SchemaVersion)

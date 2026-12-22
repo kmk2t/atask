@@ -701,13 +701,29 @@ ob_find() {
       xref = "[^A-Za-z0-9_./-][A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+" hash "[1-9][0-9][0-9][0-9][0-9]?"
       bref = "[^A-Za-z0-9_&/#]" hash "[1-9][0-9][0-9][0-9][0-9]?"
     }
-    function report(s) { if (!(s in seen)) { seen[s] = 1; print s } }
+    function report(s, at, len) { if (!(s in seen)) { seen[s] = 1; print s "\t" excerpt(at, len) } }
+    function excerpt(at, len,   from, to, out) {
+      if (at < 1 || withheld) return ""
+      from = at - 30; if (from < 1) from = 1
+      to = at + len + 30; if (to > length(line) + 1) to = length(line) + 1
+      while (from < at && continuation(substr(line, from, 1))) from++
+      while (to <= length(line) && continuation(substr(line, to, 1))) to++
+      out = substr(line, from, to - from)
+      gsub(/[\t\r\036]/, " ", out); sub(/^ +/, "", out); sub(/ +$/, "", out)
+      return (from > 1 ? "…" : "") out (to <= length(line) ? "…" : "")
+    }
+    function continuation(c) { return c >= "\200" && c < "\300" }
     function spaces(k,   r) { r = ""; while (k-- > 0) r = r " "; return r }
     {
       line = " " $0 " "; low = tolower(line); masked = line
+      withheld = 0
+      if (na) {
+        folded = fold(line)
+        for (k = 1; k <= na; k++) if (index(folded, aword[k])) { withheld = 1; report("always\tline " aline[k], 0, 0) }
+      }
       n = item_scan(line)
       for (k = 1; k <= n; k++) {
-        report("item\t" itext[k])
+        report("item\t" itext[k], ist[k] + 1, length(itext[k]))
         masked = substr(masked, 1, ist[k]) spaces(ilen[k] - 1) substr(masked, ist[k] + ilen[k])
       }
       off = 0; rest = masked
@@ -716,7 +732,7 @@ ob_find() {
         if (substr(masked, st + len, 1) ~ /[A-Za-z0-9_]/) continue
         m = substr(masked, st + 1, len - 1)
         r = m; sub(/(#|＃).*/, "", r); num = m; sub(/.*(#|＃)/, "", num)
-        report("ref\t" r "\t" num "\t" m)
+        report("ref\t" r "\t" num "\t" m, st + 1, len - 1)
       }
       off = 0; rest = masked
       while (match(rest, bref)) {
@@ -724,18 +740,14 @@ ob_find() {
         if (substr(masked, st + len, 1) ~ /[A-Za-z0-9_]/) continue
         m = substr(masked, st + 1, len - 1)
         num = m; sub(/.*(#|＃)/, "", num)
-        report("ref\t-\t" num "\t" m)
-      }
-      if (na) {
-        folded = fold(line)
-        for (k = 1; k <= na; k++) if (index(folded, aword[k])) report("always\tline " aline[k])
+        report("ref\t-\t" num "\t" m, st + 1, len - 1)
       }
       if (exempt) next
-      if (thread != "" && index(line, thread)) report("thread\t" thread)
+      if (thread != "" && index(line, thread)) report("thread\t" thread, index(line, thread), length(thread))
       if (light) next
-      for (k = 1; k <= nlab; k++) if (index(line, "[" lab[k] "]")) report("label\t[" lab[k] "]")
-      for (k = 1; k <= nw; k++) if (index(low, lword[k])) report("word\t" word[k])
-      for (k = 1; k <= np; k++) if (match(line, pat[k])) report("word\t" substr(line, RSTART, RLENGTH))
+      for (k = 1; k <= nlab; k++) if (index(line, "[" lab[k] "]")) report("label\t[" lab[k] "]", index(line, "[" lab[k] "]"), length(lab[k]) + 2)
+      for (k = 1; k <= nw; k++) if (index(low, lword[k])) report("word\t" word[k], index(low, lword[k]), length(lword[k]))
+      for (k = 1; k <= np; k++) if (match(line, pat[k])) report("word\t" substr(line, RSTART, RLENGTH), RSTART, RLENGTH)
     }
   '
 }
@@ -756,7 +768,6 @@ ob_exists() {
   return "$rc"
 }
 
-# ob_reason <dest> <hits>: the deny reason ("kind<TAB>found" lines).
 ob_reason() {
   printf '%s\n' "$2" | awk -F '\t' -v dest="$1" '
     BEGIN {
@@ -784,10 +795,15 @@ ob_reason() {
       if (($1, $2) in seen) next
       seen[$1, $2] = 1
       list[$1] = list[$1] (list[$1] == "" ? "" : ", ") ($1 == "always" ? $2 : "\"" $2 "\"")
+      if ($3 != "" && shown[$1] < 3 && !(($1, "part", $3) in seen)) {
+        seen[$1, "part", $3] = 1
+        shown[$1]++
+        parts[$1] = parts[$1] "    in: " $3 "\n"
+      }
     }
     END {
       printf "outbound-guard: text that goes to %s carries local work information. Rewrite it and run again; do not work around this check.\n", dest
-      for (k = 1; k <= norder; k++) if (order[k] in list) printf "- %s: %s -> %s\n", what[order[k]], list[order[k]], fix[order[k]]
+      for (k = 1; k <= norder; k++) if (order[k] in list) printf "- [%s] %s: %s -> %s\n%s", order[k], what[order[k]], list[order[k]], fix[order[k]], parts[order[k]]
       if ("always" in list) printf "Words of always_words_file are refused in every repository; exempt_repos does not lift them. "
       printf "If the text has to go out as it is, ask the human: a repository about this workflow can be listed in [outbound] exempt_repos of the atask config (only item numbers are checked there), or the plugin option outbound_guard can be turned off."
     }
@@ -805,6 +821,58 @@ ob_json_string() {
       printf "%s", s
     }
   '
+}
+
+ob_log_path() {
+  if [ -n "${HOOK_DENY_LOG:-}" ]; then
+    printf '%s\n' "$HOOK_DENY_LOG"
+    return 0
+  fi
+  local d=${XDG_STATE_HOME:-$HOME/.local/state}/claude-hooks
+  [ -d "$d" ] && printf '%s\n' "$d/denials.jsonl"
+}
+
+ob_scrub() {
+  local t=$1
+  [ -n "${HOME:-}" ] && t=${t//"$HOME"/"~"}
+  t=$(printf '%s' "$t" | sed -E \
+    -e 's/([A-Za-z0-9_]*(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|AUTH|token|secret|password|passwd|api_?key)[[:space:]]*[=:][[:space:]]*)[^[:space:]]+/\1<REDACTED>/g' \
+    -e 's/(gh[pousr]_|github_(pat)_|sk-|xox[abprs]-|AKIA|npm_|glpat-)[A-Za-z0-9_-]{10,}/<REDACTED>/g' \
+    -e 's/(Bearer[[:space:]]+)[A-Za-z0-9._~+\/=-]{16,}/\1<REDACTED>/g')
+  [ "${#t}" -le "$2" ] || t="${t:0:$2}…"
+  printf '%s' "$t"
+}
+
+ob_is_claude_hook() { [ -n "${CLAUDE_PROJECT_DIR:-}" ]; }
+
+ob_record() {
+  ob_is_claude_hook || return 0
+  local log subject="" k rules entry
+  log=$(ob_log_path) || return 0
+  [ -n "$log" ] || return 0
+  for k in command file_path url query; do
+    subject=$(ob_value "$1" "tool_input.$k" | tr '\036' '\n')
+    [ -z "$subject" ] || break
+  done
+  if [ -n "$6" ] && printf '%s\n' "$subject" | ob_find "" "" 1 1 /dev/null /dev/null "$6" | grep -q '^always'; then
+    subject=""
+  fi
+  rules=$(printf '%s\n' "$2" | cut -f1 | grep . | sort -u | paste -sd, -)
+  entry=$(printf '{"ts":"%s","hook":"atask-outbound-guard","decision":"deny","rule":"%s","agent":"claude","role":"%s","session":"%s","cwd":"%s","tool":"%s","subject":"%s","reason":"%s"}' \
+    "$(date +%Y-%m-%dT%H:%M:%S%z | sed -E 's/([0-9]{2})$/:\1/')" \
+    "$rules" \
+    "$(ob_json_string "$7")" \
+    "$(ob_json_string "$(ob_value "$1" session_id)")" \
+    "$(ob_json_string "$(ob_scrub "$5" 600)")" \
+    "$(ob_json_string "$4")" \
+    "$(ob_json_string "$(ob_scrub "$subject" 600)")" \
+    "$(ob_json_string "$(ob_scrub "$3" 1500)")")
+  {
+    mkdir -p "$(dirname "$log")" &&
+      { [ "$(($(wc -c <"$log")))" -le 1048576 ] || mv -f "$log" "$log.1"; }
+    printf '%s\n' "$entry" >>"$log"
+  } 2>/dev/null
+  return 0
 }
 
 outbound_guard_main() {
@@ -909,23 +977,24 @@ outbound_guard_main() {
   ob_json_list "$json" words >"$tmp/words"
   ob_json_list "$json" patterns >"$tmp/patterns"
 
-  local found hits="" kind repo num m lookups=0 checked="" rc
+  local found hits="" kind f1 f2 f3 f4 repo num m excerpt lookups=0 checked="" rc
   found=$(ob_find "$thread" "$(ob_post_names "$json" | tr '\n' ' ')" "$light" "$exempt" "$tmp/words" "$tmp/patterns" "$(ob_always_file "$json")" <"$OB_TEXT")
-  while IFS=$'\t' read -r kind repo num m; do
+  while IFS=$'\t' read -r kind f1 f2 f3 f4; do
     [ -n "$kind" ] || continue
     if [ "$kind" != ref ]; then
-      hits="$hits$kind	$repo"$'\n'
+      hits="$hits$kind	$f1	$f2"$'\n'
       continue
     fi
+    repo=$f1 num=$f2 m=$f3 excerpt=$f4
     if [ "$repo" = - ]; then
       case $OB_MODE in
         skip) continue ;;
-        other) hits="${hits}ref-other	$m"$'\n'; continue ;;
+        other) hits="${hits}ref-other	$m	$excerpt"$'\n'; continue ;;
       esac
       repo=$OB_REPO
     fi
     if [ -z "$repo" ]; then
-      hits="${hits}ref-unknown	$m"$'\n'
+      hits="${hits}ref-unknown	$m	$excerpt"$'\n'
       continue
     fi
     case $checked in
@@ -943,8 +1012,8 @@ outbound_guard_main() {
         ;;
     esac
     case $rc in
-      1) hits="${hits}ref	$m"$'\n' ;;
-      2) hits="${hits}ref-unknown	$m"$'\n' ;;
+      1) hits="${hits}ref	$m	$excerpt"$'\n' ;;
+      2) hits="${hits}ref-unknown	$m	$excerpt"$'\n' ;;
     esac
   done <<<"$found"
   if [ -s "$OB_DIFF" ]; then
@@ -954,7 +1023,10 @@ outbound_guard_main() {
   rm -rf "$tmp"
   [ -n "$hits" ] || return 0
   [ -n "$OB_REPO" ] && [ "$OB_MODE" = github ] && dest="$dest, $OB_REPO"
+  local reason
+  reason=$(ob_reason "$dest" "$hits")
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' \
-    "$(ob_json_string "$(ob_reason "$dest" "$hits")")"
+    "$(ob_json_string "$reason")"
+  ob_record "$flat" "$hits" "$reason" "$tool" "$(ob_value "$flat" cwd)" "$(ob_always_file "$json")" "$(json_top_string "$json" role)"
   return 0
 }

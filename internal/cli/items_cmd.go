@@ -365,7 +365,15 @@ func closer(name string) func(*ctx, []string) error {
 		if name != "done" {
 			fs.StringVar(ifStatus, "if", "", "fail (exit 3) when the item is already finished; only \"open\" is accepted")
 		}
-		id, err := c.oneID(fs, args)
+		var ids []int64
+		var err error
+		if name == "done" {
+			ids, err = c.distinctIDs(fs, args)
+		} else {
+			var id int64
+			id, err = c.oneID(fs, args)
+			ids = []int64{id}
+		}
 		if err != nil {
 			return err
 		}
@@ -375,30 +383,30 @@ func closer(name string) func(*ctx, []string) error {
 		if err := c.open(); err != nil {
 			return err
 		}
-		if _, err := c.items().Done(context.Background(), id, item.CloseInput{Note: *note, IfActive: *ifStatus != ""}); err != nil {
+		return c.closeEach(ids, func(id int64) error {
+			_, err := c.items().Done(context.Background(), id, item.CloseInput{Note: *note, IfActive: *ifStatus != ""})
 			return err
-		}
-		return c.printID(id)
+		})
 	}
 }
 
 func cmdCancel(c *ctx, args []string) error {
 	fs := c.flags("cancel")
 	note := strFlag(fs, "why (required), kept as a comment", "m", "note")
-	id, err := c.oneID(fs, args)
+	ids, err := c.distinctIDs(fs, args)
 	if err != nil {
 		return err
 	}
 	if strings.TrimSpace(*note) == "" {
-		return errs.New(errs.Usage, fmt.Sprintf(`say why: atask cancel %s -m "<reason>"`, item.Ref(id)), "cancel needs a reason")
+		return errs.New(errs.Usage, fmt.Sprintf(`say why: atask cancel %s -m "<reason>"`, item.Ref(ids[0])), "cancel needs a reason")
 	}
 	if err := c.open(); err != nil {
 		return err
 	}
-	if _, err := c.items().Cancel(context.Background(), id, *note); err != nil {
+	return c.closeEach(ids, func(id int64) error {
+		_, err := c.items().Cancel(context.Background(), id, *note)
 		return err
-	}
-	return c.printID(id)
+	})
 }
 
 func cmdReopen(c *ctx, args []string) error {
@@ -413,6 +421,54 @@ func cmdReopen(c *ctx, args []string) error {
 		return err
 	}
 	return c.printID(id)
+}
+
+func (c *ctx) closeEach(ids []int64, closeItem func(int64) error) error {
+	var failed []string
+	var code errs.Code
+	for _, id := range ids {
+		err := closeItem(id)
+		if err == nil {
+			if err := c.printID(id); err != nil {
+				return err
+			}
+			continue
+		}
+		if len(ids) == 1 || (c.shadow != nil && errors.Is(err, c.shadow)) {
+			return err
+		}
+		c.printError(fmt.Errorf("%s: %w", item.Ref(id), err))
+		if len(failed) == 0 {
+			code = errs.CodeOf(err)
+		}
+		failed = append(failed, item.Ref(id))
+	}
+	if len(failed) == 0 {
+		return nil
+	}
+	return errs.New(code, "", "not closed: %s (%d of %d)", strings.Join(failed, ", "), len(failed), len(ids))
+}
+
+func (c *ctx) distinctIDs(fs *flag.FlagSet, args []string) ([]int64, error) {
+	name := fs.Name()
+	pos, err := c.parse(fs, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(pos) == 0 {
+		return nil, usage(name, "expected: atask "+name+" <n>...")
+	}
+	var ids []int64
+	for _, p := range pos {
+		id, err := parseID(p)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
 }
 
 // oneID parses a command that takes exactly one item number.

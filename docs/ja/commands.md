@@ -12,7 +12,7 @@ atask の全コマンドと全フラグです。このページの出力は、�
 - そのほか: [web](#web) · [init](#init) · [config show](#config-show) · [statuses](#statuses) · [labels](#labels) · [assignees](#assignees) · [backup](#backup) · [migrate](#migrate) ·
   [awaiting](#awaiting) · [counts](#counts) · [open-count](#open-count) · [keep](#keep) ·
   [version](#version) · [help](#help)
-- [0.x の名前](#0x-の名前)
+- [古いコマンド名](#古いコマンド名)
 
 ## 共通の決まり
 
@@ -21,7 +21,7 @@ atask の全コマンドと全フラグです。このページの出力は、�
 | 全体のフラグ | `--db <path>`（DB のファイルか workspace のディレクトリ。[設定](configuration.md#置き場)）と `--format text\|tsv\|json`（既定は `text`。[スクリプトから使う](scripting.md)）。どちらもコマンド名の前にも後ろにも書けます。 |
 | フラグの位置 | どこでも（引数の前・間・後ろ）。`--` から後ろはフラグとして読みません。`-` で始まる題名は `atask add -- "-v フラグの説明を足す"` と書きます。 |
 | 短い名前と長い名前 | `-b` = `--body`、`-s` = `--status`、`-a` = `--assignee`、`-p` = `--priority`、`-l` = `--label`、`-m` = `--note`。ヘルプには短い名前だけが出ます。 |
-| 項目の番号 | `atask-12` でも `12` でも（0.x の書き方の `#12` も、移るまでの間は読みます）。人が読む出力（`show`・`ls`・エラーと hint・ヘルプ・`atask web`）は `atask-12` と書きます。GitHub の PR・issue の番号（`#12`）と取り違えないためです。スクリプトが読む出力（書き込みが出す番号・`tsv`・`json`・`awaiting`）は数字のままです。項目を変えるコマンドは、番号を 1 つだけ取ります。たくさんの項目をまとめて変えるのは、[`labels merge` と `labels --prune`](#labels) のラベルの整理と、[`assignees rename`](#assignees) の担当者の付け直しだけです（`--apply` を付けたとき）。 |
+| 項目の番号 | `atask-12` でも `12` でも（古い書き方の `#12` も、移るまでの間は読みます）。人が読む出力（`show`・`ls`・エラーと hint・ヘルプ・`atask web`）は `atask-12` と書きます。GitHub の PR・issue の番号（`#12`）と取り違えないためです。スクリプトが読む出力（書き込みが出す番号・`tsv`・`json`・`awaiting`）は数字のままです。項目を変えるコマンドは、番号を 1 つだけ取ります（[`done`](#done) と [`cancel`](#cancel) は複数取れます）。たくさんの項目をまとめて変えるのは、[`labels merge` と `labels --prune`](#labels) のラベルの整理と、[`assignees rename`](#assignees) の担当者の付け直しだけです（`--apply` を付けたとき）。 |
 | 書き込みが出すもの | 項目の番号を 1 行（`--format json` では `{"id": 12}`）。 |
 | ヘルプ | `atask help`（または `atask` だけ）でコマンドの一覧、`atask <コマンド> -h` でそのコマンドの書式・要約・フラグ。 |
 | エラー | stderr に `atask: <内容>` と `  hint: <直し方>` の 2 行。[終了コード](scripting.md#終了コード)は 1〜4。 |
@@ -310,7 +310,7 @@ atask: nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --un
 1 件を終わらせます。ステータスが `done` になり、閉じた日時が入ります。
 
 ```
-atask done <n> [-m <note>]
+atask done <n>... [-m <note>]
 ```
 
 | フラグ | 意味 |
@@ -343,12 +343,27 @@ closed:   2026-11-30T19:33:37+09:00
 
 （はじめの 2 つは、終わらせる前に [comment](#comment) で足したコメントです。）
 
+番号を複数渡すと、同じメモを各項目に残して、1 件ずつ閉じます（書き込みは項目ごと。同じ番号を 2 回渡しても 1 回です）。
+閉じた項目の番号を 1 行ずつ出します。失敗した項目（無い・policy で拒否）は stderr に理由を出して、残りは続けます。
+最後の行に閉じられなかった番号を出し、終了コードは最初の失敗のものです。項目番号でない語があるときは、何も書かずに止まります。
+
+```console
+$ atask done 3 99 4 -m "マージした"
+3
+atask: atask-99: item atask-99 not found
+  hint: list items with: atask ls --all
+atask: not closed: atask-99 (1 of 3)
+4
+```
+
+[`cancel`](#cancel) も同じ形で番号を複数取れます。
+
 ## cancel
 
 1 件を「やめた」として閉じます。ステータスが `cancelled` になります。理由は必須で、コメントとして残ります。
 
 ```
-atask cancel <n> -m <reason>
+atask cancel <n>... -m <reason>
 ```
 
 | フラグ | 意味 |
@@ -666,7 +681,7 @@ config.toml
 ## config show
 
 どの workspace を使っているか、どう見つけたか、動かしている役割、今の thread、有効な設定（ファイルを既定に重ねたもの。TOML）を出します。
-DB は読まないので、`init` の前でも、0.x の DB でも動きます。
+DB は読まないので、`init` の前でも、schema version 1〜4 の DB でも動きます。
 
 ```
 atask config show
@@ -915,7 +930,7 @@ nothing was written; to rename: atask assignees rename 'session:*' 'worker:*' --
 
 ## migrate
 
-古い形の DB を今の形（schema version 7）に移します。atask 0.x が書いた DB（todo・inbox の entry・チケットが別々。schema version 1〜4）は
+古い形の DB を今の形（schema version 7）に移します。2026 年 12 月より前の atask が書いた DB（todo・inbox の entry・チケットが別々。schema version 1〜4）は
 項目とコメントに、schema version 5（`[status]` より前）と 6（[report](#report) より前）の DB は version 7 に移します。`--apply` なしでは、
 読むだけで、何が起きるかを出します。移したあとは、古い atask ではその DB を開けません。
 
@@ -958,11 +973,11 @@ schema version 5: what moving the database to version 7 changed
 migrated: the database is now schema version 7 (an atask that uses version 5 cannot open it)
 ```
 
-version 6 からは、最後の変更だけが出ます。0.x の DB では次のように出ます（テストの期待出力 `internal/cli/testdata/migrate.golden` から。0.x の DB は version 7 まで一度に移ります）。
+version 6 からは、最後の変更だけが出ます。schema version 4 の DB では次のように出ます（テストの期待出力 `internal/cli/testdata/migrate.golden` から。schema version 1〜4 の DB は version 7 まで一度に移ります）。
 
 ```console
 $ atask migrate
-0.x database (schema version 4): what would become items and comments
+Old database (schema version 4): what would become items and comments
   todos          6  numbers kept
   entries        8  numbers + 1000
   tickets        5  numbers 1009–1013
@@ -1125,10 +1140,10 @@ Everyday:
       show one item with its description and comments
   atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
       change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority)
-  atask done <n> [-m <note>]
-      finish one item; the note is kept as a comment (already done: nothing is written; cancelled: becomes done)
-  atask cancel <n> -m <reason>
-      close one item as not done (already cancelled: nothing is written; done: becomes cancelled)
+  atask done <n>... [-m <note>]
+      finish items; the note is kept as a comment on each (already done: nothing is written; cancelled: becomes done); of several, one that fails does not stop the others
+  atask cancel <n>... -m <reason>
+      close items as not done (already cancelled: nothing is written; done: becomes cancelled); of several, one that fails does not stop the others
   atask reopen <n>
       make a done or cancelled item open again
   atask comment <n> <text>|--body-file <path|->
@@ -1158,7 +1173,7 @@ Other:
   atask backup
       copy the database to <workspace>/backups/ (VACUUM INTO); prints the file
   atask migrate [--apply]
-      show what moving an older database (0.x, or schema version 5 or 6) to the current format would do; --apply moves it
+      show what moving an older database (schema version 1 to 6) to the current format would do; --apply moves it
   atask awaiting <thread>
       for scripts: the name of the thread's newest item when it is waiting or in review (else nothing); --format tsv adds the number (name<TAB>number)
   atask counts
@@ -1192,13 +1207,13 @@ Exit codes: 0 ok, 1 usage, 2 not found, 3 wrong state, 4 refused by policy
 
 ```console
 $ atask done -h
-Usage: atask done <n> [-m <note>]
-  finish one item; the note is kept as a comment (already done: nothing is written; cancelled: becomes done)
+Usage: atask done <n>... [-m <note>]
+  finish items; the note is kept as a comment on each (already done: nothing is written; cancelled: becomes done); of several, one that fails does not stop the others
 Flags:
   -m, --note         note, kept as a comment
 ```
 
-## 0.x の名前
+## 古いコマンド名
 
 | 打ったもの | 起きること |
 |------------|------------|

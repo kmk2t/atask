@@ -152,7 +152,7 @@ $ atask show 1 --format json
 | `0` | Done. Also when there was nothing to do: `done` on a `done` item, `reopen` on an unfinished one, an `edit` that changes nothing, a list with no matches, `keep-open --off` without a mark | |
 | `1` | Wrong usage or a config error; also any failure without a class of its own (a file that cannot be read, a database error) | unknown command or flag, a missing or extra argument, an unknown status or format, an invalid label, `cancel` without `-m`, an empty comment, no current thread for `post` / `keep-open` / `ls --mine`, an unknown `post` name, a broken `config.toml`, a database from a newer atask |
 | `2` | Not found | an item number that does not exist |
-| `3` | The thing is not in a state that allows the change | a database in the 0.x format (run `atask migrate`); `resolve` / `close` with `--if open` on a finished item |
+| `3` | The thing is not in a state that allows the change | a database of schema version 1 to 4 (run `atask migrate`); `resolve` / `close` with `--if open` on a finished item |
 | `4` | Refused by the policy | the role's deny list, a guard label ([roles and limits](roles.md)); a write while `ATASK_DB` and the current directory disagree ([configuration](configuration.md#when-atask_db-and-the-current-directory-disagree)) |
 
 ```console

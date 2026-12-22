@@ -7,7 +7,7 @@
   [Backups](#backups)
 - [config.toml](#configtoml): [`[identity]`](#identity) · [`[thread]`](#thread) · [`[post]`](#post) ·
   [`[policy]`](#policy) · [`[outbound]`](#outbound)
-- [Mistakes in the file](#mistakes-in-the-file) · [Settings written for 0.x](#settings-written-for-0x)
+- [Mistakes in the file](#mistakes-in-the-file) · [Settings written for an old atask](#settings-written-for-an-old-atask)
 
 ## Where the data lives
 
@@ -455,15 +455,15 @@ atask: config: /home/you/cfg/typo-op/config.toml: policy.roles.worker.deny: unkn
 **Warned, not stopped:** a section or key that atask does not know is ignored, and every command prints
 `atask: warning: <file>: unknown config key "policy.role.worker" is ignored` on stderr (exit code unchanged, so an
 existing file keeps working). `[policy.role.worker]` (for `roles`) or `defaultrole = "lead"` change nothing, and
-the role then has no limits — hence the warning. The sections of 0.x (`[ticket]`, `[history]`, `[import]`,
+the role then has no limits — hence the warning. The sections of an old atask (`[ticket]`, `[history]`, `[import]`,
 `[messages]`, `[inbox]`) are not reported. A role name that is close to a configured role (one or two edits away)
 is warned about too: `ATASK_ROLE=wroker` prints `role "wroker" is not in [policy.roles], so it has no limits; did
 you mean "worker"?`. Any other unlisted role (the coordinator) is normal and silent. After editing the file, look
 at `atask config show` and try one refused command as each role.
 
-## Settings written for 0.x
+## Settings written for an old atask
 
-A config written for atask 0.x is still read, for one version:
+A config written for atask from before December 2026 is still read, for one version:
 
 - `[inbox] kinds = [{ name = "…", awaits_reply = true }, …]` is read as `[post]` when there is no `[post]`:
   kinds that await a reply become `waiting` (the kind `done` becomes `review`), the others `done`.

@@ -165,7 +165,7 @@ func TestOldDatabaseIsLeftAlone(t *testing.T) {
 				{"awaiting", "demo"}, {"counts"}, {"open-count", "demo"}, {"keep", "demo"}, {"backup"}, {"init"},
 			} {
 				errOut := h.fails(3, nil, args...)
-				if !strings.Contains(errOut, "0.x format") || !strings.Contains(errOut, "atask migrate") {
+				if !strings.Contains(errOut, "old format") || !strings.Contains(errOut, "atask migrate") {
 					t.Errorf("atask %s: stderr %q", strings.Join(args, " "), errOut)
 				}
 			}

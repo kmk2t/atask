@@ -243,10 +243,10 @@ Everyday:
       show one item with its description and comments
   atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
       change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority)
-  atask done <n> [-m <note>]
-      finish one item; the note is kept as a comment (already done: nothing is written; cancelled: becomes done)
-  atask cancel <n> -m <reason>
-      close one item as not done (already cancelled: nothing is written; done: becomes cancelled)
+  atask done <n>... [-m <note>]
+      finish items; the note is kept as a comment on each (already done: nothing is written; cancelled: becomes done); of several, one that fails does not stop the others
+  atask cancel <n>... -m <reason>
+      close items as not done (already cancelled: nothing is written; done: becomes cancelled); of several, one that fails does not stop the others
   atask reopen <n>
       make a done or cancelled item open again
   atask comment <n> <text>|--body-file <path|->
@@ -276,7 +276,7 @@ Other:
   atask backup
       copy the database to <workspace>/backups/ (VACUUM INTO); prints the file
   atask migrate [--apply]
-      show what moving an older database (0.x, or schema version 5 or 6) to the current format would do; --apply moves it
+      show what moving an older database (schema version 1 to 6) to the current format would do; --apply moves it
   atask awaiting <thread>
       for scripts: the name of the thread's newest item when it is waiting or in review (else nothing); --format tsv adds the number (name<TAB>number)
   atask counts
@@ -305,8 +305,8 @@ Global flags (before or after the command):
 Exit codes: 0 ok, 1 usage, 2 not found, 3 wrong state, 4 refused by policy
 
 $ atask done -h
-Usage: atask done <n> [-m <note>]
-  finish one item; the note is kept as a comment (already done: nothing is written; cancelled: becomes done)
+Usage: atask done <n>... [-m <note>]
+  finish items; the note is kept as a comment on each (already done: nothing is written; cancelled: becomes done); of several, one that fails does not stop the others
 Flags:
   -m, --note         note, kept as a comment
 

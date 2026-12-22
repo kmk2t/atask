@@ -322,8 +322,9 @@ Times are written in local time as ISO 8601 with the UTC offset (`2026-11-30T19:
 ## What is never done
 
 - **Nothing is deleted.** An item that is not needed is cancelled with a reason.
-- **Nothing changes many items at once.** Every write names one item by its number, so several agents can
-  write at the same time without overwriting each other. (The one exception is `keep-open --off`, which closes
-  the keep items of its own thread.)
+- **Every write names one item by its number,** so several agents can write at the same time without
+  overwriting each other. `done` and `cancel` given several numbers still write one item at a time. (Apart from
+  `keep-open --off`, which closes the keep items of its own thread, only the label and assignee clean-ups with
+  `--apply` change many items at once.)
 - **No history table.** What remains is the item's times and its comments. The database is copied before the
   first write of each day ([backups](configuration.md#backups)).
