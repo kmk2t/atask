@@ -2,6 +2,8 @@ module github.com/kmk2t/atask
 
 go 1.26.0
 
+toolchain go1.26.12
+
 // Keep these lines in every later version: the Go proxy reads retractions from the highest
 // version it knows. These versions are never made again (skip them if a minor bump ever reaches v0.1.x).
 retract (
