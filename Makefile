@@ -2,8 +2,11 @@ GO      ?= go
 BIN     ?= bin/atask
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -X github.com/kmk2t/atask/internal/cli.Version=$(VERSION)
+# The toolchain line of go.mod is only a minimum: a newer installed Go would be used and its standard library checked.
+GOVULNCHECK_VERSION ?= v1.11.0
+VULN_GOTOOLCHAIN ?= $(shell awk '$$1 == "toolchain" { t = $$2 } $$1 == "go" { g = "go" $$2 } END { print (t ? t : g) }' go.mod)
 
-.PHONY: test vet fmt build install
+.PHONY: test vet fmt build install vulncheck
 
 test:
 	$(GO) test ./...
@@ -14,6 +17,9 @@ vet:
 
 fmt:
 	gofmt -w .
+
+vulncheck:
+	GOTOOLCHAIN=$(VULN_GOTOOLCHAIN) $(GO) run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
 build:
 	$(GO) build -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/atask

@@ -55,6 +55,23 @@ Release workflow runs before it makes a tag, or by CI on the next pull request. 
 fails on one, find it in `git log` since the latest tag, fix the code for it or pin it back on `main` in a pull
 request (its CI runs), and run Release again.
 
+## Vulnerabilities
+
+For maintainers. `make vulncheck` runs govulncheck and fails when the code calls a known vulnerability.
+`.github/workflows/vulncheck.yml` runs it on `main` every day, and `release-check.yml` runs it before a tag is made.
+It is not a check of pull requests, so a new advisory does not stop unrelated changes.
+
+Do not count on Dependabot to raise the `toolchain` line of `go.mod`. When the check fails:
+
+1. Read the "Fixed in" lines of the log.
+2. For the standard library, set `toolchain` in `go.mod` to that patch release or a later one
+   (`go get toolchain@go1.N.P`); for a module, `go get <module>@<version>`, then `go mod tidy`.
+3. Run `make vulncheck`, and merge it to `main` in a pull request.
+
+GitHub tells of a failed scheduled run only the person who last changed the `cron` line, and turns the schedule off
+in a public repository after 60 days without activity (turn it on again on the Actions page). The version of
+govulncheck is pinned in the `Makefile` (`GOVULNCHECK_VERSION`), which Dependabot does not update.
+
 ---
 
 ## 日本語
@@ -109,3 +126,20 @@ pull request は CI を全部回します。ecosystem ごとに patch・minor �
 依存の更新で壊れたものは、Release の workflow がタグを作る前に回す `release-check.yml`（テスト・プラグインの検査）か、
 次の pull request の CI で見つかります。Release が落ちたら、前のタグからの `git log` で原因の更新を探し、
 `main` へ pull request（CI が回ります）でコードを直すか版を戻してから、Release をもう一度回します。
+
+### 脆弱性
+
+保守する人向けです。`make vulncheck` は govulncheck を回し、コードが既知の脆弱性を呼んでいれば落ちます。
+`.github/workflows/vulncheck.yml` が `main` で毎日、`release-check.yml` がタグを作る前に回します。pull request の
+チェックではないので、脆弱性が公表されても無関係の変更は止まりません。
+
+`go.mod` の `toolchain` 行は、Dependabot が上げることを当てにしません。検査が落ちたら次の順で直します。
+
+1. ログの「Fixed in」の行を読みます。
+2. 標準ライブラリなら `go.mod` の `toolchain` をその patch 版以降にします（`go get toolchain@go1.N.P`）。
+   モジュールなら `go get <module>@<version>` のあと `go mod tidy` です。
+3. `make vulncheck` を通し、pull request で `main` にマージします。
+
+定期実行の失敗を GitHub が知らせる相手は、`cron` の行を最後に変えた人だけです。公開リポジトリでは 60 日間動きがないと
+定期実行が止まります（Actions の画面で有効に戻します）。govulncheck の版は `Makefile` の `GOVULNCHECK_VERSION` で
+固定していて、Dependabot は上げません。
