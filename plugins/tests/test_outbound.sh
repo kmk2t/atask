@@ -77,9 +77,9 @@ passes() { # output
 
 test_outbound_item_numbers_are_denied() {
   repo || return 1
-  denied "$(og "$(sh_in "gh issue create -t 'Fix the log' -b 'follows atask-6521'")")" '\"atask-6521\"' 'atask item number' || return 1
-  denied "$(og "$(sh_in "gh issue create -t 'atask #6521 の件' -b x")")" 'atask #6521' || return 1
-  denied "$(og "$(sh_in "gh pr edit 3 --body 'atask の 6521 の続き'")")" 'atask の 6521' || return 1
+  denied "$(og "$(sh_in "gh issue create -t 'Fix the log' -b 'follows atask-1234'")")" '\"atask-1234\"' 'atask item number' || return 1
+  denied "$(og "$(sh_in "gh issue create -t 'atask #1234 の件' -b x")")" 'atask #1234' || return 1
+  denied "$(og "$(sh_in "gh pr edit 3 --body 'atask の 1234 の続き'")")" 'atask の 1234' || return 1
   passes "$(og "$(sh_in "gh issue create -t 'Fix the log' -b 'atask 0.5.1 changed the output; see #12'")")" || return 1
   passes "$(og "$(sh_in "gh pr create -t 'Fix the log' -b 'follows me/atask#18; written for atask 0.x'")")" || return 1
   [ ! -s gh.log ] || fail "gh was asked about a number below 1000: $(cat gh.log)"
@@ -87,12 +87,12 @@ test_outbound_item_numbers_are_denied() {
 
 test_outbound_hash_number_must_exist_in_the_repository() {
   repo || return 1
-  local cmd="gh issue comment 5 --body '#6521 の続き'"
-  denied "$(og "$(sh_in "$cmd")")" 'not an issue or pull request' '#6521' || return 1
-  assert_contains "$(cat gh.log)" "repos/me/repo/issues/6521" || return 1
-  passes "$(og "$(sh_in "$cmd")" STUB_GH_ISSUES="me/repo:6521")" || return 1
+  local cmd="gh issue comment 5 --body '#1234 の続き'"
+  denied "$(og "$(sh_in "$cmd")")" 'not an issue or pull request' '#1234' || return 1
+  assert_contains "$(cat gh.log)" "repos/me/repo/issues/1234" || return 1
+  passes "$(og "$(sh_in "$cmd")" STUB_GH_ISSUES="me/repo:1234")" || return 1
   denied "$(og "$(sh_in "$cmd")" STUB_GH_FAIL=1)" 'could not be checked' 'https://github.com/' || return 1
-  passes "$(og "$(sh_in "gh issue comment 5 -R other/x --body '#6521 の続き'")" STUB_GH_ISSUES="other/x:6521")" || return 1
+  passes "$(og "$(sh_in "gh issue comment 5 -R other/x --body '#1234 の続き'")" STUB_GH_ISSUES="other/x:1234")" || return 1
   denied "$(og "$(sh_in "gh issue comment 5 --body 'like cli/cli#7000'")" STUB_GH_ISSUES="me/repo:7000")" 'cli/cli#7000' || return 1
   passes "$(og "$(sh_in "gh api repos/other/x/issues/1/comments -f body='#7000 again'")" STUB_GH_ISSUES="other/x:7000")"
 }
@@ -117,12 +117,12 @@ EOF
 
 test_outbound_git_commit_push_and_local_reads() {
   repo || return 1
-  denied "$(og "$(sh_in "git add -A && git commit -m 'Fix the log (atask-6521)'")")" 'atask-6521' || return 1
+  denied "$(og "$(sh_in "git add -A && git commit -m 'Fix the log (atask-1234)'")")" 'atask-1234' || return 1
   printf 'Fix\n\n[start] noted\n' >msg.txt
   denied "$(og "$(sh_in "git commit -F msg.txt")")" '[start]' || return 1
   passes "$(og "$(sh_in "git commit -m 'Fix the log (#12)'")")" || return 1
-  passes "$(og "$(sh_in "git log --grep 'atask-6521'")")" || return 1
-  passes "$(og "$(sh_in "atask post done 'atask-6521 finished'")")" || return 1
+  passes "$(og "$(sh_in "git log --grep 'atask-1234'")")" || return 1
+  passes "$(og "$(sh_in "atask post done 'atask-1234 finished'")")" || return 1
   commit "Fix the log" || return 1
   passes "$(og "$(sh_in "git push origin main")")" || return 1
   commit "Fix more (atask-77)" || return 1
@@ -137,13 +137,13 @@ save() { # commit everything without the hook
 
 test_outbound_commit_denies_item_numbers_added_to_files() {
   repo || return 1
-  mkdir docs && printf '# Notes\n\nThe log fix follows atask-6521.\n' >docs/notes.md
+  mkdir docs && printf '# Notes\n\nThe log fix follows atask-1234.\n' >docs/notes.md
   git add docs/notes.md || return 1
   local out
   out=$(og "$(sh_in "git commit -m 'Add the notes'")")
-  denied "$out" 'atask item number added to a file' 'atask-6521 (docs/notes.md)' 'atask-<n>' 'outbound-guard: allow' || return 1
+  denied "$out" 'atask item number added to a file' 'atask-1234 (docs/notes.md)' 'atask-<n>' 'outbound-guard: allow' || return 1
   git reset -q && printf 'see atask #6600\n' >new.txt
-  denied "$(og "$(sh_in "git add -A && git commit -m 'Add the notes'")")" 'atask-6521 (docs/notes.md)' 'atask #6600 (new.txt)' || return 1
+  denied "$(og "$(sh_in "git add -A && git commit -m 'Add the notes'")")" 'atask-1234 (docs/notes.md)' 'atask #6600 (new.txt)' || return 1
   denied "$(og "$(sh_in "git add new.txt; git commit -m x")")" 'atask #6600 (new.txt)' || return 1
   out=$(og "$(sh_in "git add new.txt && git commit -m x -- new.txt")")
   denied "$out" 'atask #6600 (new.txt)' && assert_not_contains "$out" 'docs/notes.md' || return 1
@@ -157,13 +157,13 @@ test_outbound_commit_denies_item_numbers_added_to_files() {
 
 test_outbound_commit_lets_existing_lines_and_examples_through() {
   repo || return 1
-  printf 'The log fix follows atask-6521.\nOld note.\n' >notes.md && save base || return 1
-  printf 'The log fix (output) follows atask-6521.\nOld note.\n' >notes.md
+  printf 'The log fix follows atask-1234.\nOld note.\n' >notes.md && save base || return 1
+  printf 'The log fix (output) follows atask-1234.\nOld note.\n' >notes.md
   passes "$(og "$(sh_in "git commit -am 'Reword'")")" || return 1
-  printf 'Old note.\n' >notes.md && printf 'The log fix follows atask #6521.\n' >moved.md
+  printf 'Old note.\n' >notes.md && printf 'The log fix follows atask #1234.\n' >moved.md
   passes "$(og "$(sh_in "git add -A && git commit -m 'Move'")")" || return 1
-  printf 'The log fix follows atask-6521.\nOld note.\nAgain atask-6521.\n' >notes.md && rm moved.md
-  denied "$(og "$(sh_in "git commit -am x")")" 'atask-6521 (notes.md)' || return 1
+  printf 'The log fix follows atask-1234.\nOld note.\nAgain atask-1234.\n' >notes.md && rm moved.md
+  denied "$(og "$(sh_in "git commit -am x")")" 'atask-1234 (notes.md)' || return 1
   git checkout -q notes.md || return 1
   cat >examples.md <<'EOF'
 Write an item as atask-<n> or atask-N, never with its number.
@@ -176,17 +176,17 @@ EOF
   denied "$(og "$(sh_in "git add -A && git commit -m x")")" 'atask-12 (testdata/ls.golden)' || return 1
   printf 'testdata/** outbound-guard=allow\n' >.gitattributes
   passes "$(og "$(sh_in "git add -A && git commit -m x")")" || return 1
-  printf 'atask-6521\000\001' >blob.bin
+  printf 'atask-1234\000\001' >blob.bin
   passes "$(og "$(sh_in "git add blob.bin && git commit -m x")")"
 }
 
 test_outbound_push_denies_item_numbers_in_unpushed_commits() {
   repo || return 1
   printf 'Old line with atask-12.\n' >notes.md && save base && git update-ref refs/remotes/origin/main HEAD || return 1
-  printf 'Old line with atask-12.\nFollows atask-6521.\n' >notes.md && save "Add a note" || return 1
+  printf 'Old line with atask-12.\nFollows atask-1234.\n' >notes.md && save "Add a note" || return 1
   local out
   out=$(og "$(sh_in "git push origin main")")
-  denied "$out" 'atask-6521 (notes.md)' 'commit the fix on top' || return 1
+  denied "$out" 'atask-1234 (notes.md)' 'commit the fix on top' || return 1
   assert_not_contains "$out" 'atask-12 ' || return 1
   printf 'Old line with atask-12.\nFollows the log fix.\n' >notes.md && save "Reword the note" || return 1
   passes "$(og "$(sh_in "git push origin main")")" || return 1
@@ -238,13 +238,13 @@ test_outbound_always_words_apply_in_exempt_repos() {
 
 test_outbound_other_clients() {
   repo || return 1
-  denied "$(og "$(sh_in "curl -X POST https://api.example.com/x -d '{\"t\":\"atask-6521\"}'")")" 'atask-6521' || return 1
-  denied "$(og "$(sh_in "curl https://hooks.example.com/x --data 'see #6521'")")" 'does not go to GitHub' || return 1
+  denied "$(og "$(sh_in "curl -X POST https://api.example.com/x -d '{\"t\":\"atask-1234\"}'")")" 'atask-1234' || return 1
+  denied "$(og "$(sh_in "curl https://hooks.example.com/x --data 'see #1234'")")" 'does not go to GitHub' || return 1
   printf '{"text": "localmux"}' >data.json
   denied "$(og "$(sh_in "curl https://api.example.com/x -d @data.json")")" 'localmux' || return 1
-  passes "$(og "$(sh_in "curl -s http://localhost:3000/api -d 'atask-6521'")")" || return 1
-  denied "$(og "$(sh_in "linear issue create --title 'atask-6521'")")" 'atask-6521' || return 1
-  denied "$(og "$(sh_in "jira issue create -s '#6521 の件'")")" '#6521' || return 1
+  passes "$(og "$(sh_in "curl -s http://localhost:3000/api -d 'atask-1234'")")" || return 1
+  denied "$(og "$(sh_in "linear issue create --title 'atask-1234'")")" 'atask-1234' || return 1
+  denied "$(og "$(sh_in "jira issue create -s '#1234 の件'")")" '#1234' || return 1
   printf '# x\n\nadded in atask-5\n' >README.md && printf '{"name":"x"}' >package.json
   denied "$(og "$(sh_in "npm publish")")" 'atask-5' || return 1
   passes "$(og "$(sh_in "npm publish --dry-run")")"
@@ -252,13 +252,13 @@ test_outbound_other_clients() {
 
 test_outbound_tools() {
   repo || return 1
-  denied "$(og "$(tool mcp__claude_ai_Gmail__send_message '{"subject":"x","body":"atask-6521"}')")" 'the MCP tool' || return 1
-  denied "$(og "$(tool mcp__notion__create_page '{"blocks":[{"text":"#6521 follow-up"}]}')")" '#6521' || return 1
+  denied "$(og "$(tool mcp__claude_ai_Gmail__send_message '{"subject":"x","body":"atask-1234"}')")" 'the MCP tool' || return 1
+  denied "$(og "$(tool mcp__notion__create_page '{"blocks":[{"text":"#1234 follow-up"}]}')")" '#1234' || return 1
   passes "$(og "$(tool mcp__linear__create_issue '{"title":"Fix the log","description":"#12 again"}')")" || return 1
-  passes "$(og "$(tool mcp__playwright__browser_type '{"text":"atask-6521"}')")" || return 1
-  passes "$(og "$(tool mcp__github__create_issue '{"owner":"me","repo":"repo","body":"#6521 again"}')" STUB_GH_ISSUES="me/repo:6521")" || return 1
-  denied "$(og "$(tool mcp__github__create_issue '{"owner":"me","repo":"repo","body":"#6521 again"}')")" '#6521' || return 1
-  denied "$(og "$(tool WebSearch '{"query":"atask-6521 status"}')")" 'a web search' || return 1
+  passes "$(og "$(tool mcp__playwright__browser_type '{"text":"atask-1234"}')")" || return 1
+  passes "$(og "$(tool mcp__github__create_issue '{"owner":"me","repo":"repo","body":"#1234 again"}')" STUB_GH_ISSUES="me/repo:1234")" || return 1
+  denied "$(og "$(tool mcp__github__create_issue '{"owner":"me","repo":"repo","body":"#1234 again"}')")" '#1234' || return 1
+  denied "$(og "$(tool WebSearch '{"query":"atask-1234 status"}')")" 'a web search' || return 1
   passes "$(og "$(tool WebSearch '{"query":"localmux terminal docs"}')")" || return 1
   passes "$(og "$(tool WebFetch '{"url":"http://localhost:3000/_memo/","prompt":"x"}')")" || return 1
   printf '<p>made in _memo/x</p>' >page.html && printf '<p>ok</p>' >ok.html
@@ -266,7 +266,7 @@ test_outbound_tools() {
   passes "$(og "$(tool Artifact '{"file_path":"ok.html"}')")" || return 1
   passes "$(og "$(tool Artifact '{"action":"read","url":"https://claude.ai/artifact/x"}')")" || return 1
   denied "$(og "$(tool ArtifactData '{"action":"set","data":{"note":"atask-1"}}')")" 'atask-1' || return 1
-  passes "$(og "$(tool Write '{"file_path":"x","content":"atask-6521"}')")"
+  passes "$(og "$(tool Write '{"file_path":"x","content":"atask-1234"}')")"
 }
 
 test_outbound_can_be_turned_off_and_lets_unclear_calls_through() {
@@ -279,23 +279,23 @@ test_outbound_can_be_turned_off_and_lets_unclear_calls_through() {
 test_outbound_reason_shows_the_rule_and_the_part() {
   repo || return 1
   local out
-  out=$(og "$(sh_in "gh issue create -t x -b 'これは長い説明の文です。これは長い説明の文です。atask-6521 の続きとして直します。'")")
-  denied "$out" '[item] atask item number' 'in: …' 'atask-6521 の続き' || return 1
+  out=$(og "$(sh_in "gh issue create -t x -b 'これは長い説明の文です。これは長い説明の文です。atask-1234 の続きとして直します。'")")
+  denied "$out" '[item] atask item number' 'in: …' 'atask-1234 の続き' || return 1
   printf '%s' "$out" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1 || fail "the reason is not valid UTF-8: $out"
 }
 
 test_outbound_records_denials() {
   repo || return 1
   local fake=made-up-value eq='='
-  local cmd="gh issue create -t x -b 'follows atask-6521 TOKEN$eq$fake'" log="$PWD/state/claude-hooks/denials.jsonl"
+  local cmd="gh issue create -t x -b 'follows atask-1234 TOKEN$eq$fake'" log="$PWD/state/claude-hooks/denials.jsonl"
   local env=(XDG_STATE_HOME="$PWD/state" CLAUDE_PROJECT_DIR="$PWD")
 
-  denied "$(og "$(sh_in "$cmd")" "${env[@]}")" 'atask-6521' || return 1
+  denied "$(og "$(sh_in "$cmd")" "${env[@]}")" 'atask-1234' || return 1
   [ ! -e "$log" ] || fail "a log was made without the directory" || return 1
   mkdir -p "$PWD/state/claude-hooks"
-  denied "$(og "$(sh_in "$cmd")" XDG_STATE_HOME="$PWD/state" CLAUDE_PROJECT_DIR=)" 'atask-6521' || return 1
+  denied "$(og "$(sh_in "$cmd")" XDG_STATE_HOME="$PWD/state" CLAUDE_PROJECT_DIR=)" 'atask-1234' || return 1
   [ ! -e "$log" ] || fail "recorded outside a Claude Code hook" || return 1
-  denied "$(og "$(sh_in "$cmd")" "${env[@]}")" 'atask-6521' || return 1
+  denied "$(og "$(sh_in "$cmd")" "${env[@]}")" 'atask-1234' || return 1
   local line
   line=$(cat "$log")
   assert_contains "$line" '"hook":"atask-outbound-guard","decision":"deny","rule":"item","agent":"claude","role":"worker"' || return 1
@@ -311,7 +311,7 @@ test_outbound_records_no_always_word() {
   local cfg out
   cfg="$(outbound_json '' '' '' '')"$',\n      "always_words_file": "'"$PWD/always.txt"'"'
   mkdir -p state/claude-hooks
-  out=$(og "$(sh_in "gh issue create -t x -b 'ask Taro Yamada about atask-6521'")" \
+  out=$(og "$(sh_in "gh issue create -t x -b 'ask Taro Yamada about atask-1234'")" \
     XDG_STATE_HOME="$PWD/state" CLAUDE_PROJECT_DIR="$PWD" STUB_ATASK_OUTBOUND="$cfg")
   denied "$out" '[item]' '[always]' || return 1
   case $out$(cat state/claude-hooks/denials.jsonl) in *Yamada*) fail "the always-word is shown: $out" || return 1 ;; esac
