@@ -3,14 +3,14 @@ package item
 import "testing"
 
 func TestRef(t *testing.T) {
-	if got := Ref(6521); got != "atask-6521" {
-		t.Errorf("Ref(6521) = %q", got)
+	if got := Ref(1234); got != "atask-1234" {
+		t.Errorf("Ref(1234) = %q", got)
 	}
 }
 
 func TestParseRef(t *testing.T) {
 	for in, want := range map[string]int64{
-		"12": 12, "atask-12": 12, "ATASK-12": 12, "Atask-12": 12, "#12": 12, " atask-6521 ": 6521,
+		"12": 12, "atask-12": 12, "ATASK-12": 12, "Atask-12": 12, "#12": 12, " atask-1234 ": 1234,
 	} {
 		if got, ok := ParseRef(in); !ok || got != want {
 			t.Errorf("ParseRef(%q) = %d, %v; want %d", in, got, ok, want)
