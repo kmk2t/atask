@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { el, avatar, ref, when } from './dom.js';
+import { el, icon, avatar, ref, when, linkName, isOverdue } from './dom.js';
 import { words, language, switchLanguage, span } from './map-words.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -34,15 +34,6 @@ const isMoving = (it) => !!it.work && !it.work.waits_for && !it.blocked_by && Da
 const shortName = (name) => name.slice(name.indexOf(':') + 1) || name;
 const newest = (items) => items.reduce((a, b) => (!a || b.updated_at > a.updated_at ? b : a), null);
 const holderName = (key) => key.split('{')[0].replace(/[\s:/_-]+$/, '') || key;
-const icon = (id) => {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'icon');
-  svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  use.setAttribute('href', '#i-' + id);
-  svg.append(use);
-  return svg;
-};
 
 function bucketOf(it) {
   if (it.column === 'people') return PEOPLE;
@@ -247,6 +238,8 @@ function stateLine(it) {
   return isMoving(it) ? line('is-moving m-pulse', w.isMoving(span(at)), at) : line('', w.isQuiet(span(at)), at);
 }
 
+const dueDay = (due) => new Date(due + 'T00:00').toLocaleDateString(language(), { month: 'short', day: 'numeric' });
+
 function itemCard(ctx, it) {
   const w = words();
   const kids = it.children;
@@ -256,8 +249,11 @@ function itemCard(ctx, it) {
     it.post && el('span', { class: 'kind' + (it.column === 'people' || it.column === 'answers' ? ' asks' : ''), text: it.post }),
     blocked && el('span', { class: 'm-blocked', title: blocked.map((b) => `${ref(b.id)} ${b.title}`).join('\n') },
       icon('blocked'), w.blocked(blocked.map((b) => ref(b.id)).join(', '))),
+    it.due && it.column !== 'finished' && el('span', { class: 'm-due' + (isOverdue(it) ? ' is-late' : ''), text: (isOverdue(it) ? w.late : w.due)(dueDay(it.due)) }),
     it.parent && el('span', { class: 'm-part', text: w.partOf(ref(it.parent)) }),
     last && !it.work.waits_for && el('span', { class: 'm-part', text: w.lastPost(last.kind) }),
+    it.links.length > 0 && el('span', { class: 'm-part m-link', title: it.links.map((l) => l.url).join('\n') },
+      icon('link'), el('span', { class: 'm-cut', text: it.links.map(linkName).join(', ') })),
   ].filter(Boolean);
   return el('li', {}, el('a', {
     class: `m-it s-${it.column}` + (it.id === ctx.state.item ? ' is-current' : ''), href: ctx.itemHref(it.id), 'data-id': it.id,

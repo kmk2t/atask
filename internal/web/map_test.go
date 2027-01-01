@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/kmk2t/atask/internal/item"
+	"github.com/kmk2t/atask/internal/store"
 )
 
 const mapConfig = boardConfig + `
@@ -28,12 +29,14 @@ register = ["lead"]
 `
 
 type mapItem struct {
-	ID       int64  `json:"id"`
-	Title    string `json:"title"`
-	Column   string `json:"column"`
-	Holder   string `json:"holder"`
-	Post     string `json:"post"`
-	Parent   int64  `json:"parent"`
+	ID       int64        `json:"id"`
+	Title    string       `json:"title"`
+	Column   string       `json:"column"`
+	Due      string       `json:"due"`
+	Links    []store.Link `json:"links"`
+	Holder   string       `json:"holder"`
+	Post     string       `json:"post"`
+	Parent   int64        `json:"parent"`
 	Children *struct {
 		Total int `json:"total"`
 		Done  int `json:"done"`
@@ -216,6 +219,20 @@ func TestMapRelations(t *testing.T) {
 	}
 	if b := got["T3. third"].BlockedBy; len(b) != 0 {
 		t.Errorf("still blocked by %v after the blocker was done", b)
+	}
+}
+
+func TestMapDueAndLinks(t *testing.T) {
+	srv := boardServer(t, mapConfig, []item.AddInput{
+		{Title: "with both", Due: "2026-12-24", Links: []store.Link{{URL: "https://example.com/pull/5", Name: "PR 5"}}},
+		{Title: "with none"},
+	})
+	_, got := loadMap(t, srv)
+	if it := got["with both"]; it.Due != "2026-12-24" || len(it.Links) != 1 || it.Links[0].Name != "PR 5" {
+		t.Errorf("due and links: %+v", it)
+	}
+	if it := got["with none"]; it.Due != "" || it.Links == nil {
+		t.Errorf("links is null without links: %+v", it)
 	}
 }
 

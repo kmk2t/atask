@@ -391,6 +391,11 @@ label.check { flex-direction: row; align-items: center; gap: 6px; min-block-size
   display: flex; align-items: center; gap: 8px; margin-block-start: 4px;
 }
 .d-h h3 { font: inherit; }
+.d-due { margin: 0; font-size: 0.88rem; font-weight: 600; }
+.d-due.is-late { color: var(--danger); }
+.d-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 0.88rem; }
+.d-links li { display: inline-flex; align-items: center; gap: 5px; min-inline-size: 0; overflow-wrap: anywhere; }
+.d-links .icon { flex: none; inline-size: 14px; block-size: 14px; color: var(--muted); }
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.92rem; }
 .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
 .cm { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; padding: 8px 0; border-block-start: 1px solid var(--line); }

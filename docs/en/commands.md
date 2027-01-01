@@ -701,7 +701,7 @@ to the list where it was.
     has the last report of its thread, and **Moving** when something changed in the thread within the last hour,
     it is not blocked and no report of the thread waits for an answer; else who the thread waits for, or how long it has
     been quiet. An item with [parts](items.md#parts-and-blockers) has "1 of 4 done"; one with unfinished
-    blockers is marked **Blocked by**.
+    blockers is marked **Blocked by**. The due date (red when it has passed) and the names of the links are there too.
   - `#view=map&all=1`, `#view=map&label=web` and `#view=map&q=login` open a board.
 - **Timeline**: what happened, read two ways.
   - **Threads**: the threads with something unfinished or updated today, as the cards of Now, with a box to
@@ -739,7 +739,8 @@ to the list where it was.
   unfinished (only items closed today) fold into **N labels with nothing unfinished**. Rows with the most for
   people come first, then those with the most unfinished. On a narrow screen only the table scrolls sideways,
   and the label stays in view. `#view=labels&group=repo` opens a given group.
-- **One item**: whose turn it is and for how long, the labels, the thread (a link to it in Timeline), the
+- **One item**: whose turn it is and for how long, the labels, the thread (a link to it in Timeline), the due date
+  (red when it has passed), the links, the
   description, the [report](#report) (links open in a new tab; **Copy** puts the whole report on the clipboard,
   and over the plain http of `--lan`, where the browser has no clipboard for the page, selects it so that the
   system's menu can copy it) and the comments. Under them, the answer box: **Comment** (as `atask comment`;
@@ -757,8 +758,8 @@ Writes go through the same code as the commands, as the role atask web was start
 header): the [policy](roles.md) and the guard labels apply the same way, the daily backup is made, and a
 refused write shows the same message and hint on the page.
 
-The due date and the links are in the JSON the page reads (`GET /api/items`, `/api/items/<n>`, `/api/board`),
-though the page does not show them yet. `GET /api/items` takes `due_by=<yyyy-MM-dd>` and `sort=due`, as
+The due date and the links are in the JSON the page reads (`GET /api/items`, `/api/items/<n>`, `/api/board`,
+`/api/map`); the page shows them on the item and on the cards of Map. `GET /api/items` takes `due_by=<yyyy-MM-dd>` and `sort=due`, as
 `atask ls --due-by` and `--sort due`. Two writes, guarded like the others (below), set them:
 
 | `POST` | Body | As |

@@ -1,6 +1,6 @@
 import { api, errorText } from './api.js';
 import {
-  el, ref, linkify, when, since, statusPill, labelChip, kindChip, postKind, avatar, mine, UNFINISHED,
+  el, icon, ref, linkify, webLink, isOverdue, when, dayName, since, statusPill, labelChip, kindChip, postKind, avatar, mine, UNFINISHED,
 } from './dom.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -106,7 +106,7 @@ function render(ctx, it) {
       el('p', { class: 'ch' }, el('b', { text: c.author || '(unknown)' }), ' · ',
         el('time', { datetime: c.created_at, title: c.created_at, text: when(c.created_at) })),
       el('div', { class: 'pre' }, linkify(c.body)))));
-  $('#detail-view').replaceChildren(
+  $('#detail-view').replaceChildren(...[
     el('div', { class: 'd-head' },
       el('a', { class: 'ghost d-back', href: back, 'aria-label': 'Back to the list', text: '← Back' }),
       el('span', { class: 'ref', text: ref(it.id) }),
@@ -118,12 +118,16 @@ function render(ctx, it) {
     el('div', { class: 'card-meta' },
       it.labels.filter((l) => l !== kind).map(labelChip),
       it.thread ? el('a', { class: 'thread', href: ctx.threadHref(it.thread), text: it.thread }) : null),
+    it.due && el('p', { class: 'd-due' + (isOverdue(it) ? ' is-late' : '') },
+      (isOverdue(it) ? 'Overdue: ' : 'Due '), el('time', { datetime: it.due, text: dayName(it.due) })),
+    it.links.length > 0 && el('ul', { class: 'd-links', 'aria-label': 'Links' }, it.links.map((l) => el('li', {}, icon('link'), webLink(l)))),
     el('p', { class: 'd-times' }, times),
     el('h3', { class: 'd-h', text: 'Description' }),
     it.body ? el('div', { class: 'pre box' }, linkify(it.body)) : el('p', { class: 'empty', text: 'No description.' }),
     ...reportSection(it.report),
     el('h3', { class: 'd-h', text: `Comments (${it.comments.length})` }),
-    comments.length ? el('div', { class: 'cms' }, comments) : el('p', { class: 'empty', text: 'No comments yet.' }));
+    comments.length ? el('div', { class: 'cms' }, comments) : el('p', { class: 'empty', text: 'No comments yet.' }),
+  ].filter(Boolean));
   document.title = `${ref(it.id)} ${it.title} · atask`;
 }
 

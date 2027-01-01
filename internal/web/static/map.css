@@ -134,6 +134,10 @@
 .m-blocked { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); font-weight: 600; }
 .m-blocked .icon { inline-size: 13px; block-size: 13px; }
 .m-part { color: var(--muted); }
+.m-due { font-weight: 600; }
+.m-due.is-late { color: var(--danger); }
+.m-link { display: inline-flex; align-items: center; gap: 4px; min-inline-size: 0; max-inline-size: 100%; }
+.m-link .icon { flex: none; inline-size: 13px; block-size: 13px; }
 .m-kids { display: flex; flex-direction: column; gap: 3px; color: var(--muted); }
 .m-kids progress { appearance: none; inline-size: 100%; block-size: 6px; border: 0; border-radius: 3px; overflow: hidden; background: var(--sunken); }
 .m-kids progress::-webkit-progress-bar { background: var(--sunken); }
