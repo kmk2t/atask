@@ -35,8 +35,8 @@ $ atask ls -s backlog
 atask-1       [backlog] Someday
 
 $ atask ls -s backlog,blocked --format tsv
-3	blocked	0	Next			demo	2026-01-02T03:07:00+09:00	2026-01-02T03:08:00+09:00	
-1	backlog	0	Someday				2026-01-02T03:05:00+09:00	2026-01-02T03:05:00+09:00	
+3	blocked	0	Next			demo	2026-01-02T03:07:00+09:00	2026-01-02T03:08:00+09:00			
+1	backlog	0	Someday				2026-01-02T03:05:00+09:00	2026-01-02T03:05:00+09:00			
 
 $ atask ls -s foo
 ! atask: warning: status "foo" is not in config.toml (see: atask statuses)

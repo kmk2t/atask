@@ -194,8 +194,8 @@ func TestUpgradeRollsBack(t *testing.T) {
 	}
 }
 
-// v6Temp makes a database of schema 6: the current one without items.report,
-// with label_names holding one name.
+// v6Temp makes a database of schema 6: the current one without the columns
+// items got later, with label_names holding one name.
 func v6Temp(t *testing.T, data string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "atask.db")
@@ -206,6 +206,8 @@ func v6Temp(t *testing.T, data string) string {
 	if _, err := db.Exec(schema + data + `
 INSERT INTO label_names VALUES ('web', 'repo', 'the web site', 'manager', 't');
 ALTER TABLE items DROP COLUMN report;
+ALTER TABLE items DROP COLUMN due;
+ALTER TABLE items DROP COLUMN links;
 PRAGMA user_version = 6;`); err != nil {
 		t.Fatal(err)
 	}
@@ -259,6 +261,89 @@ func TestUpgradeV6(t *testing.T) {
 	it, err := s.Item(ctx, 7)
 	if err != nil || it.Report != "" || it.Title != "seven" {
 		t.Fatalf("item 7 = %+v, %v", it, err)
+	}
+}
+
+func rowsOf(t *testing.T, path, query string) string {
+	t.Helper()
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var out string
+	if err := db.QueryRow(`SELECT COALESCE(group_concat(r, char(10)), '') FROM (` + query + `)`).Scan(&out); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestUpgradeV7(t *testing.T) {
+	ctx := context.Background()
+	text, err := os.ReadFile(filepath.Join("testdata", "schema-v7.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "atask.db")
+	db, err := sql.Open("sqlite", path+"?_pragma=journal_mode(WAL)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(string(text) + v5Data + `
+UPDATE items SET report = 'shipped it: https://example.com/pull/5' || char(10) || 'second line' WHERE id = 7;
+INSERT INTO label_names VALUES ('web', 'repo', 'the web site', 'manager', 't');
+PRAGMA user_version = 7;`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	queries := []string{
+		`SELECT json_array(` + upgradeCols + `, report) AS r FROM items ORDER BY id`,
+		`SELECT json_array(id, item_id, author, body, created_at) AS r FROM comments ORDER BY id`,
+		`SELECT json_array(name, grp, desc, created_by, created_at) AS r FROM label_names ORDER BY name`,
+	}
+	var before []string
+	for _, q := range queries {
+		before = append(before, rowsOf(t, path, q))
+	}
+	if !strings.Contains(before[0], "second line") {
+		t.Fatalf("the test data has no report: %s", before[0])
+	}
+
+	var ve *VersionError
+	if _, err := Open(ctx, path); !errors.As(err, &ve) || !ve.Old() || ve.ZeroX() || ve.Version != 7 {
+		t.Fatalf("Open of a version 7 database = %v", err)
+	}
+	sum, moved, err := Upgrade(ctx, path)
+	if err != nil || !moved || sum.From != 7 || sum.Items != 3 || sum.Comments != 2 {
+		t.Fatalf("Upgrade = %+v, %v, %v", sum, moved, err)
+	}
+	for i, q := range queries {
+		if after := rowsOf(t, path, q); after != before[i] {
+			t.Errorf("%s changed:\nbefore\n%s\nafter\n%s", q, before[i], after)
+		}
+	}
+	s, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	it, err := s.Item(ctx, 7)
+	if err != nil || it.Due != "" || it.Links == nil || len(it.Links) != 0 {
+		t.Fatalf("item 7 = %+v, %v", it, err)
+	}
+	var got, want string
+	const itemsSQL = `SELECT replace(sql, '"items"', 'items') FROM sqlite_master WHERE name = 'items'`
+	if err := s.db.QueryRowContext(ctx, itemsSQL).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	fresh, _ := openTemp(t)
+	if err := fresh.db.QueryRowContext(ctx, itemsSQL).Scan(&want); err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Fatalf("items after the move:\n%s\nwant\n%s", got, want)
 	}
 }
 

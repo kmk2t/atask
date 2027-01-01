@@ -107,9 +107,10 @@ func TestOpenLeavesOtherVersionsAlone(t *testing.T) {
 		message string
 	}{
 		{1, true, "old format"}, {2, true, "old format"}, {3, true, "old format"}, {4, true, "old format"},
-		{5, true, "older format (schema version 5; this atask uses 7)"},
-		{6, true, "older format (schema version 6; this atask uses 7)"},
-		{8, false, "newer than this atask"},
+		{5, true, "older format (schema version 5; this atask uses 8)"},
+		{6, true, "older format (schema version 6; this atask uses 8)"},
+		{7, true, "older format (schema version 7; this atask uses 8)"},
+		{9, false, "the database schema version 9 is newer than this atask (8)"},
 		{0, false, "not an atask database"},
 	}
 	for _, c := range cases {

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/kmk2t/atask/internal/config"
 	"github.com/kmk2t/atask/internal/errs"
@@ -23,6 +24,8 @@ const (
 	usePriority = "priority: 1 or more, the smaller the higher (0: none)"
 	useLabel    = "labels, as a,b or by repeating the flag"
 	useThread   = "thread name"
+	useDue      = "due date, yyyy-MM-dd: the day to have it done by, or to look at it again"
+	useLink     = "link, as '<url>' or '<url> <name>' (http or https); repeat the flag for more"
 	useNote     = "note, kept as a comment"
 )
 
@@ -37,6 +40,8 @@ func cmdAdd(c *ctx, args []string) error {
 	fs.IntVar(&priority, "priority", 0, usePriority)
 	labelArgs := listVar(fs, useLabel, "l", "label")
 	thread := fs.String("thread", "", useThread)
+	due := fs.String("due", "", useDue)
+	linkArgs := listVar(fs, useLink, "link")
 	pos, err := c.parse(fs, args)
 	if err != nil {
 		return err
@@ -45,6 +50,10 @@ func cmdAdd(c *ctx, args []string) error {
 		return usage("add", `expected: atask add "<title>"`)
 	}
 	labels, err := item.ParseLabels(*labelArgs)
+	if err != nil {
+		return err
+	}
+	links, err := parseLinks(*linkArgs)
 	if err != nil {
 		return err
 	}
@@ -57,11 +66,24 @@ func cmdAdd(c *ctx, args []string) error {
 	}
 	id, err := c.items().Add(context.Background(), item.AddInput{
 		Title: pos[0], Body: text, Status: *status, Assignee: *assignee, Priority: priority, Labels: labels, Thread: *thread,
+		Due: *due, Links: links,
 	})
 	if err != nil {
 		return err
 	}
 	return c.printID(id)
+}
+
+func parseLinks(args []string) ([]store.Link, error) {
+	var out []store.Link
+	for _, a := range args {
+		l, err := item.ParseLink(a)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, l)
+	}
+	return out, nil
 }
 
 func cmdPost(c *ctx, args []string) error {
@@ -127,12 +149,17 @@ func cmdLs(c *ctx, args []string) error {
 	all := fs.Bool("all", false, "finished items too")
 	closed := fs.Bool("closed", false, "only finished items")
 	since := fs.String("since", "", "only items updated at or after this time (yyyy-MM-dd or ISO 8601)")
-	grep := fs.String("grep", "", "only items with this text in the title or description")
+	grep := fs.String("grep", "", "only items with this text in the title, description, report or links")
+	dueBy := fs.String("due-by", "", "only items due on or before this day (yyyy-MM-dd or today)")
+	sortBy := fs.String("sort", "", "due: the earliest due date first, items without one last")
 	pos, err := c.parse(fs, args)
 	if err != nil {
 		return err
 	}
 	set := given(fs)
+	if *dueBy == "today" {
+		*dueBy = c.app.Now().Format(time.DateOnly)
+	}
 	switch {
 	case len(pos) != 0:
 		return usage("ls", "ls takes no positional arguments")
@@ -142,12 +169,16 @@ func cmdLs(c *ctx, args []string) error {
 		return usage("ls", "use either --thread or --mine")
 	case *since != "" && !item.ValidSince(*since):
 		return usage("ls", "--since takes yyyy-MM-dd or an ISO 8601 time like 2006-01-02T15:04:05+09:00")
+	case set["due-by"] && !item.ValidDay(*dueBy):
+		return usage("ls", "--due-by takes yyyy-MM-dd or today")
+	case set["sort"] && *sortBy != "due":
+		return usage("ls", "--sort takes due")
 	case set["who"] && !slices.Contains(config.WhoValues, *who):
 		return usage("ls", "--who takes "+strings.Join(config.WhoValues, ", "))
 	case set["who"] && (set["a"] || set["assignee"]):
 		return usage("ls", "use either -a or --who")
 	}
-	f := store.Filter{Since: *since, Grep: *grep}
+	f := store.Filter{Since: *since, Grep: *grep, DueBy: *dueBy, ByDue: set["sort"]}
 	switch {
 	case set["s"] || set["status"]:
 		for _, s := range strings.Split(*status, ",") {
@@ -202,7 +233,7 @@ func cmdLs(c *ctx, args []string) error {
 		return writeJSON(c.stdout, list)
 	case "tsv":
 		for _, it := range list {
-			writeTSV(c.stdout, itemRow(it)...)
+			writeTSV(c.stdout, slices.Concat(itemRow(it), extraRow(it))...)
 		}
 	default:
 		for _, it := range list {
@@ -247,7 +278,7 @@ func cmdShow(c *ctx, args []string) error {
 			Comments []store.Comment `json:"comments"`
 		}{it, comments})
 	case "tsv":
-		writeTSV(c.stdout, append(itemRow(it), it.Body, it.Report)...)
+		writeTSV(c.stdout, slices.Concat(itemRow(it), []string{it.Body, it.Report}, extraRow(it))...)
 		return nil
 	}
 	w := c.stdout
@@ -263,6 +294,10 @@ func cmdShow(c *ctx, args []string) error {
 	}
 	field("labels", strings.Join(it.Labels, ", "))
 	field("thread", it.Thread)
+	field("due", it.Due)
+	for _, l := range it.Links {
+		field("link", l.String())
+	}
 	field("created", it.CreatedAt)
 	field("updated", it.UpdatedAt)
 	field("closed", deref(it.ClosedAt))
@@ -291,6 +326,9 @@ func cmdEdit(c *ctx, args []string) error {
 	labelArgs := listVar(fs, "labels to add, as a,b or by repeating the flag", "l", "label")
 	unlabelArgs := listVar(fs, "labels to remove", "unlabel")
 	thread := fs.String("thread", "", useThread+` ("" clears it)`)
+	due := fs.String("due", "", useDue+` ("" clears it)`)
+	linkArgs := listVar(fs, useLink+"; one that is there gets the new name", "link")
+	unlinkArgs := listVar(fs, "URL of a link to remove; repeat the flag for more", "unlink")
 	pos, err := c.parse(fs, args)
 	if err != nil {
 		return err
@@ -342,9 +380,15 @@ func cmdEdit(c *ctx, args []string) error {
 			}
 		}
 	}
-	if in.Title == nil && in.Body == nil && in.Status == nil && in.Assignee == nil && in.Priority == nil &&
-		in.Thread == nil && len(in.AddLabels) == 0 && len(in.RemoveLabels) == 0 {
-		return usage("edit", "nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --unlabel, --thread")
+	if set["due"] {
+		in.Due = due
+	}
+	if in.AddLinks, err = parseLinks(*linkArgs); err != nil {
+		return err
+	}
+	in.RemoveLinks = *unlinkArgs
+	if in.Empty() {
+		return usage("edit", "nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --unlabel, --thread, --due, --link, --unlink")
 	}
 	if err := c.open(); err != nil {
 		return err

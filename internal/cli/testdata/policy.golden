@@ -145,6 +145,8 @@ $ ATASK_ROLE=lead ATASK_THREAD=web__login atask show 4 --format json
     "done"
   ],
   "thread": "web__login",
+  "due": "",
+  "links": [],
   "created_at": "2026-01-02T03:17:00+09:00",
   "updated_at": "2026-01-02T03:18:00+09:00",
   "closed_at": "2026-01-02T03:18:00+09:00",
