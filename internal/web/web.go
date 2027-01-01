@@ -334,8 +334,6 @@ func (s *Server) board(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, b)
 }
 
-// workMap is GET /api/map: every unfinished item and the ones done in the last
-// days, each in its column of the Map view.
 func (s *Server) workMap(w http.ResponseWriter, r *http.Request) {
 	svc := s.opt.Items()
 	m, err := item.LoadMap(r.Context(), s.opt.Store, svc.Config, svc.Now())

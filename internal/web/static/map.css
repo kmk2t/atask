@@ -157,7 +157,6 @@
   @keyframes m-pulse { 50% { opacity: 0.35; } }
 }
 
-/* The map takes the whole width; the item slides over its right side. */
 @media (width >= 900px) {
   .app:has(#map:not([hidden])) {
     grid-template-columns: 180px minmax(0, 1fr);

@@ -9,10 +9,10 @@ const CELLS = 30;
 const MOVING_MS = 60 * 60 * 1000;
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 const LIVE_ORDER = ['people', 'progress', 'answers', 'held', 'later'];
-// Values of who= that are not a holder of config.toml.
 const PEOPLE = '~people';
 const NOBODY = '~nobody';
 const PARKED = '~parked';
+const isAgent = (who) => ![PEOPLE, NOBODY, PARKED].includes(who);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 let data = null;
@@ -61,10 +61,10 @@ function holderInfo(key) {
 
 const peopleNames = () => data.holders.filter((h) => h.kind === 'person').map((h) => holderName(h.key)).join(', ');
 
-// areaLabels are the labels the cards of the map stand for: the ones of the
-// label group, or without groups the ones that atask itself does not use.
+const isOwnLabel = (l) => l.kind === 'names' || l.kind === 'any';
+
 function areaLabels(group) {
-  return data.labels.filter((l) => (group ? l.group === group : l.kind === 'names' || l.kind === 'any'));
+  return data.labels.filter((l) => (group ? l.group === group : isOwnLabel(l)));
 }
 
 const groupOf = (ctx) => (data.groups.some((g) => g.name === ctx.state.group) ? ctx.state.group : data.groups[0]?.name ?? null);
@@ -136,10 +136,10 @@ function holders(ctx, items) {
       const info = holderInfo(k);
       const names = [...new Set(list.map((it) => it.assignee).filter(Boolean))];
       return el('a', { class: 'm-card', href: ctx.mapHref({ who: k }) },
-        el('div', { class: 'm-card-h' }, avatar(k.startsWith('~') ? '' : info.name),
+        el('div', { class: 'm-card-h' }, avatar(isAgent(k) ? info.name : ''),
           el('div', {}, el('h3', { text: info.name }), el('p', { class: 'dim m-two', title: info.desc, text: info.desc })),
           el('b', { class: 'm-num', text: String(list.length) })),
-        !k.startsWith('~') && names.length > 1 && el('p', { class: 'm-names dim m-cut', text: names.map(shortName).join(', ') }),
+        isAgent(k) && names.length > 1 && el('p', { class: 'm-names dim m-cut', text: names.map(shortName).join(', ') }),
         counts(list), latest(list));
     })),
   ];
@@ -336,8 +336,6 @@ function head(ctx, scope) {
 
 const cardRects = (body) => new Map([...body.querySelectorAll('.m-it')].map((e) => [e.dataset.id, e.getBoundingClientRect()]));
 
-// slide moves the cards from where they were; a card that changed its column
-// tilts on the way.
 function slide(body, before) {
   const moves = [];
   for (const e of body.querySelectorAll('.m-it')) {
@@ -388,8 +386,6 @@ function draw(ctx) {
   openedFrom = null;
 }
 
-// grow opens a board out of the card that was selected, and brings the map
-// back from a little closer.
 function grow(page, scope) {
   const at = page.getBoundingClientRect();
   const box = openedFrom;
@@ -440,6 +436,5 @@ export function init(ctx) {
     if (e.target.matches('input, textarea, select')) return;
     ctx.go({ item: null });
   });
-  // The texts tell how long ago things were.
   setInterval(redraw, 60 * 1000);
 }

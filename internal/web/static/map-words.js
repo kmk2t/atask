@@ -1,5 +1,3 @@
-// The words of the Map view, in English and Japanese. Names from the database
-// and config.toml (labels, statuses, assignees) are shown as they are.
 const n1 = (n, one, many = one + 's') => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 
 const WORDS = {
@@ -176,7 +174,6 @@ export function switchLanguage() {
   try {
     localStorage.setItem(KEY, lang);
   } catch {
-    // kept for this page only
   }
 }
 

@@ -8,16 +8,6 @@ import (
 	"github.com/kmk2t/atask/internal/store"
 )
 
-// Relations between items are written in the description, one line each:
-//
-//   - part of: atask-<n>
-//   - blocked by: atask-<n>, T2
-//
-// (ブロック: is read like blocked by:.) The list mark is optional, the case
-// does not matter and the colon may be full width. "part of" takes the number
-// right after the colon. "blocked by" takes every atask-N on the line, and the
-// ticket names (T2, API-3) outside parentheses; a name is looked up among the
-// items with the same parent, by the first word of the title.
 var (
 	partOfLine    = regexp.MustCompile(`(?im)^[ \t]*(?:[-*+][ \t]+)?part of[ \t]*[:：][ \t]*atask-([0-9]+)`)
 	blockedByLine = regexp.MustCompile(`(?im)^[ \t]*(?:[-*+][ \t]+)?(?:blocked by|ブロック)[ \t]*[:：][ \t]*(.*)$`)
@@ -40,8 +30,6 @@ func ParentOf(body string) int64 {
 	return id
 }
 
-// blockersIn lists the item numbers and the ticket names on the "blocked by"
-// lines of a description.
 func blockersIn(body string) (ids []int64, names []string) {
 	for _, m := range blockedByLine.FindAllStringSubmatch(body, -1) {
 		if noBlocker.MatchString(m[1]) {
@@ -67,11 +55,9 @@ type ChildCount struct {
 
 type relations struct {
 	children map[int64]*ChildCount
-	tickets  map[int64]map[string][]int64 // parent, ticket name, items
+	tickets  map[int64]map[string][]int64
 }
 
-// newRelations reads the relations from every item that may have a parent,
-// finished ones too.
 func newRelations(items []store.Item) relations {
 	r := relations{children: map[int64]*ChildCount{}, tickets: map[int64]map[string][]int64{}}
 	for _, it := range items {
@@ -101,8 +87,6 @@ func newRelations(items []store.Item) relations {
 	return r
 }
 
-// blockers lists the items the description waits for, in the order written,
-// each once. Names that no item with the same parent has are left out.
 func (r relations) blockers(it store.Item) []int64 {
 	ids, names := blockersIn(it.Body)
 	if parent := ParentOf(it.Body); parent != 0 {

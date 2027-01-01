@@ -9,22 +9,17 @@ import (
 	"github.com/kmk2t/atask/internal/store"
 )
 
-// Columns of the map. SectionPeople, SectionAnswers and SectionProgress are
-// the board's sections; the map takes the items a coordinator holds out of
-// "progress", and shows what the board only counts.
 const (
 	ColumnLater    = "later"    // parked, or open with nobody
 	ColumnHeld     = "held"     // open with a coordinator: to hand out or to decide
 	ColumnFinished = "finished" // done in the last MapDays days
 )
 
-// MapColumns are the columns in the order the page shows them.
 var MapColumns = []string{ColumnLater, ColumnHeld, SectionProgress, SectionAnswers, SectionPeople, ColumnFinished}
 
 // MapDays is how many days of finished items the map has, today included.
 const MapDays = 7
 
-// Kinds of holder.
 const (
 	HolderPerson      = "person"
 	HolderCoordinator = "coordinator"
@@ -32,7 +27,7 @@ const (
 )
 
 // WorkMap is every unfinished item (parked ones too) and the ones done in the
-// last days, each in its column, with what the page needs to draw them.
+// last days except reports, each in its column.
 type WorkMap struct {
 	Now     string              `json:"now"`
 	Columns []string            `json:"columns"`
@@ -72,7 +67,6 @@ type MapRef struct {
 	Title string `json:"title"`
 }
 
-// MapWork is what the thread of an item in progress tells about it.
 type MapWork struct {
 	ActiveAt string      `json:"active_at"` // the last change in the thread
 	LastPost *ThreadPost `json:"last_post"`
@@ -105,9 +99,6 @@ func ColumnOf(cfg config.Config, it store.Item) string {
 	return ""
 }
 
-// isReport tells a report from work: an item atask post filed as something
-// other than open. (A preset filed as open, such as a problem found on the
-// way, is work to do.)
 func isReport(cfg config.Config, it store.Item) bool {
 	p, ok := cfg.Preset(PostKind(cfg, it))
 	return ok && p.Status != config.StatusOpen
@@ -128,7 +119,6 @@ func holderOf(cfg config.Config, assignee string) MapHolder {
 	return h
 }
 
-// LoadMap reads the map as of now.
 func LoadMap(ctx context.Context, st *store.Store, cfg config.Config, now time.Time) (WorkMap, error) {
 	m := WorkMap{Now: now.Format(time.RFC3339), Columns: MapColumns, Items: []MapItem{}, Days: []DayCount{},
 		Holders: []MapHolder{}, Groups: []config.LabelGroup{}, Labels: []config.LabelInfo{}}

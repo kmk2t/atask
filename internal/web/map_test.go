@@ -153,7 +153,6 @@ func TestMapColumns(t *testing.T) {
 	}
 }
 
-// Who coordinates comes from the config only.
 func TestMapCoordinator(t *testing.T) {
 	fixed := "[assignees.names]\nboss = { desc = \"hands out\" }\nhand = { desc = \"works\" }\n"
 	for name, c := range map[string]struct {
@@ -178,15 +177,15 @@ func TestMapCoordinator(t *testing.T) {
 func TestMapRelations(t *testing.T) {
 	part := "- part of: atask-1\n"
 	srv := boardServer(t, mapConfig, []item.AddInput{
-		{Title: "the whole"},                                   // 1
-		{Title: "T1. first", Status: "done", Body: part},       // 2
-		{Title: "T2. second", Body: part + "- Blocked by: T1"}, // 3
-		{Title: "T3. third", Status: "backlog", Body: part + "- ブロック: T1、T2（T9 のあと）"},                                     // 4
-		{Title: "T4. fourth", Status: "cancelled", Body: part},                                                            // 5
-		{Title: "T5. fifth", Body: "Part of： atask-1 (see atask-3)\nblocked by: atask-3, atask-2"},                        // 6
-		{Title: "T6. sixth", Body: part + "* ブロック: なし（atask-3 とは別）"},                                                      // 7
-		{Title: "apart", Body: "see part of: atask-1 in the text\nblocked by: T2\nblocked by: atask-9 itself, atask-99"}, // 8
-		{Title: "own", Body: "part of: atask-9\nblocked by: atask-9"},                                                     // 9
+		{Title: "the whole"},
+		{Title: "T1. first", Status: "done", Body: part},
+		{Title: "T2. second", Body: part + "- Blocked by: T1"},
+		{Title: "T3. third", Status: "backlog", Body: part + "- ブロック: T1、T2（T9 のあと）"},
+		{Title: "T4. fourth", Status: "cancelled", Body: part},
+		{Title: "T5. fifth", Body: "Part of： atask-1 (see atask-3)\nblocked by: atask-3, atask-2"},
+		{Title: "T6. sixth", Body: part + "* ブロック: なし（atask-3 とは別）"},
+		{Title: "apart", Body: "see part of: atask-1 in the text\nblocked by: T2\nblocked by: atask-9 itself, atask-99"},
+		{Title: "own", Body: "part of: atask-9\nblocked by: atask-9"},
 	})
 	_, got := loadMap(t, srv)
 	if c := got["the whole"].Children; c == nil || c.Total != 5 || c.Done != 1 {
@@ -195,20 +194,20 @@ func TestMapRelations(t *testing.T) {
 	if got["own"].Children != nil || got["apart"].Parent != 0 || got["T5. fifth"].Parent != 1 {
 		t.Errorf("parents: own %+v, apart %+v, T5 %+v", got["own"], got["apart"], got["T5. fifth"])
 	}
-	for title, want := range map[string][]int64{
-		"T2. second": nil, "T3. third": {3}, "T5. fifth": {3}, "T6. sixth": nil, "apart": {9}, "own": nil,
+	for title, want := range map[string]string{
+		"T2. second": "", "T3. third": "T2. second", "T5. fifth": "T2. second", "T6. sixth": "", "apart": "own", "own": "",
 	} {
-		var ids []int64
+		var blockers []string
 		for _, b := range got[title].BlockedBy {
-			ids = append(ids, b.ID)
+			blockers = append(blockers, b.Title)
 		}
-		if !slices.Equal(ids, want) {
-			t.Errorf("%q is blocked by %v, want %v", title, ids, want)
+		if s := strings.Join(blockers, ", "); s != want {
+			t.Errorf("%q is blocked by %q, want %q", title, s, want)
 		}
 	}
 
 	ctx := context.Background()
-	if _, err := srv.opt.Items().Done(ctx, 3, item.CloseInput{}); err != nil {
+	if _, err := srv.opt.Items().Done(ctx, got["T2. second"].ID, item.CloseInput{}); err != nil {
 		t.Fatal(err)
 	}
 	_, got = loadMap(t, srv)
@@ -220,9 +219,6 @@ func TestMapRelations(t *testing.T) {
 	}
 }
 
-// A title is text: the API sends it escaped, and the page has no way to turn
-// a string into elements (TestPage looks at every script for innerHTML, and
-// the CSP refuses it).
 func TestMapTitleIsText(t *testing.T) {
 	title := `<img src=x onerror="alert(1)"><b>bold</b>`
 	srv := boardServer(t, mapConfig, []item.AddInput{{Title: title, Assignee: "user"}})
