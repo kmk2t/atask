@@ -50,11 +50,15 @@ atask done 12 -m "published"                # or: atask cancel 12 -m "not needed
 | Command | What it does |
 |---------|--------------|
 | `atask add <title>` | add an item and print its number |
-| `atask ls` | list unfinished items, most urgent first; filter with `-s`, `-a`, `-l`, `--thread`, `--mine`, `--since`, `--grep` |
+| `atask ls` | list unfinished items, most urgent first; filter with `-s`, `-a`, `-l`, `--thread`, `--mine`, `--since`, `--grep`, `--due-by` |
 | `atask show <n>` | one item in full, with its comments |
-| `atask edit <n>` | change its title, description, status, assignee, priority, labels or thread |
+| `atask edit <n>` | change its title, description, status, assignee, priority, labels, thread, due date (`--due`) or links (`--link`, `--unlink`) |
 | `atask done <n>... [-m <note>]` | finish it (several numbers: one note for all). `atask cancel <n>... -m <reason>` closes as not done; `atask reopen <n>` opens it again |
 | `atask comment <n> <text>` | add a comment: an answer, a progress note |
+
+An item can have one due date (`--due 2027-01-08`, the day to have it done by or to look at it again) and any
+number of links (`--link 'https://github.com/example/web/pull/19 PR 19'`), on `add` and on `edit`.
+`atask ls --due-by today` lists what is due or overdue ([details](docs/en/items.md#due-date)).
 
 `atask report <n> <text>` records what was done on an item (pull requests and releases as URLs, findings) in
 words that can go outside as they are: before it is written it is checked for item numbers, `#12`, thread names,
@@ -255,11 +259,15 @@ atask done 12 -m "公開した"                 # やめるときは atask cance
 | コマンド | すること |
 |----------|----------|
 | `atask add <題名>` | 項目を足して番号を出す |
-| `atask ls` | 終わっていない項目を、急ぐものから。絞り込みは `-s`・`-a`・`-l`・`--thread`・`--mine`・`--since`・`--grep` |
+| `atask ls` | 終わっていない項目を、急ぐものから。絞り込みは `-s`・`-a`・`-l`・`--thread`・`--mine`・`--since`・`--grep`・`--due-by` |
 | `atask show <番号>` | 1 件の全部（説明とコメント） |
-| `atask edit <番号>` | 題名・説明・ステータス・担当者・優先度・ラベル・thread を直す |
+| `atask edit <番号>` | 題名・説明・ステータス・担当者・優先度・ラベル・thread・期日（`--due`）・リンク（`--link`・`--unlink`）を直す |
 | `atask done <番号>... [-m <メモ>]` | 終わらせる（番号を複数渡すと同じメモで閉じる）。やめたものは `atask cancel <番号>... -m <理由>`、戻すのは `atask reopen <番号>` |
 | `atask comment <番号> <本文>` | コメントを足す（返事・経過のメモ） |
+
+項目には、期日を 1 つ（`--due 2027-01-08`。その日までに終わらせる日、または見直す日）と、リンクを何本でも
+（`--link 'https://github.com/example/web/pull/19 PR 19'`）付けられます。`add` でも `edit` でも付けられます。
+`atask ls --due-by today` は、期日が来たもの・過ぎたものを出します（[詳しく](docs/ja/items.md#期日)）。
 
 `atask report <番号> <本文>` は、その項目で何をしたか（PR・Release の URL・調べたこと）を、そのまま外に出せる形で残します。
 書く前に、項目番号・`#12` の形・thread 名・ローカルのパスなどが無いかを調べ、あれば書きません。`atask report <番号>` で出して、

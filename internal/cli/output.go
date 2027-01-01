@@ -31,11 +31,14 @@ func writeTSV(w io.Writer, fields ...string) {
 }
 
 // itemRow is the tsv form of an item. The columns are fixed:
-// id status priority title assignee labels thread created_at updated_at closed_at
+// id status priority title assignee labels thread created_at updated_at closed_at;
+// what was added later (extraRow) comes at the end of a line.
 func itemRow(it store.Item) []string {
 	return []string{strconv.FormatInt(it.ID, 10), it.Status, strconv.Itoa(it.Priority), it.Title, it.Assignee,
 		strings.Join(it.Labels, ","), it.Thread, it.CreatedAt, it.UpdatedAt, deref(it.ClosedAt)}
 }
+
+func extraRow(it store.Item) []string { return []string{it.Due, store.JoinLinks(it.Links)} }
 
 // titleWidth is where the list cuts a title, in characters.
 const titleWidth = 60
@@ -57,6 +60,9 @@ func itemLine(it store.Item, withThread bool) string {
 	b.WriteString(string(title))
 	for _, l := range it.Labels {
 		b.WriteString(" +" + l)
+	}
+	if it.Due != "" {
+		b.WriteString(" due:" + it.Due)
 	}
 	if it.Assignee != "" {
 		b.WriteString(" @" + it.Assignee)

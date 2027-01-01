@@ -149,9 +149,9 @@ atask-7       Cleared
 atask-4       Nobody has it
 
 $ atask ls --who nobody --all --format tsv
-1	open	0	Anything goes				2026-01-02T03:05:00+09:00	2026-01-02T03:13:00+09:00	
-7	open	0	Cleared				2026-01-02T03:12:00+09:00	2026-01-02T03:12:00+09:00	
-4	open	0	Nobody has it				2026-01-02T03:09:00+09:00	2026-01-02T03:09:00+09:00	
+1	open	0	Anything goes				2026-01-02T03:05:00+09:00	2026-01-02T03:13:00+09:00			
+7	open	0	Cleared				2026-01-02T03:12:00+09:00	2026-01-02T03:12:00+09:00			
+4	open	0	Nobody has it				2026-01-02T03:09:00+09:00	2026-01-02T03:09:00+09:00			
 
 $ atask ls --who robots
 ! atask: --who takes people, agents, nobody

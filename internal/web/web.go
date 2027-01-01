@@ -1,7 +1,8 @@
 // Package web serves atask in a browser on this machine: the list of items,
 // one item with its comments, and the writes `atask ui` had (done, comment,
-// status, priority and labels). Writes go through item.Service, the same path as the
-// commands, so the policy, the guard labels and the daily backup apply.
+// status, priority and labels), the due date and the links. Writes go through
+// item.Service, the same path as the commands, so the policy, the guard labels
+// and the daily backup apply.
 //
 // ServeHTTP is for 127.0.0.1. Every request must name this server in its Host
 // header (against DNS rebinding), and a write must be a JSON POST that carries
@@ -143,6 +144,8 @@ func New(ctx context.Context, opt Options) (*Server, error) {
 	mux.HandleFunc("POST /api/items/{id}/status", s.write(s.status))
 	mux.HandleFunc("POST /api/items/{id}/priority", s.write(s.priority))
 	mux.HandleFunc("POST /api/items/{id}/labels", s.write(s.labels))
+	mux.HandleFunc("POST /api/items/{id}/due", s.write(s.due))
+	mux.HandleFunc("POST /api/items/{id}/links", s.write(s.links))
 	s.mux = mux
 	return s, nil
 }
@@ -349,7 +352,17 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	f := store.Filter{Grep: strings.TrimSpace(q.Get("q")), Since: since, ClosedSince: closedSince}
+	dueBy := q.Get("due_by")
+	if dueBy != "" && !item.ValidDay(dueBy) {
+		writeError(w, http.StatusBadRequest, "due_by takes yyyy-MM-dd", "")
+		return
+	}
+	sortBy := q.Get("sort")
+	if sortBy != "" && sortBy != "due" {
+		writeError(w, http.StatusBadRequest, "sort takes due", "")
+		return
+	}
+	f := store.Filter{Grep: strings.TrimSpace(q.Get("q")), Since: since, ClosedSince: closedSince, DueBy: dueBy, ByDue: sortBy == "due"}
 	switch st := q.Get("status"); st {
 	case "", "unfinished":
 		f.Statuses = []string{config.StatusOpen, config.StatusWaiting, config.StatusReview}
@@ -615,6 +628,33 @@ func (s *Server) labels(ctx context.Context, svc *item.Service, id int64, body j
 		return false, errs.New(errs.Usage, "", "give labels to add or to remove")
 	}
 	return svc.Edit(ctx, id, item.EditInput{AddLabels: add, RemoveLabels: remove})
+}
+
+func (s *Server) due(ctx context.Context, svc *item.Service, id int64, body json.RawMessage) (bool, error) {
+	var in struct {
+		Due *string `json:"due"`
+	}
+	if err := decode(body, &in); err != nil {
+		return false, err
+	}
+	if in.Due == nil {
+		return false, errs.New(errs.Usage, "", `give the due date as yyyy-MM-dd ("" takes it off)`)
+	}
+	return svc.Edit(ctx, id, item.EditInput{Due: in.Due})
+}
+
+func (s *Server) links(ctx context.Context, svc *item.Service, id int64, body json.RawMessage) (bool, error) {
+	var in struct {
+		Add    []store.Link `json:"add"`
+		Remove []string     `json:"remove"`
+	}
+	if err := decode(body, &in); err != nil {
+		return false, err
+	}
+	if len(in.Add) == 0 && len(in.Remove) == 0 {
+		return false, errs.New(errs.Usage, "", "give links to add or to remove")
+	}
+	return svc.Edit(ctx, id, item.EditInput{AddLinks: in.Add, RemoveLinks: in.Remove})
 }
 
 func pathID(w http.ResponseWriter, r *http.Request) (int64, bool) {

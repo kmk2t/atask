@@ -19,8 +19,8 @@ import (
 
 // SchemaVersion is the user_version of a database this version reads and
 // writes. Versions 1 to 4 are the 0.x format (todos, entries, tickets …);
-// 5 and 6 are moved by Upgrade.
-const SchemaVersion = 7
+// 5 to 7 are moved by Upgrade.
+const SchemaVersion = 8
 
 const schemaItems = `
 CREATE TABLE %s (
@@ -35,7 +35,9 @@ CREATE TABLE %s (
   created_at TEXT NOT NULL,                 -- local time, ISO 8601
   updated_at TEXT NOT NULL,
   closed_at  TEXT,
-  report     TEXT NOT NULL DEFAULT ''       -- what was done, in words that can go outside
+  report     TEXT NOT NULL DEFAULT '',      -- what was done, in words that can go outside
+  due        TEXT NOT NULL DEFAULT '',      -- yyyy-MM-dd
+  links      TEXT NOT NULL DEFAULT ''       -- one per line: the URL, then a space and the name if it has one
 );`
 
 const schemaItemIndexes = `

@@ -8,7 +8,7 @@ session, a request for approval and a report that work is finished are all items
 **status** (what kind of turn it is) and the **assignee** (whose turn it is).
 
 - [Fields](#fields)
-- [Status](#status) · [Assignee](#assignee) · [Priority](#priority) · [Labels](#labels) · [Thread](#thread)
+- [Status](#status) · [Assignee](#assignee) · [Priority](#priority) · [Labels](#labels) · [Thread](#thread) · [Due date](#due-date) · [Links](#links)
 - [Comments](#comments) · [Report](#report) · [Times](#times) · [What is never done](#what-is-never-done)
 
 ## Fields
@@ -23,6 +23,8 @@ session, a request for approval and a report that work is finished are all items
 | priority | `priority` | `0` (none) or a number from 1 up; the smaller, the higher | `-p` (`edit -p 0` removes it) |
 | labels | `labels` | Any number of one-word labels, kept sorted and unique | `add -l`, `edit -l` / `--unlabel` |
 | thread | `thread` | A name without tabs or newlines; may be empty | `--thread` (`edit --thread ""` clears it), `post` |
+| due date | `due` | A day, `yyyy-MM-dd`; may be empty | `--due` (`edit --due ""` clears it) |
+| links | `links` | Any number of http or https addresses, each once, with a short name or without; in the order they were added | `add --link`, `edit --link` / `--unlink` |
 | created, updated, closed | `created_at`, `updated_at`, `closed_at` | Local time with the UTC offset; `closed_at` only while the item is `done` or `cancelled` | by atask |
 | report | `report` | Free text that can go outside as it is (checked before it is written); may be empty | `report` |
 
@@ -260,6 +262,34 @@ thread:    other__thread
 
 A thread is not created or closed: it exists as long as an item names it. Session managers ask about a thread
 with [`awaiting`, `counts`, `open-count` and `keep`](scripting.md#commands-for-session-managers).
+
+## Due date
+
+An item can have one due date, a day without a time (`--due 2027-01-08`). It is the day to have the item done
+by, or the day to look at it again, such as "wait a week before taking this update" or "see whether the limit
+is back"; the title or the description says which.
+
+- `atask ls --due-by today` lists the unfinished items whose day has come or gone by, and `--sort due` puts the
+  earliest first ([ls](commands.md#ls)).
+- Nothing happens by itself on that day: atask sends no reminder and changes no status, and the usual order of
+  `atask ls` stays as it is.
+- `atask ls` shows it as `due:2027-01-08`.
+
+## Links
+
+An item can have any number of links: the pull request, the run, the commit, the document it is about. A link is
+an address and, if you like, a short name:
+
+```sh
+atask edit 12 --link 'https://github.com/example/web/pull/19 PR 19' --link https://example.com/notes
+atask edit 12 --unlink https://example.com/notes
+```
+
+- Only `http` and `https` addresses are taken, so a page may show a link as it is; `javascript:`, `file:` and the
+  like are refused. So is an address with a user name or a password in it (`https://name:password@…`).
+- Each address is there once. Adding it again with another name changes the name.
+- Links are for finding things. What was done goes into the [report](#report), which is checked for words that
+  must not go outside; links are not.
 
 ## Comments
 

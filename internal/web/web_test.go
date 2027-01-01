@@ -170,10 +170,12 @@ func TestRefusesCrossSiteWrites(t *testing.T) {
 		"no content type": http.StatusUnsupportedMediaType,
 	}
 	for name, change := range cases {
-		for _, path := range []string{"/api/items/1/done", "/api/items/1/comment", "/api/items/1/report", "/api/items/1/status", "/api/items/1/priority"} {
+		for _, path := range []string{"/api/items/1/done", "/api/items/1/comment", "/api/items/1/report", "/api/items/1/status", "/api/items/1/priority",
+			"/api/items/1/due", "/api/items/1/links"} {
 			body := map[string]string{
 				"/api/items/1/done": `{"note":"x"}`, "/api/items/1/comment": `{"body":"x"}`, "/api/items/1/report": `{"body":"x"}`,
 				"/api/items/1/status": `{"status":"review"}`, "/api/items/1/priority": `{"priority":9}`,
+				"/api/items/1/due": `{"due":"2026-12-24"}`, "/api/items/1/links": `{"add":[{"url":"https://example.com/"}]}`,
 			}[path]
 			r := writeReq(path, body)
 			change(r)
@@ -188,7 +190,7 @@ func TestRefusesCrossSiteWrites(t *testing.T) {
 		}
 	}
 	it := f.item(1)
-	if it.Status != "open" || it.Priority != 2 || it.Report != "" || f.backups != 0 {
+	if it.Status != "open" || it.Priority != 2 || it.Report != "" || it.Due != "" || len(it.Links) != 0 || f.backups != 0 {
 		t.Fatalf("something was written: %+v, backups %d", it, f.backups)
 	}
 	if c, _ := f.st.Comments(context.Background(), 1); len(c) != 0 {
