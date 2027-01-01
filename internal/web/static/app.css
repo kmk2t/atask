@@ -72,7 +72,7 @@ code { font-family: var(--mono); font-size: 0.85em; }
 
 .tabs {
   position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--surface); border-block-start: 1px solid var(--line);
   padding-block-end: env(safe-area-inset-bottom, 0px);
   padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));

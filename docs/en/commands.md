@@ -617,10 +617,10 @@ $ atask web
 atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
 ```
 
-The page has four views, **Now**, **Timeline**, **Items** and **Labels** (the tabs: at the bottom on a phone, on
-the left on a wide screen), and one item beside them. It opens on Now when [`[assignees]`](configuration.md#assignees)
-has a person (`kind = "person"`), else on Items; `#view=now`, `#view=timeline`, `#view=items` and `#view=labels` in
-the address choose one. Older addresses
+The page has five views, **Now**, **Map**, **Timeline**, **Items** and **Labels** (the tabs: at the bottom on a phone,
+on the left on a wide screen), and one item beside them. It opens on Now when [`[assignees]`](configuration.md#assignees)
+has a person (`kind = "person"`), else on Items; `#view=now`, `#view=map`, `#view=timeline`, `#view=items` and
+`#view=labels` in the address choose one. Older addresses
 still work: `#view=board` opens Now, `#view=list` opens Items, and an address with only filters, such as a
 bookmark of `#assignee=user`, opens Items with them. On a phone the item takes the whole screen, and Back returns
 to the list where it was.
@@ -637,6 +637,25 @@ to the list where it was.
   - **The rest**: the open items each agent has, the open items nobody has, and the parked ones, as counts that
     open Items filtered to them.
   - **Latest**: the last six things that happened today (as in Days, below), and **Open the timeline**.
+- **Map**: all the work on one screen, then as a board of columns. It only shows; a card opens the item, where the
+  writes are. In English or Japanese (the browser's language, or the button at the top; the browser remembers it).
+  - **The map**: how many items are moving, unfinished, and finished in the last 7 days (with a bar per day); the
+    people and how many items wait for them; a card for each fixed agent name, for each shape of
+    [`[assignees]`](configuration.md#assignees) (all its sessions together), for the items nobody has and for the
+    parked ones; and a card for each label of a label group (without groups, for each label in use), the 9 with
+    the most first. A card opens its board; **All items** opens the board of everything, and the search box the
+    board of what it finds (number, title, assignee, thread, labels).
+  - **The board**: one column per state, on a phone one at a time. **Not started**: parked, or open with nobody.
+    **With the coordinator**: open items of a [coordinator](configuration.md#assignees). **In progress**: open
+    items of the other agents. **Waiting for an answer**: waiting and review items of agents and of nobody.
+    **Waiting for people**: what a person has to do or answer. **Finished**: done in the last 7 days; reports
+    filed as done or waiting (by [`post`](#post)) are left out. A column shows 40, then "Show more".
+  - **A card** says since when it is in its state (its last change), and the kind of report it is. In progress, it
+    has the last report of its thread, and **Moving** when something changed in the thread within the last hour,
+    it is not blocked and no report of the thread waits for an answer; else who the thread waits for, or how long it has
+    been quiet. An item with [parts](items.md#parts-and-blockers) has "1 of 4 done"; one with unfinished
+    blockers is marked **Blocked by**.
+  - `#view=map&all=1`, `#view=map&label=web` and `#view=map&q=login` open a board.
 - **Timeline**: what happened, read two ways.
   - **Threads**: the threads with something unfinished or updated today, as the cards of Now, with a box to
     filter them by name. A thread opens as one line from top to bottom: each item when it was made (its kind,

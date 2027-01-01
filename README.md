@@ -65,7 +65,7 @@ Text for people writes an item number as `atask-12` (`ls`, `show`, errors, `atas
 GitHub pull request or issue (`#12`). `<n>` may be `atask-12` or `12`; what scripts read (the number `add` prints,
 `tsv`, `json`) stays the bare number.
 
-To see the same in a browser, run `atask web`: **Now** (whose turn it is, and the threads at work), **Timeline**
+To see the same in a browser, run `atask web`: **Now** (whose turn it is, and the threads at work), **Map** (all the work on one screen, then a board with a column per state), **Timeline**
 (one thread from start to end with the waits in it, or what happened each day), **Items**
 (the list with filters, grouped by status, assignee or a label group), **Labels** (a table of the unfinished items by label and status), one item with its report and comments,
 and answer, done, comment, adding to the report, status, priority and labels, on 127.0.0.1 only. `atask web --lan` also prints a URL (with a password of this run
@@ -268,7 +268,7 @@ GitHub の PR・issue の背景にそのまま使えます（[詳しく](docs/ja
 人が読む出力（`ls`・`show`・エラー・`atask web`）は項目の番号を `atask-12` と書きます。GitHub の PR・issue の番号（`#12`）と
 取り違えないためです。`<番号>` は `atask-12` でも `12` でも。スクリプトが読む出力（`add` が出す番号・`tsv`・`json`）は数字のままです。
 
-同じものをブラウザで見るのは `atask web` です（**Now**〈誰の番か・動いている thread〉、**Timeline**〈1 つの thread の始めから終わりまでと、その間の待ち。日ごとの出来事〉、**Items**〈絞り込みと、ステータス・担当者・ラベルの組での束ね〉、**Labels**〈終わっていない項目をラベルとステータスで数えた表〉、
+同じものをブラウザで見るのは `atask web` です（**Now**〈誰の番か・動いている thread〉、**Map**〈仕事の全体の地図と、状態ごとの列の板〉、**Timeline**〈1 つの thread の始めから終わりまでと、その間の待ち。日ごとの出来事〉、**Items**〈絞り込みと、ステータス・担当者・ラベルの組での束ね〉、**Labels**〈終わっていない項目をラベルとステータスで数えた表〉、
 1 件と report・コメント、返事・done・コメント・report に足す・ステータス・優先度・ラベル。
 127.0.0.1 だけ）。`atask web --lan` は、同じ Wi-Fi のスマホで開く URL（この起動の合言葉入り）と QR コードも出します
 （[詳しく](docs/ja/commands.md#web)）。

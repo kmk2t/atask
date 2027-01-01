@@ -130,6 +130,7 @@ func New(ctx context.Context, opt Options) (*Server, error) {
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(assets)))
 	mux.HandleFunc("GET /api/items", s.list)
 	mux.HandleFunc("GET /api/board", s.board)
+	mux.HandleFunc("GET /api/map", s.workMap)
 	mux.HandleFunc("GET /api/threads", s.threads)
 	mux.HandleFunc("GET /api/thread", s.thread)
 	mux.HandleFunc("GET /api/activity", s.activity)
@@ -331,6 +332,18 @@ func (s *Server) board(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, b)
+}
+
+// workMap is GET /api/map: every unfinished item and the ones done in the last
+// days, each in its column of the Map view.
+func (s *Server) workMap(w http.ResponseWriter, r *http.Request) {
+	svc := s.opt.Items()
+	m, err := item.LoadMap(r.Context(), s.opt.Store, svc.Config, svc.Now())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
 }
 
 // listItem is an item in the list: what the board shows of it (no

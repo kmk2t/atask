@@ -359,6 +359,9 @@ desc  = "A worker session that has the item in hand"
 - `kind` is `"person"` or `"agent"` (the default). [`atask board`](commands.md#board) puts a person's items under
   "Waiting for people", [`atask ls --who`](commands.md#ls) filters by kind, and `atask web` opens on Now when
   there is a person.
+- **Coordinators** (the Map view of [`atask web`](commands.md#web) shows their open items apart from the work in
+  progress) are the fixed agent names that [`[post]`](#post) sends reports to. When it names none, every fixed agent
+  name is one if there is a shape of kind agent, and nobody is without such a shape.
 - `desc` is required, one line. A name is one line without tabs, not empty and without spaces at either end. In a
   shape, `{part}` is a name of letters, digits, `_` and `-`; it matches one or more characters other than `/`
   and white space, so `worker:{repo}/{task}` allows `worker:atask/board` but not `worker:a/b/c` or
