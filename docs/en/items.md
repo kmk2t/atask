@@ -220,6 +220,26 @@ moves the items of one label to another (two spellings of one thing), and `atask
 labels the config does not allow. Both change nothing without `--apply`, and with it copy the database to
 `backups/` first and keep `updated_at` ([commands](commands.md#labels)).
 
+## Parts and blockers
+
+An item has no field for its parent or for what it waits for. Two kinds of line in the description say it, and the
+Map view of [`atask web`](commands.md#web) reads them:
+
+```
+- part of: atask-<n>
+- blocked by: atask-<n>, T2
+```
+
+- The line starts with `part of:` or `blocked by:` (`ブロック:` is the same), after an optional list mark (`-`, `*`, `+`).
+  Upper and lower case are the same, and the colon may be full width.
+- `part of:` takes one number, right after the colon. The parent shows how many of its parts are done; cancelled ones
+  are not counted.
+- `blocked by:` takes every `atask-<n>` on the line, and ticket names such as `T2` or `API-3` outside parentheses. A
+  name means the item with the same parent whose title starts with it (`T2. Write the exporter`). A line that
+  starts with `none` (or `なし`) names nothing.
+- Only unfinished blockers are shown. The lines change nothing else: the status stays what you set, and the commands
+  do not read them.
+
 ## Thread
 
 A thread is the name of one piece of work: typically one task done by one agent session, such as `web__login`.

@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { el, day, setActor, setPeople, setPosts } from './dom.js';
 import * as now from './now.js';
+import * as map from './map.js';
 import * as items from './items.js';
 import * as detail from './detail.js';
 import * as timeline from './timeline.js';
@@ -13,18 +14,19 @@ if (new URLSearchParams(location.search).has('t')) {
 const $ = (sel) => document.querySelector(sel);
 const interval = Number(document.querySelector('meta[name="atask-interval"]').content) || 2000;
 const defaultView = document.querySelector('meta[name="atask-view"]')?.content === 'now' ? 'now' : 'items';
-const VIEWS = { now, timeline, items, labels };
+const VIEWS = { now, map, timeline, items, labels };
 const OLD_VIEWS = { board: 'now', list: 'items' };
 const FILTERS = ['status', 'assignee', 'label', 'thread', 'q', 'since', 'closed_since'];
 const KEYS = [...FILTERS, 'group', 'layout', 'aside'];
 const TL_KEYS = ['tl', 'open', 'day'];
+const MAP_KEYS = ['who', 'label', 'group', 'q', 'all'];
 const EMPTY_MEANS_NONE = new Set(['assignee', 'thread']);
 
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   const state = { item: Number(p.get('item')) || null };
   const get = (k) => (p.has(k) ? p.get(k).replaceAll('\u0000', '') : null);
-  for (const k of KEYS) state[k] = get(k);
+  for (const k of [...KEYS, ...MAP_KEYS]) state[k] = get(k);
   const v = OLD_VIEWS[p.get('view')] ?? p.get('view');
   state.view = v in VIEWS ? v : FILTERS.some((k) => p.has(k)) ? 'items' : defaultView;
   state.tl = p.get('tl') === 'days' ? 'days' : 'threads';
@@ -48,6 +50,11 @@ function hashOf(state) {
     }
   }
   if (state.view === 'labels' && state.group) p.set('group', state.group);
+  if (state.view === 'map') {
+    for (const k of MAP_KEYS) {
+      if (state[k] || (k === 'label' && state[k] === '')) p.set(k, state[k]);
+    }
+  }
   if (state.view === 'timeline') {
     const tl = state.tl === 'days' ? 'days' : 'threads';
     p.set('tl', tl);
@@ -75,6 +82,7 @@ const ctx = {
   href: (partial) => hashOf({ ...blank(), item: state.item, ...partial }),
   itemHref: (id) => hashOf({ ...state, item: id }),
   timelineHref: (partial) => hashOf({ view: 'timeline', tl: 'threads', item: state.item, ...partial }),
+  mapHref: (partial) => hashOf({ view: 'map', item: narrow.matches ? null : state.item, ...partial }),
   labelsHref: (partial) => hashOf({ view: 'labels', item: state.item, ...partial }),
   threadHref: (name) => hashOf({ view: 'timeline', tl: 'threads', open: name, item: narrow.matches ? null : state.item }),
   go: (partial) => setState({ ...state, ...partial }),
@@ -117,7 +125,7 @@ function showError(e) {
 function setTabs() {
   for (const v of Object.keys(VIEWS)) {
     const tab = $('#tab-' + v);
-    tab.href = v === 'items' ? hashOf({ ...state, view: 'items', group: state.view === 'labels' ? null : state.group })
+    tab.href = v === 'items' ? hashOf({ ...state, view: 'items', group: state.view === 'labels' || state.view === 'map' ? null : state.group })
       : v === 'timeline' ? hashOf({ view: v, tl: state.tl, item: state.item })
         : v === 'labels' ? hashOf({ view: v, group: state.view === 'labels' ? state.group : null, item: state.item })
           : hashOf({ view: v, item: state.item });
@@ -131,12 +139,14 @@ function viewChanged(prev, next) {
   if (prev.view !== next.view) return true;
   if (next.view === 'timeline') return TL_KEYS.some((k) => prev[k] !== next[k]);
   if (next.view === 'labels') return prev.group !== next.group;
+  if (next.view === 'map') return MAP_KEYS.some((k) => prev[k] !== next[k]);
   return next.view === 'items' && KEYS.some((k) => prev[k] !== next[k]);
 }
 
 function apply(next) {
   const prev = state;
-  const moved = prev.view !== next.view || (next.view === 'timeline' && (prev.tl !== next.tl || prev.open !== next.open));
+  const moved = prev.view !== next.view || (next.view === 'timeline' && (prev.tl !== next.tl || prev.open !== next.open))
+    || (next.view === 'map' && viewChanged(prev, next));
   state = next;
   setTabs();
   if (viewChanged(prev, next)) {
@@ -150,6 +160,11 @@ function apply(next) {
       if (narrow.matches) {
         if (next.item) window.scrollTo(0, 0);
         else scrollList(moved ? 0 : listScroll);
+      }
+      if (state.view === 'map') {
+        if (next.item) detail.focusHeading();
+        else if (!moved) map.restoreFocus(prev.item);
+        return;
       }
       if (state.view !== 'items') return;
       if (next.item) detail.focusHeading();
@@ -276,6 +291,7 @@ async function start() {
   setTabs();
   detail.init(ctx);
   items.init(ctx);
+  map.init(ctx);
   timeline.init(ctx);
   try {
     await loadMeta();

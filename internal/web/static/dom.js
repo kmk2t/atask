@@ -32,6 +32,12 @@ export function icon(name) {
   return svg;
 }
 
+export const linkName = (link) => link.name || link.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+export const webLink = (link) => el('a', { href: link.url, rel: 'noopener noreferrer', target: '_blank', title: link.url, text: linkName(link) });
+
+export const isOverdue = (it) => !!it.due && !it.closed_at && it.due < day();
+
 export function linkify(text) {
   const out = [];
   let last = 0;

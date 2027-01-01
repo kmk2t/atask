@@ -640,7 +640,7 @@ $ atask web
 atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
 ```
 
-画面は **Now**・**Timeline**・**Items**・**Labels** の 4 つの見方（タブはスマホでは下、広い画面では左）と、その横の 1 件です。[`[assignees]`](configuration.md#assignees) に人（`kind = "person"`）がいれば Now で、いなければ Items で開きます。アドレスの `#view=now`・`#view=timeline`・`#view=items`・`#view=labels` で選べます。前のアドレスもそのまま使えます（`#view=board` は Now、`#view=list` は Items、`#assignee=user` のブックマークのように絞り込みだけのアドレスは、その絞り込みの Items で開く）。スマホでは 1 件が画面いっぱいに出て、Back で一覧の元の位置に戻ります。
+画面は **Now**・**Map**・**Timeline**・**Items**・**Labels** の 5 つの見方（タブはスマホでは下、広い画面では左）と、その横の 1 件です。[`[assignees]`](configuration.md#assignees) に人（`kind = "person"`）がいれば Now で、いなければ Items で開きます。アドレスの `#view=now`・`#view=map`・`#view=timeline`・`#view=items`・`#view=labels` で選べます。前のアドレスもそのまま使えます（`#view=board` は Now、`#view=list` は Items、`#assignee=user` のブックマークのように絞り込みだけのアドレスは、その絞り込みの Items で開く）。スマホでは 1 件が画面いっぱいに出て、Back で一覧の元の位置に戻ります。
 
 - **Now**: まず見るところです。上の数を押すと、その節へ移ります。
   - **Your turn**（人が複数いれば **Waiting for people**）: 人がする・答える項目を人ごとに、自分を先頭に出します。**Answer**（open なら **Open**）で項目が開き、返事の欄に入力できる状態になります。20 件より多い人は「N more」で、その人で絞った Items が開きます。
@@ -648,19 +648,24 @@ atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
   - **Agents at work**: 終わっていないもののある thread を 1 枚ずつ。thread の名前・誰の番か・その長さ・進めている項目と、これまでの報告を 1 つ 1 つの四角で出します（黄色は人の返事待ち）。押すとその thread の Timeline が開きます。8 つより多いときは「N more」で thread の一覧へ移ります。
   - **The rest**: エージェントごとの open の数、担当者なしの open の数、parked の数。押すとそれで絞った Items が開きます。
   - **Latest**: 今日起きたことの新しい 6 件（下の Days と同じ）と **Open the timeline**。
+- **Map**: 仕事の全体を 1 画面の地図で見て、そこから列の板を開きます。見るだけで、カードを押すと項目が開きます（書き込みは項目の画面）。日本語と英語があります（ブラウザの言語。上のボタンで切り替えると、ブラウザが覚える）。
+  - **地図**: いま動いている・終わっていない・この 7 日で終わった件数（日ごとの棒つき）、人とその番の件数、持ち手ごとのカード（決めた名前のエージェント、[`[assignees]`](configuration.md#assignees) の shape〈そのセッション全部で 1 枚〉、だれも持っていないもの、parked のもの）、ラベルの組のラベルごとのカード（組が無ければ、使われているラベルごと。多い順に 9 枚）。カードを押すとその板が、**すべての項目** で全部の板が、検索欄で見つかったもの（番号・題名・担当者・thread・ラベル）の板が開きます。
+  - **板**: 状態ごとに 1 列です（スマホでは 1 列ずつ）。**着手前** は parked と、だれも持っていない open。**まとめ役の手元** は[まとめ役](configuration.md#assignees)の open。**進行中** はほかのエージェントの open。**返事・確認待ち** はエージェントと、だれも持っていない waiting・review。**人の番** は人がする・答えるもの。**終わった** はこの 7 日で done になったもの（[`post`](#post) が done・waiting で作る報告は除く）。1 列に 40 件まで出し、続きはボタンで出します。
+  - **カード** には、いつからその状態か（最後に変わった日時から）と、報告ならその種類が出ます。進行中のカードには、thread の最後の報告と、**動いている**（thread に 1 時間以内の動きがあり、ブロックされておらず、返事を待つ報告が無い）か、だれの返事を待っているか、どれだけ動きが無いかが出ます。[子](items.md#親子とブロック)を持つ項目には「4 件のうち 1 件完了」、終わっていないものにブロックされている項目には「atask-3 を待つ」の印が付きます。期日（過ぎたら赤）とリンクの名前も出ます。
+  - `#view=map&all=1`・`#view=map&label=web`・`#view=map&q=login` で板を開けます。
 - **Timeline**: 起きたことを 2 つの見方で読みます。
   - **Threads**: 終わっていないものがあるか今日更新された thread を、Now と同じカードで出します。上の欄で名前で絞り込めます。thread を開くと、上から下への 1 本の線で出します。項目ごとに作った時刻（種類・ステータス・担当者・題名・説明の頭）、コメントごと（書いた人。`atask done -m` のメモは「closed with」）、メモなしで閉じた項目、日の変わり目、そのあいだの 10 分以上の間です。項目が返事か確認を待っていた間は **waiting for 〈名前〉**（人なら黄色）と出します。名前はその項目の今の担当者です（atask は担当者を変えた時刻を記録しないため）。最後の行はその thread の今の状態です。題名を押すと項目が開きます。項目の画面の thread のリンクも、ここでその thread を開きます（`#view=timeline&tl=threads&thread=web__login`）。
   - **Days**: 日ごとの出来事（新しい項目・コメント・閉じたもの）を新しい順に、その日の数と出します。チップで報告の種類（その日にある [`post`](#post) の名前）か **Items**（報告でない項目）だけにできます。**Earlier** で、その前の動きがあった日を下に足します。`#view=timeline&tl=days&day=2026-12-21` でその日から出します。
 - **Items**: 題名と説明の文字列で絞り込み、**Filters** の中でステータス（既定は終わっていないもの。`closed` と `all` で閉じたものも。config.toml の parked のステータスと、config.toml から外したが項目に残っているステータスも選べる）・担当者・ラベル・thread でも絞り込めます。**Include put aside** で parked のものも足します。絞り込みは押すと外れるチップで出て、その下に同じ一覧を出す `atask ls` のコマンドが出ます。束ね方はステータス・担当者・`[labels]` のラベルの組で選べ、たためる節か横に並ぶ列（広い画面の既定）で出します。束の中は番の順（waiting・review・open・parked）、次に優先度、新しい順です。束ごとに 50 件と「Show N more」を出します。取るのは 2,000 件までで、それより多いときは絞り込みます。下の **Finished, updated today** は、今日閉じて更新されたものを出します（報告は **Show reports** のときだけ）。見方・絞り込み・開いている項目はアドレス（`#view=items&status=all&item=12`）に入るので、読み直しやブックマークでも残ります。**Help** に見方・ステータス・`[labels]` のラベルをまとまりごとに〈付ける人つき〉・atask の使うラベル・拒否するラベルの説明があります。
 - **Labels**: 終わっていない項目を、ラベルとステータスで数えた 1 枚の表です。行は [`[labels]`](configuration.md#labels) のラベルの組 1 つのラベルです（組が複数あれば、表の上の切り替えで選ぶ。組が無い設定では、使われているラベルのうち、atask 自身が使うもの〈[`post`](#post) の名前・guard のラベル・`keep`〉と拒否されるものを除いたもの）。列は waiting・review・open・config.toml の parked のステータスと、**closed today**（今日 done・cancelled になったもの）です。数字を押すとその項目が Items で開きます（例: `#view=items&label=web&status=waiting`）。「·」は 0 です。ラベルの横の黄色い数は、その項目のうち人の番のものの数です。組のラベルを 2 つ持つ項目は両方の行で数え、いちばん下の行（**all**）では 1 回だけ数えます。その上の行は、組のラベルを持たない項目です。終わっていない項目がない（今日閉じたものだけの）ラベルは **N labels with nothing unfinished** にたたみます。人の番が多い行、次に終わっていない項目が多い行が上です。狭い画面では表だけが横にスクロールし、ラベルは見えたままです。`#view=labels&group=repo` で組を指定して開けます。
-- **1 件**: 誰の番かとその長さ・ラベル・thread（その thread の Timeline へのリンク）・説明・[report](#report)（リンクは新しいタブで開く。**Copy** で report の全文をクリップボードへ。`--lan` の平文の http ではブラウザがクリップボードを使わせないので、文を選択した状態にして、OS のメニューで写せるようにする）・コメント。その下に返事の欄があり、**Comment**（`atask comment`。⌘/Ctrl + Enter でも送れる）と **Done**（書いた文をメモにした `atask done -m`。waiting の項目では **Answer and close**）で送ります。書きかけの文は、ほかの項目を見ている間や DB の変化による自動更新では項目ごとに残ります。ブラウザのタブを再読み込みすると消えます。**More** にほかの書き込みがあります。**ステータス**（`atask edit -s`）、**優先度**（`atask edit -p`。0 で外す）、**ラベル**（付ける・外す。`atask edit -l` と `--unlabel`。打つと付けてよいラベルが候補に出る）、**report に足す**（`atask report <n> <text>`。拒否されたら理由が出て、書いた文は残る）。ほかの書き込み（追加・題名や説明の編集・report の置き換え・担当者・期日・リンク・cancel）はコマンドで行います。
+- **1 件**: 誰の番かとその長さ・ラベル・thread（その thread の Timeline へのリンク）・期日（過ぎたら赤）・リンク・説明・[report](#report)（リンクは新しいタブで開く。**Copy** で report の全文をクリップボードへ。`--lan` の平文の http ではブラウザがクリップボードを使わせないので、文を選択した状態にして、OS のメニューで写せるようにする）・コメント。その下に返事の欄があり、**Comment**（`atask comment`。⌘/Ctrl + Enter でも送れる）と **Done**（書いた文をメモにした `atask done -m`。waiting の項目では **Answer and close**）で送ります。書きかけの文は、ほかの項目を見ている間や DB の変化による自動更新では項目ごとに残ります。ブラウザのタブを再読み込みすると消えます。**More** にほかの書き込みがあります。**ステータス**（`atask edit -s`）、**優先度**（`atask edit -p`。0 で外す）、**ラベル**（付ける・外す。`atask edit -l` と `--unlabel`。打つと付けてよいラベルが候補に出る）、**report に足す**（`atask report <n> <text>`。拒否されたら理由が出て、書いた文は残る）。ほかの書き込み（追加・題名や説明の編集・report の置き換え・担当者・期日・リンク・cancel）はコマンドで行います。
 - DB が変わると（ほかのセッションが書いた、など）画面が自分で読み直します。
 
 書き込みはコマンドと同じ処理を、atask web を起動したときの役割（画面の上の `acting as`）で通します。
 [policy](roles.md) とガードラベルは同じように効き、日次のバックアップも作られ、拒否されたときは同じメッセージと hint
 が画面に出ます。
 
-期日とリンクは、画面が読む JSON（`GET /api/items`・`/api/items/<n>`・`/api/board`）に入っています（画面にはまだ出ません）。
+期日とリンクは、画面が読む JSON（`GET /api/items`・`/api/items/<n>`・`/api/board`・`/api/map`）に入っていて、項目の画面と Map のカードに出ます。
 `GET /api/items` は `due_by=<yyyy-MM-dd>` と `sort=due` を受けます（`atask ls --due-by`・`--sort due` と同じ）。書き込みは
 次の 2 つで、ほかの書き込みと同じ守り（下）が付きます。
 

@@ -10,11 +10,16 @@
 <title>atask</title>
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/map.css">
 <script type="module" src="/static/app.js"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true">
   <symbol id="i-now" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="2.5" y="15.5" width="7" height="5" rx="1.2"/><rect x="14.5" y="15.5" width="7" height="5" rx="1.2"/><path d="M12 8.5V12M6 15.5V12h12v3.5"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+  <symbol id="i-blocked" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
   <symbol id="i-timeline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4v16"/><circle cx="7" cy="7" r="2" fill="currentColor"/><circle cx="7" cy="16" r="2" fill="currentColor"/><path d="M12 7h7M12 16h5"/></symbol>
   <symbol id="i-items" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
   <symbol id="i-labels" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></symbol>
@@ -31,6 +36,7 @@
 
   <nav class="tabs" aria-label="Views">
     <a id="tab-now" href="#view=now"><svg class="icon" aria-hidden="true"><use href="#i-now"/></svg><span>Now</span><span id="tab-now-n" class="n" hidden></span></a>
+    <a id="tab-map" href="#view=map"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span>Map</span></a>
     <a id="tab-timeline" href="#view=timeline&amp;tl=threads"><svg class="icon" aria-hidden="true"><use href="#i-timeline"/></svg><span>Timeline</span></a>
     <a id="tab-items" href="#view=items"><svg class="icon" aria-hidden="true"><use href="#i-items"/></svg><span>Items</span></a>
     <a id="tab-labels" href="#view=labels"><svg class="icon" aria-hidden="true"><use href="#i-labels"/></svg><span>Labels</span></a>
@@ -40,6 +46,21 @@
     <section id="now" class="view" aria-labelledby="now-heading" hidden>
       <div class="vhead"><h1 id="now-heading">Now</h1><span id="now-date" class="sub"></span></div>
       <div id="now-body" class="stack"></div>
+    </section>
+
+    <section id="map" class="view" aria-labelledby="map-heading" hidden>
+      <header class="m-head">
+        <a id="map-back" class="ghost" href="#view=map" hidden></a>
+        <h1 id="map-heading" tabindex="-1">Map</h1>
+        <p id="map-sub" class="sub"></p>
+        <a id="map-all" class="ghost" href="#view=map&amp;all=1"></a>
+        <form id="map-search" role="search">
+          <input type="search" id="map-q" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </form>
+        <button type="button" id="map-lang" class="ghost"></button>
+        <div id="map-counts"></div>
+      </header>
+      <div id="map-body"></div>
     </section>
 
     <section id="timeline" class="view" aria-labelledby="timeline-heading" hidden>
@@ -186,6 +207,13 @@
       <dt>Put aside</dt><dd>Items in a parked status, counted; the link opens them in Items.</dd>
     </dl>
     <p class="hint">How long an item has waited is counted from its last update, and the turn is its assignee now: atask does not record when the assignee changed.</p>
+    <h2>Map</h2>
+    <p>All the work on one screen: how much is moving, how much waits for a person, who has the items, and a card per label. A card opens its board, one column per turn; an item opens beside it. The view is in English and Japanese (the button at the top).</p>
+    <dl class="fields">
+      <dt>With the coordinator</dt><dd>Open items of an agent that hands out the work: the fixed agent names of <code>[assignees]</code> that <code>[post]</code> sends reports to. When it names none, every fixed agent name, if sessions have a shape in <code>[[assignees.shapes]]</code>.</dd>
+      <dt>In progress</dt><dd>Open items of every other agent. Moving: something changed in the thread within the last hour, and it waits for nothing.</dd>
+      <dt>Blocked by, part of</dt><dd>Read from the lines <code>blocked by: atask-&lt;n&gt;</code> and <code>part of: atask-&lt;n&gt;</code> of the description. A finished blocker is not shown.</dd>
+    </dl>
     <h2>Timeline</h2>
     <dl class="fields">
       <dt>Threads</dt><dd>The threads with something unfinished or updated today. One thread reads from top to bottom: each item when it was made, each comment, and each closing, with the quiet stretches between them.</dd>

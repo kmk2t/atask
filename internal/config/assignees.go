@@ -100,6 +100,42 @@ func (c Config) IsPerson(assignee string) bool {
 	return assignee != "" && c.JudgeAssignee(assignee).Kind == KindPerson
 }
 
+// IsCoordinator reports whether the assignee is an agent that hands out and
+// answers rather than does the work. It is a fixed name of [assignees] of kind
+// agent: the ones [post] sends reports to, or, when [post] names none, every
+// one as long as agents that do the work have shapes (one name per session).
+// No name is known to atask itself: without [assignees], nobody is a
+// coordinator.
+func (c Config) IsCoordinator(assignee string) bool {
+	if !c.isFixedAgent(assignee) {
+		return false
+	}
+	posted := false
+	for _, p := range c.Post {
+		if p.Assignee == assignee {
+			return true
+		}
+		posted = posted || c.isFixedAgent(p.Assignee)
+	}
+	if posted {
+		return false
+	}
+	for _, s := range c.Assignees.Shapes {
+		if s.Kind == KindAgent {
+			return true
+		}
+	}
+	return false
+}
+
+func (c Config) isFixedAgent(assignee string) bool {
+	if c.Assignees == nil || assignee == "" {
+		return false
+	}
+	info := c.JudgeAssignee(assignee)
+	return info.Allowed && info.Kind == KindAgent && info.Shape == ""
+}
+
 // Who is the value of `atask ls --who` that the assignee falls under.
 func (c Config) Who(assignee string) string {
 	switch {
