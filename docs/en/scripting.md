@@ -18,8 +18,8 @@ error (exit code 1).
 | Format | For | Notes |
 |--------|-----|-------|
 | `text` (default) | People | The layout may change. Do not parse it. Item numbers are written `atask-12` (`ls` included) |
-| `tsv` | Shell scripts | One record per line, fields separated by a tab, no header line. The columns are fixed within a major version |
-| `json` | Programs | Indented with two spaces; `<`, `>` and `&` are not escaped. The keys are fixed within a major version |
+| `tsv` | Shell scripts | One record per line, fields separated by a tab, no header line. Within a major version the columns keep their places; new ones are added at the end of the line, so read them by number from the left |
+| `json` | Programs | Indented with two spaces; `<`, `>` and `&` are not escaped. Within a major version the keys stay; new ones may be added |
 
 **tsv escaping.** So that a record is always one line, a backslash, a tab, a newline and a carriage return
 inside a field are written as `\\`, `\t`, `\n` and `\r`:
@@ -28,12 +28,16 @@ inside a field are written as `\\`, `\t`, `\n` and `\r`:
 $ atask add 'a	b' -b 'line1
 line2 with \ backslash' && atask show 3 --format tsv
 3
-3	open	0	a\tb				2026-11-30T19:41:30+09:00	2026-11-30T19:41:30+09:00		line1\nline2 with \\ backslash
+3	open	0	a\tb				2026-11-30T19:41:30+09:00	2026-11-30T19:41:30+09:00		line1\nline2 with \\ backslash			
 ```
 
-**Empty values.** In tsv, an empty assignee, thread or closing time is an empty field, labels are joined with
-commas, and `priority` is `0` when there is none. In json, `closed_at` is `null` while the item is not
-finished, `labels` is always an array, and `priority` is `0` when there is none.
+**Empty values.** In tsv, an empty assignee, thread, due date or closing time is an empty field, labels are
+joined with commas, and `priority` is `0` when there is none. In json, `closed_at` is `null` while the item is
+not finished, `labels` and `links` are always arrays, `due` is `""` and `priority` is `0` when there is none.
+
+**Links** are one field in tsv: one link per line (so `\n` between them, by the escaping above), each the URL
+and then, after a space, its name if it has one. In json each is `{"url": "…", "name": "…"}`, with `""` for no
+name.
 
 **Times** are local time in ISO 8601 with the UTC offset: `2026-11-30T19:32:39+09:00`.
 
@@ -47,8 +51,8 @@ Output goes to stdout; errors and warnings go to stderr.
 | `report <n>` | the report (nothing when empty) | `number<TAB>report` (tsv-escaped) | `{"id": 12, "title": "…", "report": "…"}` |
 | `keep-open <reason>` | the keep item's number | the same | `{"ids": [11], "keep_open": "<reason>", "thread": "<thread>"}` |
 | `keep-open --off` | the numbers that were closed, one per line (nothing when there were none) | the same | `{"ids": [11], "keep_open": null, "thread": "<thread>"}` (`"ids": []` when there were none) |
-| `ls` | one line per item (see [commands](commands.md#ls)) | ten columns per item | an array of items, each with `body` and `report` |
-| `show` | the fields, the description, the comments | one line: the ten columns, `body` and `report` | the item with `body`, `report` and `comments` |
+| `ls` | one line per item (see [commands](commands.md#ls)) | twelve columns per item | an array of items, each with `body` and `report` |
+| `show` | the fields, the description, the comments | one line: the first ten columns of `ls`, then `body`, `report`, `due` and `links` | the item with `body`, `report` and `comments` |
 | `awaiting <thread>` | the name, or nothing | `name<TAB>number`, or nothing | `{"id": 8, "kind": "question", "thread": "…"}`; `id` and `kind` are `null` when nothing waits |
 | `counts` | `thread<TAB>count` per thread | the same | `[{"thread": "…", "count": 1}, …]` |
 | `open-count <thread>` | a number, or `-` | the same | `{"open": 1, "thread": "…"}`; `open` is `null` when the thread has no items |
@@ -61,20 +65,20 @@ Output goes to stdout; errors and warnings go to stderr.
 
 ### ls
 
-The ten tsv columns, in order:
+The twelve tsv columns, in order:
 
 ```
-id  status  priority  title  assignee  labels  thread  created_at  updated_at  closed_at
+id  status  priority  title  assignee  labels  thread  created_at  updated_at  closed_at  due  links
 ```
 
 ```console
 $ atask ls --thread web__login --all --format tsv
-7	done	0	Login form		start	web__login	2026-11-30T19:32:38+09:00	2026-11-30T19:32:38+09:00	2026-11-30T19:32:38+09:00
-8	done	0	Password reset in the first version?	lead	question	web__login	2026-11-30T19:32:38+09:00	2026-11-30T19:32:38+09:00	2026-11-30T19:32:38+09:00
-9	done	0	Create the PR	lead	request	web__login	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00
-10	done	0	Handle reset in the next version?	carol	question	web__login	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00
-11	done	0	dev server (npm run dev) is running		keep	web__login	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00
-12	done	0	Login form	lead	done	web__login	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00
+7	done	0	Login form		start	web__login	2026-11-30T19:32:38+09:00	2026-11-30T19:32:38+09:00	2026-11-30T19:32:38+09:00		
+8	done	0	Password reset in the first version?	lead	question	web__login	2026-11-30T19:32:38+09:00	2026-11-30T19:32:38+09:00	2026-11-30T19:32:38+09:00		
+9	done	0	Create the PR	lead	request	web__login	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00		
+10	done	0	Handle reset in the next version?	carol	question	web__login	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00		
+11	done	0	dev server (npm run dev) is running		keep	web__login	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00		
+12	done	0	Login form	lead	done	web__login	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00	2026-11-30T19:32:39+09:00		
 ```
 
 The titles are whole in tsv and json (only `text` cuts them at 60 characters). The json form of an item:
@@ -88,6 +92,13 @@ The titles are whole in tsv and json (only `text` cuts them at 60 characters). T
   "assignee": "bob",
   "labels": [],
   "thread": "",
+  "due": "2027-01-08",
+  "links": [
+    {
+      "url": "https://github.com/example/web/pull/19",
+      "name": "PR 19"
+    }
+  ],
   "created_at": "2026-11-30T19:32:35+09:00",
   "updated_at": "2026-11-30T19:32:35+09:00",
   "closed_at": null,
@@ -100,7 +111,8 @@ An empty result is no output in tsv and `[]` in json; the exit code is 0 either 
 
 ### show
 
-tsv: the ten columns plus `body` and `report` as the eleventh and twelfth, on one line; the comments are not included. json: the item
+tsv, on one line: the first ten columns of `ls`, `body` and `report` as the eleventh and twelfth, and `due` and
+`links` as the thirteenth and fourteenth; the comments are not included. json: the item
 with a `comments` array, oldest first:
 
 ```console
@@ -115,6 +127,8 @@ $ atask show 1 --format json
     "release"
   ],
   "thread": "",
+  "due": "",
+  "links": [],
   "created_at": "2026-11-30T19:32:35+09:00",
   "updated_at": "2026-11-30T19:32:36+09:00",
   "closed_at": "2026-11-30T19:32:36+09:00",

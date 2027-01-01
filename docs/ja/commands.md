@@ -32,7 +32,7 @@ atask の全コマンドと全フラグです。このページの出力は、�
 項目を足して、番号を出します。
 
 ```
-atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]
+atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>] [--due <day>] [--link '<url> [<name>]']
 ```
 
 | フラグ | 意味 | 既定 |
@@ -45,6 +45,8 @@ atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p 
 | `-p`、`--priority <n>` | 優先度。1 以上で、小さいほど上。`0` は「なし」 | `0` |
 | `-l`、`--label <a,b>` | ラベル。コンマで区切るか、フラグを繰り返す | なし |
 | `--thread <name>` | どの作業（thread）のものか | なし |
+| `--due <day>` | [期日](items.md#期日)。`yyyy-MM-dd` | なし |
+| `--link '<url>'`、`--link '<url> <名前>'` | [リンク](items.md#リンク)。http か https のアドレスと、付けたければ空白のあとに短い名前。何本も付けるときはフラグを繰り返す（コンマは URL か名前の一部として読む） | なし |
 
 `add` は**今の thread を使いません**。thread が付くのは `--thread` を書いたときだけです（セッションの thread に項目を作るのは `post`）。
 
@@ -67,7 +69,8 @@ $ atask add "リリースノートを書く" --format json
 ```
 
 終了コード 1 で断るもの: 空か複数行の題名、知らないステータス、負の優先度、`-b` と `--body-file` の両方、
-ラベルが空・空白やコンマを含む・`-` `+` `@` で始まる・40 文字を超える。
+ラベルが空・空白やコンマを含む・`-` `+` `@` で始まる・40 文字を超える、日付でない期日、http・https でないリンクと、
+ユーザー名やパスワードの入ったリンク。
 
 ```console
 $ atask add x -s finished
@@ -76,6 +79,12 @@ atask: unknown status "finished"
 $ atask add x -l 'two words'
 atask: label "two words" must not contain spaces or commas
   hint: a label is one word like docs or review; give several as a,b or repeat the flag
+$ atask add x --due 2026-02-30
+atask: bad due date "2026-02-30"
+  hint: write the day as yyyy-MM-dd; "" takes it off
+$ atask add x --link 'javascript:alert(1)'
+atask: link "javascript:alert(1)" is not an http or https URL
+  hint: give an http or https address, then a name if you like: 'https://example.com/pull/5 PR 5'
 ```
 
 ## ls
@@ -83,7 +92,7 @@ atask: label "two words" must not contain spaces or commas
 項目を 1 行ずつ出します。フラグなしでは、終わっていない項目（`open`・`waiting`・`review`）を、thread を問わずすべて出します。
 
 ```
-atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
+atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>] [--due-by <day>] [--sort due]
 ```
 
 | フラグ | 出すもの |
@@ -97,14 +106,20 @@ atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thr
 | `--all` | 終わった項目も |
 | `--closed` | 終わった項目（`done`・`cancelled`）だけ。`--all` とは一緒に使えない |
 | `--since <day>` | この時刻以降に更新された項目。`yyyy-MM-dd` か、ISO 8601（`2026-11-30T09:00`、`2026-11-30T09:00:00`、`2026-11-30T09:00:00+09:00`） |
-| `--grep <text>` | 題名か説明にこの文字列がある項目（ASCII の大文字小文字は区別しない） |
+| `--grep <text>` | 題名・説明・report・リンクのどれかにこの文字列がある項目（ASCII の大文字小文字は区別しない） |
+| `--due-by <day>` | 期日がこの日（`yyyy-MM-dd` か `today`）までの項目。期日を過ぎたものも入る |
+
+| フラグ | 並び |
+|--------|------|
+| `--sort due` | 期日の早い順。期日のない項目は最後。同じ日の中は下の並び。`--thread` / `--mine` のときも効く |
 
 絞り込みは「かつ」で重なります。
 
 **並び**: 優先度（小さい数が先。付いていないものは最後）→ 更新の新しい順。`--thread` / `--mine` のときは番号順（やりとりの順に読めます）。
+期日が付いていてもこの並びは変わりません（変えるのは `--sort due`）。
 
-**1 行の形**は `atask-<番号>  P<優先度>  [ステータス]  題名  +ラベル…  @担当  (thread)`。`P…` は優先度があるときだけ、`[ステータス]` は
-`open` でないときだけ、`(thread)` は 1 つの thread に絞っていないときだけ出ます。60 文字を超える題名は切って `…` を付けます。
+**1 行の形**は `atask-<番号>  P<優先度>  [ステータス]  題名  +ラベル…  due:<期日>  @担当  (thread)`。`P…` と `due:` は優先度・期日が
+あるときだけ、`[ステータス]` は `open` でないときだけ、`(thread)` は 1 つの thread に絞っていないときだけ出ます。リンクは出ません（`show` で出ます）。60 文字を超える題名は切って `…` を付けます。
 
 ```console
 $ atask ls
@@ -132,13 +147,21 @@ atask-3    P2 [waiting] README の誤字を直す +docs +small @alice (web__read
 atask-4       v1.2 の変更点をまとめる +docs +release
 ```
 
-`--format tsv` はタブ区切りの 10 列（`id status priority title assignee labels thread created_at updated_at closed_at`）、
+期日の来ているものを出す例（期日の付いた項目がある一覧で）:
+
+```console
+$ atask ls --due-by today --sort due
+atask-3       上限が戻ったか見直す due:2026-12-30
+atask-2       アンケートに答える due:2027-01-01 @alice
+```
+
+`--format tsv` はタブ区切りの 12 列（`id status priority title assignee labels thread created_at updated_at closed_at due links`）、
 `--format json` は項目の配列で、`body` も持ちます。
 
 ```console
 $ atask ls --format tsv -a alice
-1	open	1	リリースノートを書く	alice	docs		2026-11-30T19:33:36+09:00	2026-11-30T19:33:36+09:00	
-3	waiting	2	README の誤字を直す	alice	docs,small	web__readme	2026-11-30T19:33:36+09:00	2026-11-30T19:33:36+09:00	
+1	open	1	リリースノートを書く	alice	docs		2026-11-30T19:33:36+09:00	2026-11-30T19:33:36+09:00			
+3	waiting	2	README の誤字を直す	alice	docs,small	web__readme	2026-11-30T19:33:36+09:00	2026-11-30T19:33:36+09:00			
 $ atask ls --format json -a bob
 [
   {
@@ -149,6 +172,8 @@ $ atask ls --format json -a bob
     "assignee": "bob",
     "labels": [],
     "thread": "",
+    "due": "",
+    "links": [],
     "created_at": "2026-11-30T19:33:36+09:00",
     "updated_at": "2026-11-30T19:33:36+09:00",
     "closed_at": null,
@@ -219,7 +244,7 @@ $ atask board
 ```
 
 `--format tsv` は項目ごとに 1 行です。節（`people`・`answers`・`progress`・`not-assigned`）、担当者、そのあとに
-`atask ls --format tsv` の 10 列が続きます。`--format json` は `{"people", "sections", "not_assigned", "parked"}` です。
+`atask ls --format tsv` の 12 列が続きます。`--format json` は `{"people", "sections", "not_assigned", "parked"}` です。
 `sections` は `{"key", "title", "desc", "count", "groups"}`、groups の 1 つは `{"assignee", "person", "allowed", "items"}`、
 項目は `atask ls --format json` のフィールドから `body` と `report` を除いたものです。[`atask web`](#web) の Now も同じ board から
 作ります（`GET /api/board`）。
@@ -245,9 +270,9 @@ updated:  2026-11-30T19:33:36+09:00
 v1.2 の変更点をまとめる
 ```
 
-空のフィールド（`assignee`・`priority`・`labels`・`thread`・`closed`）の行は出ません。[report](#report) があれば、説明のあとに
+空のフィールド（`assignee`・`priority`・`labels`・`thread`・`due`・`link`・`closed`）の行は出ません。リンクは 1 本ずつ `link:` の行に、URL・名前の順で出ます。[report](#report) があれば、説明のあとに
 `-- report` の見出しで出ます。コメントは `-- <役割>, <時刻>` と本文で続きます（例は [comment](#comment) と [done](#done)）。
-`--format tsv` は 1 行（`ls` の 10 列 + `body` + `report`。コメントは出ない）、`--format json` は `body`・`report` と `comments`
+`--format tsv` は 1 行（`ls` の最初の 10 列 + `body` + `report` + `due` + `links`。コメントは出ない）、`--format json` は `body`・`report` と `comments`
 （`id`・`author`・`body`・`created_at` の配列）を持つ項目です（[スクリプトから使う](scripting.md#show)）。
 
 ない番号は終了コード 2 です。
@@ -263,7 +288,7 @@ atask: item atask-999 not found
 1 件を直します。フラグで書いたものだけが変わります。
 
 ```
-atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
+atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>] [--due <day>] [--link '<url> [<name>]'] [--unlink <url>]
 ```
 
 | フラグ | 変えるもの |
@@ -276,6 +301,9 @@ atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [
 | `-l`、`--label <a,b>` | **足す**ラベル（ほかのラベルは残る） |
 | `--unlabel <a,b>` | 外すラベル。付いていないものは無視する |
 | `--thread <name>` | thread。`--thread ""` で thread から外す |
+| `--due <day>` | [期日](items.md#期日)。`yyyy-MM-dd`。`--due ""` で外す |
+| `--link '<url>'`、`--link '<url> <名前>'` | **足す**[リンク](items.md#リンク)（ほかのリンクは残る）。何本も足すときはフラグを繰り返す。もう付いている URL は、位置はそのままで、名前を書いたときだけ名前が変わる |
+| `--unlink <url>` | 外すリンクの URL。何本も外すときはフラグを繰り返す。付いていないものは無視する |
 
 - フラグが 1 つも無いとエラー（`nothing to change`、終了コード 1）。
 - 今の値と同じなら何も書きません（更新日時も動かない）。番号は出ます。
@@ -301,8 +329,26 @@ updated:  2026-11-30T19:33:37+09:00
 $ atask edit 1 -a '' -p 0 --thread ''
 1
 $ atask edit 1
-atask: nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --unlabel, --thread
+atask: nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --unlabel, --thread, --due, --link, --unlink
   hint: run `atask edit -h` for usage
+```
+
+別の項目での、期日とリンクの例:
+
+```console
+$ atask add "パーサーのライブラリを更新" --due 2027-01-08 --link 'https://github.com/example/web/pull/19 PR 19'
+1
+$ atask edit 1 --due 2027-01-15 --link https://github.com/example/web/actions/runs/1
+1
+$ atask show 1
+atask-1 [open] パーサーのライブラリを更新
+due:      2027-01-15
+link:     https://github.com/example/web/pull/19 PR 19
+link:     https://github.com/example/web/actions/runs/1
+created:  2027-01-01T12:40:00+09:00
+updated:  2027-01-01T12:40:00+09:00
+$ atask edit 1 --due '' --unlink https://github.com/example/web/pull/19
+1
 ```
 
 ## done
@@ -612,12 +658,21 @@ atask web: http://127.0.0.1:7362/ (acting as "human"; Ctrl-C stops it)
   - **Days**: 日ごとの出来事（新しい項目・コメント・閉じたもの）を新しい順に、その日の数と出します。チップで報告の種類（その日にある [`post`](#post) の名前）か **Items**（報告でない項目）だけにできます。**Earlier** で、その前の動きがあった日を下に足します。`#view=timeline&tl=days&day=2026-12-21` でその日から出します。
 - **Items**: 題名と説明の文字列で絞り込み、**Filters** の中でステータス（既定は終わっていないもの。`closed` と `all` で閉じたものも。config.toml の parked のステータスと、config.toml から外したが項目に残っているステータスも選べる）・担当者・ラベル・thread でも絞り込めます。**Include put aside** で parked のものも足します。絞り込みは押すと外れるチップで出て、その下に同じ一覧を出す `atask ls` のコマンドが出ます。束ね方はステータス・担当者・`[labels]` のラベルの組で選べ、たためる節か横に並ぶ列（広い画面の既定）で出します。束の中は番の順（waiting・review・open・parked）、次に優先度、新しい順です。束ごとに 50 件と「Show N more」を出します。取るのは 2,000 件までで、それより多いときは絞り込みます。下の **Finished, updated today** は、今日閉じて更新されたものを出します（報告は **Show reports** のときだけ）。見方・絞り込み・開いている項目はアドレス（`#view=items&status=all&item=12`）に入るので、読み直しやブックマークでも残ります。**Help** に見方・ステータス・`[labels]` のラベルをまとまりごとに〈付ける人つき〉・atask の使うラベル・拒否するラベルの説明があります。
 - **Labels**: 終わっていない項目を、ラベルとステータスで数えた 1 枚の表です。行は [`[labels]`](configuration.md#labels) のラベルの組 1 つのラベルです（組が複数あれば、表の上の切り替えで選ぶ。組が無い設定では、使われているラベルのうち、atask 自身が使うもの〈[`post`](#post) の名前・guard のラベル・`keep`〉と拒否されるものを除いたもの）。列は waiting・review・open・config.toml の parked のステータスと、**closed today**（今日 done・cancelled になったもの）です。数字を押すとその項目が Items で開きます（例: `#view=items&label=web&status=waiting`）。「·」は 0 です。ラベルの横の黄色い数は、その項目のうち人の番のものの数です。組のラベルを 2 つ持つ項目は両方の行で数え、いちばん下の行（**all**）では 1 回だけ数えます。その上の行は、組のラベルを持たない項目です。終わっていない項目がない（今日閉じたものだけの）ラベルは **N labels with nothing unfinished** にたたみます。人の番が多い行、次に終わっていない項目が多い行が上です。狭い画面では表だけが横にスクロールし、ラベルは見えたままです。`#view=labels&group=repo` で組を指定して開けます。
-- **1 件**: 誰の番かとその長さ・ラベル・thread（その thread の Timeline へのリンク）・説明・[report](#report)（リンクは新しいタブで開く。**Copy** で report の全文をクリップボードへ。`--lan` の平文の http ではブラウザがクリップボードを使わせないので、文を選択した状態にして、OS のメニューで写せるようにする）・コメント。その下に返事の欄があり、**Comment**（`atask comment`。⌘/Ctrl + Enter でも送れる）と **Done**（書いた文をメモにした `atask done -m`。waiting の項目では **Answer and close**）で送ります。書きかけの文は、ほかの項目を見ている間や DB の変化による自動更新では項目ごとに残ります。ブラウザのタブを再読み込みすると消えます。**More** にほかの書き込みがあります。**ステータス**（`atask edit -s`）、**優先度**（`atask edit -p`。0 で外す）、**ラベル**（付ける・外す。`atask edit -l` と `--unlabel`。打つと付けてよいラベルが候補に出る）、**report に足す**（`atask report <n> <text>`。拒否されたら理由が出て、書いた文は残る）。ほかの書き込み（追加・題名や説明の編集・report の置き換え・担当者・cancel）はコマンドで行います。
+- **1 件**: 誰の番かとその長さ・ラベル・thread（その thread の Timeline へのリンク）・説明・[report](#report)（リンクは新しいタブで開く。**Copy** で report の全文をクリップボードへ。`--lan` の平文の http ではブラウザがクリップボードを使わせないので、文を選択した状態にして、OS のメニューで写せるようにする）・コメント。その下に返事の欄があり、**Comment**（`atask comment`。⌘/Ctrl + Enter でも送れる）と **Done**（書いた文をメモにした `atask done -m`。waiting の項目では **Answer and close**）で送ります。書きかけの文は、ほかの項目を見ている間や DB の変化による自動更新では項目ごとに残ります。ブラウザのタブを再読み込みすると消えます。**More** にほかの書き込みがあります。**ステータス**（`atask edit -s`）、**優先度**（`atask edit -p`。0 で外す）、**ラベル**（付ける・外す。`atask edit -l` と `--unlabel`。打つと付けてよいラベルが候補に出る）、**report に足す**（`atask report <n> <text>`。拒否されたら理由が出て、書いた文は残る）。ほかの書き込み（追加・題名や説明の編集・report の置き換え・担当者・期日・リンク・cancel）はコマンドで行います。
 - DB が変わると（ほかのセッションが書いた、など）画面が自分で読み直します。
 
 書き込みはコマンドと同じ処理を、atask web を起動したときの役割（画面の上の `acting as`）で通します。
 [policy](roles.md) とガードラベルは同じように効き、日次のバックアップも作られ、拒否されたときは同じメッセージと hint
 が画面に出ます。
+
+期日とリンクは、画面が読む JSON（`GET /api/items`・`/api/items/<n>`・`/api/board`）に入っています（画面にはまだ出ません）。
+`GET /api/items` は `due_by=<yyyy-MM-dd>` と `sort=due` を受けます（`atask ls --due-by`・`--sort due` と同じ）。書き込みは
+次の 2 つで、ほかの書き込みと同じ守り（下）が付きます。
+
+| `POST` | 本文 | 同じことをするコマンド |
+|--------|------|------------------------|
+| `/api/items/<n>/due` | `{"due": "2027-01-15"}`（`""` で外す） | `atask edit --due` |
+| `/api/items/<n>/links` | `{"add": [{"url": "https://…", "name": "PR 19"}], "remove": ["https://…"]}`（片方だけでもよい。`name` も省ける） | `atask edit --link`・`--unlink` |
 
 待ち受けるのは 127.0.0.1 だけで（`--lan` のときを除く。下）、ほかのマシンからはつながりません。同じブラウザの
 ほかのサイトへの守り:
@@ -935,8 +990,8 @@ nothing was written; to rename: atask assignees rename 'session:*' 'worker:*' --
 
 ## migrate
 
-古い形の DB を今の形（schema version 7）に移します。2026 年 12 月より前の atask が書いた DB（todo・inbox の entry・チケットが別々。schema version 1〜4）は
-項目とコメントに、schema version 5（`[status]` より前）と 6（[report](#report) より前）の DB は version 7 に移します。`--apply` なしでは、
+古い形の DB を今の形（schema version 8）に移します。2026 年 12 月より前の atask が書いた DB（todo・inbox の entry・チケットが別々。schema version 1〜4）は
+項目とコメントに、schema version 5（`[status]` より前）・6（[report](#report) より前）・7（[リンク](items.md#リンク)と[期日](items.md#期日)より前）の DB は version 8 に移します。`--apply` なしでは、
 読むだけで、何が起きるかを出します。移したあとは、古い atask ではその DB を開けません。
 
 ```
@@ -954,31 +1009,32 @@ $ atask migrate
 nothing to migrate: the database is already in the current format
 ```
 
-schema version 5・6 の DB は、項目の表を作り直して行を写します。番号・索引・コメントは変えません。version 5 からは
+schema version 5・6・7 の DB は、項目の表を作り直して行を写します。番号・索引・コメントは変えません。version 5 からは
 （テストの期待出力 `internal/cli/testdata/migrate-v5.golden` から）、5 つのステータスに限る決まりを外し（`[status]` のステータスを
-書けるようにする）、登録したラベルの表を作ります。どちらからも、空の report の列を足します。1 回の `--apply` で
+書けるようにする）、登録したラベルの表を作ります。version 5・6 からは空の report の列を、どの版からも期日とリンクの空の列を足します。1 回の `--apply` で
 最後まで進みます。
 
 ```console
 $ atask ls
-atask: the database is in an older format (schema version 5; this atask uses 7); nothing was changed
+atask: the database is in an older format (schema version 5; this atask uses 8); nothing was changed
   hint: run `atask migrate` to see what would be moved, then `atask migrate --apply`
 $ atask migrate
-schema version 5: what moving the database to version 7 would change
+schema version 5: what moving the database to version 8 would change
   items          4  kept with their numbers: open 1, waiting 1, review 0, done 1, cancelled 1
   comments       3  kept
   - items.status: the check for the five built-in statuses is lifted, so the statuses of [status] in config.toml can be written
   - label_names: created, empty (labels registered with a description)
   - items.report: added, empty on every item (what was done, written with atask report)
+  - items.due and items.links: added, empty on every item (a due date and web links, written with atask add / edit)
 afterwards an atask that uses version 5 cannot open the database
 nothing was written; to move the data: atask migrate --apply
 $ atask migrate --apply
-schema version 5: what moving the database to version 7 changed
+schema version 5: what moving the database to version 8 changed
   …
-migrated: the database is now schema version 7 (an atask that uses version 5 cannot open it)
+migrated: the database is now schema version 8 (an atask that uses version 5 cannot open it)
 ```
 
-version 6 からは、最後の変更だけが出ます。schema version 4 の DB では次のように出ます（テストの期待出力 `internal/cli/testdata/migrate.golden` から。schema version 1〜4 の DB は version 7 まで一度に移ります）。
+version 6 からは最後の 2 つの変更だけ、version 7 からは最後の 1 つだけが出ます。schema version 4 の DB では次のように出ます（テストの期待出力 `internal/cli/testdata/migrate.golden` から。schema version 1〜4 の DB は version 8 まで一度に移ります）。
 
 ```console
 $ atask migrate
@@ -1135,16 +1191,16 @@ $ atask help
 atask — a small task list for agents and humans, backed by SQLite
 
 Everyday:
-  atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]
+  atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>] [--due <day>] [--link '<url> [<name>]']
       add an item; prints its number
-  atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
-      list unfinished items: by priority, then the most recently updated (one thread: by number); --who: only items assigned to a person ([assignees] kind = "person"), to anyone else, or to nobody
+  atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>] [--due-by <day>] [--sort due]
+      list unfinished items: by priority, then the most recently updated (one thread: by number); --who: only items assigned to a person ([assignees] kind = "person"), to anyone else, or to nobody; --due-by: only items due on or before the day (or today)
   atask board [-l a,b] [--all]
       the unfinished items by whose turn they are: waiting for people (a person's items), waiting for an answer or a check (waiting or review with an agent or nobody), in progress (open with an agent); open items nobody has and parked ones are counted (--all lists the open items nobody has)
   atask show <n>
       show one item with its description and comments
-  atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
-      change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority)
+  atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>] [--due <day>] [--link '<url> [<name>]'] [--unlink <url>]
+      change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority, --due "" the due date; --link adds a link, --unlink removes one)
   atask done <n>... [-m <note>]
       finish items; the note is kept as a comment on each (already done: nothing is written; cancelled: becomes done); of several, one that fails does not stop the others
   atask cancel <n>... -m <reason>
@@ -1178,7 +1234,7 @@ Other:
   atask backup
       copy the database to <workspace>/backups/ (VACUUM INTO); prints the file
   atask migrate [--apply]
-      show what moving an older database (schema version 1 to 6) to the current format would do; --apply moves it
+      show what moving an older database (schema version 1 to 7) to the current format would do; --apply moves it
   atask awaiting <thread>
       for scripts: the name of the thread's newest item when it is waiting or in review (else nothing); --format tsv adds the number (name<TAB>number)
   atask counts

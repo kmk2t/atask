@@ -47,27 +47,29 @@ type BoardGroup struct {
 // BoardItem is an item as the board shows it: what atask ls shows, without
 // the description and the report.
 type BoardItem struct {
-	ID        int64    `json:"id"`
-	Status    string   `json:"status"`
-	Priority  int      `json:"priority"`
-	Title     string   `json:"title"`
-	Assignee  string   `json:"assignee"`
-	Labels    []string `json:"labels"`
-	Thread    string   `json:"thread"`
-	CreatedAt string   `json:"created_at"`
-	UpdatedAt string   `json:"updated_at"`
-	ClosedAt  *string  `json:"closed_at"`
+	ID        int64        `json:"id"`
+	Status    string       `json:"status"`
+	Priority  int          `json:"priority"`
+	Title     string       `json:"title"`
+	Assignee  string       `json:"assignee"`
+	Labels    []string     `json:"labels"`
+	Thread    string       `json:"thread"`
+	Due       string       `json:"due"`
+	Links     []store.Link `json:"links"`
+	CreatedAt string       `json:"created_at"`
+	UpdatedAt string       `json:"updated_at"`
+	ClosedAt  *string      `json:"closed_at"`
 }
 
 func NewBoardItem(it store.Item) BoardItem {
 	return BoardItem{ID: it.ID, Status: it.Status, Priority: it.Priority, Title: it.Title, Assignee: it.Assignee,
-		Labels: it.Labels, Thread: it.Thread, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt, ClosedAt: it.ClosedAt}
+		Labels: it.Labels, Thread: it.Thread, Due: it.Due, Links: it.Links, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt, ClosedAt: it.ClosedAt}
 }
 
 // Item is the board item as a store.Item (without description and report).
 func (b BoardItem) Item() store.Item {
 	return store.Item{ID: b.ID, Status: b.Status, Priority: b.Priority, Title: b.Title, Assignee: b.Assignee,
-		Labels: b.Labels, Thread: b.Thread, CreatedAt: b.CreatedAt, UpdatedAt: b.UpdatedAt, ClosedAt: b.ClosedAt}
+		Labels: b.Labels, Thread: b.Thread, Due: b.Due, Links: b.Links, CreatedAt: b.CreatedAt, UpdatedAt: b.UpdatedAt, ClosedAt: b.ClosedAt}
 }
 
 type StatusCount struct {

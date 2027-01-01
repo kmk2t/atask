@@ -16,8 +16,8 @@
 | 形式 | 向き | 補足 |
 |------|------|------|
 | `text`（既定） | 人 | 見た目は変わることがある。機械で読まない。項目の番号は `atask-12` と書く（`ls` も） |
-| `tsv` | shell スクリプト | 1 件 1 行。フィールドはタブ区切り。見出しの行はない。列はメジャー版の中では変えない |
-| `json` | プログラム | 2 つの空白で字下げ。`<` `>` `&` はエスケープしない。キーはメジャー版の中では変えない |
+| `tsv` | shell スクリプト | 1 件 1 行。フィールドはタブ区切り。見出しの行はない。メジャー版の中では列の位置を変えない。新しい列は行の末尾に足すので、左からの番号で読む |
+| `json` | プログラム | 2 つの空白で字下げ。`<` `>` `&` はエスケープしない。メジャー版の中ではキーを変えない（足すことはある） |
 
 **tsv のエスケープ。** 1 件が必ず 1 行になるように、フィールドの中の `\`・タブ・改行・CR を `\\`・`\t`・`\n`・`\r` と書きます。
 
@@ -25,11 +25,14 @@
 $ atask add 'a	b' -b 'line1
 line2 with \ backslash' && atask show 3 --format tsv
 3
-3	open	0	a\tb				2026-11-30T19:41:30+09:00	2026-11-30T19:41:30+09:00		line1\nline2 with \\ backslash
+3	open	0	a\tb				2026-11-30T19:41:30+09:00	2026-11-30T19:41:30+09:00		line1\nline2 with \\ backslash			
 ```
 
-**空の値。** tsv では、担当者・thread・閉じた日時が空なら空のフィールド、ラベルはコンマでつなぎ、優先度は無ければ `0` です。
-json では、終わっていない項目の `closed_at` は `null`、`labels` はいつも配列、優先度は無ければ `0` です。
+**空の値。** tsv では、担当者・thread・期日・閉じた日時が空なら空のフィールド、ラベルはコンマでつなぎ、優先度は無ければ `0` です。
+json では、終わっていない項目の `closed_at` は `null`、`labels` と `links` はいつも配列、期日は無ければ `""`、優先度は無ければ `0` です。
+
+**リンク**は、tsv では 1 つのフィールドに 1 行 1 本で入ります（間の改行は上のエスケープで `\n`）。1 本は URL と、名前があれば空白のあとに名前です。
+json では 1 本が `{"url": "…", "name": "…"}` で、名前が無ければ `""` です。
 
 **日時**は、UTC との差を付けたローカル時刻の ISO 8601 です（`2026-11-30T19:32:39+09:00`）。
 
@@ -43,8 +46,8 @@ json では、終わっていない項目の `closed_at` は `null`、`labels` �
 | `report <n>` | report（空なら何も出さない） | `番号<TAB>report`（tsv のエスケープつき） | `{"id": 12, "title": "…", "report": "…"}` |
 | `keep-open <reason>` | keep の項目の番号 | 同じ | `{"ids": [11], "keep_open": "<理由>", "thread": "<thread>"}` |
 | `keep-open --off` | 閉じた項目の番号を 1 行ずつ（無ければ何も出さない） | 同じ | `{"ids": [11], "keep_open": null, "thread": "<thread>"}`（無ければ `"ids": []`） |
-| `ls` | 項目 1 件 1 行（[コマンド](commands.md#ls)） | 項目ごとに 10 列 | 項目の配列（`body`・`report` つき） |
-| `show` | フィールド・説明・コメント | 1 行（10 列と `body`・`report`） | 項目（`body`・`report` と `comments` つき） |
+| `ls` | 項目 1 件 1 行（[コマンド](commands.md#ls)） | 項目ごとに 12 列 | 項目の配列（`body`・`report` つき） |
+| `show` | フィールド・説明・コメント | 1 行（`ls` の最初の 10 列と `body`・`report`・`due`・`links`） | 項目（`body`・`report` と `comments` つき） |
 | `awaiting <thread>` | 名前。無ければ何も出さない | `名前<TAB>番号`。無ければ何も出さない | `{"id": 8, "kind": "question", "thread": "…"}`。待っていなければ `id` と `kind` が `null` |
 | `counts` | thread ごとに `thread<TAB>数` | 同じ | `[{"thread": "…", "count": 1}, …]` |
 | `open-count <thread>` | 数か `-` | 同じ | `{"open": 1, "thread": "…"}`。thread に項目が無ければ `open` が `null` |
@@ -57,30 +60,30 @@ json では、終わっていない項目の `closed_at` は `null`、`labels` �
 
 ### ls
 
-tsv の 10 列は、この順です。
+tsv の 12 列は、この順です。
 
 ```
-id  status  priority  title  assignee  labels  thread  created_at  updated_at  closed_at
+id  status  priority  title  assignee  labels  thread  created_at  updated_at  closed_at  due  links
 ```
 
 ```console
 $ atask ls --thread web__login --all --format tsv
-7	done	0	ログインフォーム		start	web__login	2026-11-30T19:33:39+09:00	2026-11-30T19:33:39+09:00	2026-11-30T19:33:39+09:00
-8	done	0	初版にパスワードリセットを含めるか	lead	question	web__login	2026-11-30T19:33:39+09:00	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00
-9	done	0	PR 作成	lead	request	web__login	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00
-10	done	0	リセットは次の版で扱うか	carol	question	web__login	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00
-11	done	0	dev サーバー（npm run dev）を動かしている		keep	web__login	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00
-12	done	0	ログインフォーム	lead	done	web__login	2026-11-30T19:33:40+09:00	2026-11-30T19:33:41+09:00	2026-11-30T19:33:41+09:00
+7	done	0	ログインフォーム		start	web__login	2026-11-30T19:33:39+09:00	2026-11-30T19:33:39+09:00	2026-11-30T19:33:39+09:00		
+8	done	0	初版にパスワードリセットを含めるか	lead	question	web__login	2026-11-30T19:33:39+09:00	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00		
+9	done	0	PR 作成	lead	request	web__login	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00		
+10	done	0	リセットは次の版で扱うか	carol	question	web__login	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00		
+11	done	0	dev サーバー（npm run dev）を動かしている		keep	web__login	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00	2026-11-30T19:33:40+09:00		
+12	done	0	ログインフォーム	lead	done	web__login	2026-11-30T19:33:40+09:00	2026-11-30T19:33:41+09:00	2026-11-30T19:33:41+09:00		
 ```
 
 tsv と json では、題名は切りません（60 文字で切るのは `text` だけ）。json の項目の形は `atask ls --format json` の例（[コマンド](commands.md#ls)）のとおりで、
-キーは `id`・`status`・`priority`・`title`・`assignee`・`labels`・`thread`・`created_at`・`updated_at`・`closed_at`・`body`・`report` です。
+キーは `id`・`status`・`priority`・`title`・`assignee`・`labels`・`thread`・`due`・`links`・`created_at`・`updated_at`・`closed_at`・`body`・`report` です。
 
 当てはまるものが無いとき、tsv は何も出さず、json は `[]` を出します。どちらも終了コード 0 です。
 
 ### show
 
-tsv は 1 行で、10 列に続けて 11 列めに `body`、12 列めに `report` が付きます。コメントは入りません。json は、項目に `comments` の配列（古い順）が付きます。
+tsv は 1 行で、`ls` の最初の 10 列に続けて、11 列めに `body`、12 列めに `report`、13 列めに `due`、14 列めに `links` が付きます。コメントは入りません。json は、項目に `comments` の配列（古い順）が付きます。
 
 ```console
 $ atask show 1 --format json
@@ -94,6 +97,8 @@ $ atask show 1 --format json
     "release"
   ],
   "thread": "",
+  "due": "",
+  "links": [],
   "created_at": "2026-11-30T19:33:36+09:00",
   "updated_at": "2026-11-30T19:33:37+09:00",
   "closed_at": "2026-11-30T19:33:37+09:00",

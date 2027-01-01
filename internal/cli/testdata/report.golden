@@ -50,7 +50,7 @@ Added the form.
 Found: the session lasts 30 days.
 
 $ atask show 1 --format tsv
-1	open	0	Login form				2026-01-02T03:05:00+09:00	2026-01-02T03:08:00+09:00		Build the form.	Added the form.\n- PR: https://github.com/example/web/pull/19\n\nFound: the session lasts 30 days.
+1	open	0	Login form				2026-01-02T03:05:00+09:00	2026-01-02T03:08:00+09:00		Build the form.	Added the form.\n- PR: https://github.com/example/web/pull/19\n\nFound: the session lasts 30 days.		
 
 $ atask ls --grep "30 DAYS"
 atask-1       Login form

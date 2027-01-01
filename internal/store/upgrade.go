@@ -8,18 +8,25 @@ import (
 	"os"
 )
 
-// Moving a database of an earlier 1.x schema (5 or 6) to the current one.
-// Both have the same columns in items, so one way serves both: items is built
-// again with the current definition and the rows are copied.
+// Moving a database of an earlier 1.x schema (5 to 7) to the current one:
+// items is built again with the current definition and the rows are copied.
 //
 //	5 → 6  items.status takes any status (not only the five built-in ones);
 //	       label_names is created
 //	6 → 7  items.report is added (empty)
+//	7 → 8  items.due and items.links are added (empty)
 
-// upgradeCols are the columns that schema 5 and 6 have in items.
+// upgradeCols are the columns that schema 5 to 7 all have in items.
 const upgradeCols = `id, title, body, status, assignee, priority, labels, thread, created_at, updated_at, closed_at`
 
-// UpgradeSummary is what a database of schema 5 or 6 holds.
+func colsOf(v int) string {
+	if v >= 7 {
+		return upgradeCols + ", report"
+	}
+	return upgradeCols
+}
+
+// UpgradeSummary is what a database of schema 5 to 7 holds.
 type UpgradeSummary struct {
 	From     int // the schema version before
 	Items    int
@@ -28,7 +35,7 @@ type UpgradeSummary struct {
 }
 
 // upgradable reports whether Upgrade moves a database of version v.
-func upgradable(v int) bool { return v == 5 || v == 6 }
+func upgradable(v int) bool { return v >= 5 && v < SchemaVersion }
 
 // ReadUpgrade reads what Upgrade would move, without changing the file.
 func ReadUpgrade(ctx context.Context, path string) (UpgradeSummary, error) {
@@ -71,7 +78,7 @@ func readUpgrade(ctx context.Context, q querier) (UpgradeSummary, error) {
 	return sum, nil
 }
 
-// Upgrade moves a database of schema 5 or 6 to the current schema in one
+// Upgrade moves a database of schema 5 to 7 to the current schema in one
 // transaction. It makes no copy of the file (the daily copy and atask backup
 // are there for that). It reports false when the database is already current.
 func Upgrade(ctx context.Context, path string) (UpgradeSummary, bool, error) {
@@ -109,7 +116,7 @@ func Upgrade(ctx context.Context, path string) (UpgradeSummary, bool, error) {
 		}
 		steps := []string{
 			fmt.Sprintf(schemaItems, "items_new"),
-			`INSERT INTO items_new (` + upgradeCols + `) SELECT ` + upgradeCols + ` FROM items`,
+			`INSERT INTO items_new (` + colsOf(sum.From) + `) SELECT ` + colsOf(sum.From) + ` FROM items`,
 			`DROP TABLE items`,
 			`ALTER TABLE items_new RENAME TO items`,
 			schemaItemIndexes,

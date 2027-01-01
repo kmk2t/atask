@@ -33,7 +33,7 @@ fresh workspace (`~/work`), in the order shown.
 Adds an item and prints its number.
 
 ```
-atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]
+atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>] [--due <day>] [--link '<url> [<name>]']
 ```
 
 | Flag | Meaning | Default |
@@ -46,6 +46,8 @@ atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p 
 | `-p`, `--priority <n>` | 1 or more, the smaller the higher; `0` means none | `0` |
 | `-l`, `--label <a,b>` | Labels, separated by commas or by repeating the flag | none |
 | `--thread <name>` | The thread (piece of work) it belongs to | none |
+| `--due <day>` | The [due date](items.md#due-date), `yyyy-MM-dd` | none |
+| `--link '<url>'`, `--link '<url> <name>'` | A [link](items.md#links): an http or https address, and a short name after a space if you like. Repeat the flag for more (a comma is part of the URL or the name) | none |
 
 `add` does **not** use the current thread: an item gets a thread only when `--thread` is given. (`post` is the
 command that files an item under the session's thread.)
@@ -69,8 +71,9 @@ $ atask add "Write the release notes" --format json
 ```
 
 Refused with exit code 1: an empty or multi-line title, an unknown status, a negative priority, `-b` together
-with `--body-file`, and a label that is empty, has a space or a comma in it, starts with `-`, `+` or `@`, or is
-longer than 40 characters.
+with `--body-file`, a label that is empty, has a space or a comma in it, starts with `-`, `+` or `@`, or is
+longer than 40 characters, a due date that is not a day, and a link that is not http or https or carries a user
+name or a password.
 
 ```console
 $ atask add x -s finished
@@ -79,6 +82,12 @@ atask: unknown status "finished"
 $ atask add x -l 'two words'
 atask: label "two words" must not contain spaces or commas
   hint: a label is one word like docs or review; give several as a,b or repeat the flag
+$ atask add x --due 2026-02-30
+atask: bad due date "2026-02-30"
+  hint: write the day as yyyy-MM-dd; "" takes it off
+$ atask add x --link 'javascript:alert(1)'
+atask: link "javascript:alert(1)" is not an http or https URL
+  hint: give an http or https address, then a name if you like: 'https://example.com/pull/5 PR 5'
 ```
 
 ## ls
@@ -87,7 +96,7 @@ Lists items, one per line. Without flags: every item that is not finished (`open
 every thread.
 
 ```
-atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
+atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>] [--due-by <day>] [--sort due]
 ```
 
 | Flag | Shows only |
@@ -101,16 +110,22 @@ atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thr
 | `--all` | Finished items too |
 | `--closed` | Only finished items (`done`, `cancelled`). Not together with `--all` |
 | `--since <day>` | Items updated at or after this time: `yyyy-MM-dd`, or ISO 8601 such as `2026-11-30T09:00`, `2026-11-30T09:00:00`, `2026-11-30T09:00:00+09:00` |
-| `--grep <text>` | Items with this text in the title or the description (ASCII case is ignored) |
+| `--grep <text>` | Items with this text in the title, the description, the report or the links (ASCII case is ignored) |
+| `--due-by <day>` | Items with a due date on or before this day (`yyyy-MM-dd` or `today`), so also the ones that are overdue |
+
+| Flag | Order |
+|------|-------|
+| `--sort due` | The earliest due date first, items without one last; the order below within a day. Also with `--thread` and `--mine` |
 
 The filters combine with "and".
 
 **Order**: by priority (the smallest number first, items without one last), then the most recently updated
-first. With `--thread` or `--mine`: by number, so a thread reads as a conversation.
+first. With `--thread` or `--mine`: by number, so a thread reads as a conversation. A due date does not change
+this order; `--sort due` does.
 
-**A line** is `atask-<number>  P<priority>  [status]  title  +label…  @assignee  (thread)`. `P…` appears only when the
-item has a priority, `[status]` only when it is not `open`, `(thread)` only when the list is not limited to one
-thread. A title longer than 60 characters is cut and ends with `…`.
+**A line** is `atask-<number>  P<priority>  [status]  title  +label…  due:<day>  @assignee  (thread)`. `P…` and
+`due:` appear only when the item has a priority or a due date, `[status]` only when it is not `open`, `(thread)`
+only when the list is not limited to one thread. Links are left out (`show` has them). A title longer than 60 characters is cut and ends with `…`.
 
 ```console
 $ atask ls
@@ -138,14 +153,22 @@ atask-3    P2 [waiting] Fix the typo in the README +docs +small @alice (web__rea
 atask-4       Summarize the changes in v1.2 +docs +release
 ```
 
-`--format tsv` prints ten tab-separated columns
-(`id status priority title assignee labels thread created_at updated_at closed_at`), and `--format json` an
+What is due, in a list where some items have a due date:
+
+```console
+$ atask ls --due-by today --sort due
+atask-3       Look at the rate limit again due:2026-12-30
+atask-2       Reply to the survey due:2027-01-01 @alice
+```
+
+`--format tsv` prints twelve tab-separated columns
+(`id status priority title assignee labels thread created_at updated_at closed_at due links`), and `--format json` an
 array of objects that also have `body`:
 
 ```console
 $ atask ls --format tsv -a alice
-1	open	1	Write the release notes	alice	docs		2026-11-30T19:32:35+09:00	2026-11-30T19:32:35+09:00	
-3	waiting	2	Fix the typo in the README	alice	docs,small	web__readme	2026-11-30T19:32:35+09:00	2026-11-30T19:32:35+09:00	
+1	open	1	Write the release notes	alice	docs		2026-11-30T19:32:35+09:00	2026-11-30T19:32:35+09:00			
+3	waiting	2	Fix the typo in the README	alice	docs,small	web__readme	2026-11-30T19:32:35+09:00	2026-11-30T19:32:35+09:00			
 $ atask ls --format json -a bob
 [
   {
@@ -156,6 +179,8 @@ $ atask ls --format json -a bob
     "assignee": "bob",
     "labels": [],
     "thread": "",
+    "due": "",
+    "links": [],
     "created_at": "2026-11-30T19:32:35+09:00",
     "updated_at": "2026-11-30T19:32:35+09:00",
     "closed_at": null,
@@ -227,7 +252,7 @@ $ atask board
 ```
 
 `--format tsv` prints one line per item: the section (`people`, `answers`, `progress` or `not-assigned`), the
-assignee, then the ten columns of `atask ls --format tsv`. `--format json` prints
+assignee, then the twelve columns of `atask ls --format tsv`. `--format json` prints
 `{"people", "sections", "not_assigned", "parked"}`: `sections` are `{"key", "title", "desc", "count", "groups"}`,
 a group is `{"assignee", "person", "allowed", "items"}`, and the items have the fields of `atask ls --format json`
 without `body` and `report`. The Now view of [`atask web`](#web) is built from the same board (`GET /api/board`).
@@ -253,10 +278,11 @@ updated:  2026-11-30T19:32:35+09:00
 Summarize the changes in v1.2
 ```
 
-Fields that are empty are left out (`assignee`, `priority`, `labels`, `thread`, `closed`). The
+Fields that are empty are left out (`assignee`, `priority`, `labels`, `thread`, `due`, `link`, `closed`); each
+link has its own `link:` line, the URL and then the name. The
 [report](#report), when there is one, follows the description under `-- report`. Each comment follows as
 `-- <role>, <time>` and its text (see [comment](#comment) for an example). `--format tsv` prints one line: the
-ten columns of `ls` plus `body` and `report`, without the comments. `--format json` prints the item with `body`,
+first ten columns of `ls`, then `body`, `report`, `due` and `links`, without the comments. `--format json` prints the item with `body`,
 `report` and a `comments` array (`id`, `author`, `body`, `created_at`); see [scripting](scripting.md#show).
 
 A number that does not exist: exit code 2.
@@ -272,7 +298,7 @@ atask: item atask-999 not found
 Changes one item. Only what is named by a flag changes.
 
 ```
-atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
+atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>] [--due <day>] [--link '<url> [<name>]'] [--unlink <url>]
 ```
 
 | Flag | Change |
@@ -285,6 +311,9 @@ atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [
 | `-l`, `--label <a,b>` | Labels to **add** (the others stay) |
 | `--unlabel <a,b>` | Labels to remove; one that is not there is ignored |
 | `--thread <name>` | The thread; `--thread ""` takes the item out of its thread |
+| `--due <day>` | The [due date](items.md#due-date), `yyyy-MM-dd`; `--due ""` takes it off |
+| `--link '<url>'`, `--link '<url> <name>'` | A [link](items.md#links) to **add** (the others stay); repeat the flag for more. A URL the item already has keeps its place and gets the new name, if one is given |
+| `--unlink <url>` | The URL of a link to remove; repeat the flag for more. One that is not there is ignored |
 
 - At least one flag is needed (`nothing to change`, exit code 1).
 - When nothing differs from what is stored, nothing is written (the update time stays); the number is printed
@@ -313,8 +342,26 @@ updated:  2026-11-30T19:32:35+09:00
 $ atask edit 1 -a '' -p 0 --thread ''
 1
 $ atask edit 1
-atask: nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --unlabel, --thread
+atask: nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --unlabel, --thread, --due, --link, --unlink
   hint: run `atask edit -h` for usage
+```
+
+A due date and links, on another item:
+
+```console
+$ atask add "Update the parser library" --due 2027-01-08 --link 'https://github.com/example/web/pull/19 PR 19'
+1
+$ atask edit 1 --due 2027-01-15 --link https://github.com/example/web/actions/runs/1
+1
+$ atask show 1
+atask-1 [open] Update the parser library
+due:      2027-01-15
+link:     https://github.com/example/web/pull/19 PR 19
+link:     https://github.com/example/web/actions/runs/1
+created:  2027-01-01T12:40:00+09:00
+updated:  2027-01-01T12:40:00+09:00
+$ atask edit 1 --due '' --unlink https://github.com/example/web/pull/19
+1
 ```
 
 ## done
@@ -703,12 +750,21 @@ to the list where it was.
   **labels** (put on and take off, as `atask edit -l` and `--unlabel`; the labels that may be put on are offered
   as you type) and **add to the report** (as `atask report <n> <text>`; a refusal shows why and keeps the text).
   Nothing else is written from the page: adding, retitling, editing the description, replacing the report,
-  assignee and cancel stay with the commands.
+  assignee, due date, links and cancel stay with the commands.
 - The page reloads by itself when the database changes (another session wrote, say).
 
 Writes go through the same code as the commands, as the role atask web was started with (`acting as` in the
 header): the [policy](roles.md) and the guard labels apply the same way, the daily backup is made, and a
 refused write shows the same message and hint on the page.
+
+The due date and the links are in the JSON the page reads (`GET /api/items`, `/api/items/<n>`, `/api/board`),
+though the page does not show them yet. `GET /api/items` takes `due_by=<yyyy-MM-dd>` and `sort=due`, as
+`atask ls --due-by` and `--sort due`. Two writes, guarded like the others (below), set them:
+
+| `POST` | Body | As |
+|--------|------|----|
+| `/api/items/<n>/due` | `{"due": "2027-01-15"}` (`""` takes it off) | `atask edit --due` |
+| `/api/items/<n>/links` | `{"add": [{"url": "https://…", "name": "PR 19"}], "remove": ["https://…"]}` (either one may be left out, and `name` too) | `atask edit --link`, `--unlink` |
 
 It listens on 127.0.0.1 only (unless `--lan`, below); other machines cannot reach it. Against other sites in the
 same browser:
@@ -1045,9 +1101,9 @@ atask also copies the database by itself before the first write of each day
 
 ## migrate
 
-Moves an older database to the current format (schema version 7): one written by atask from before December 2026 (separate todos,
+Moves an older database to the current format (schema version 8): one written by atask from before December 2026 (separate todos,
 inbox entries and tickets; schema versions 1 to 4) to items and comments, or one of schema version 5 (before
-`[status]`) or 6 (before the [report](#report)). Without `--apply` it only reads and prints what would happen.
+`[status]`), 6 (before the [report](#report)) or 7 (before [links](items.md#links) and [due dates](items.md#due-date)). Without `--apply` it only reads and prints what would happen.
 Afterwards an older atask cannot open the database.
 
 ```
@@ -1065,33 +1121,34 @@ $ atask migrate
 nothing to migrate: the database is already in the current format
 ```
 
-With a database of schema version 5 or 6, items are built again and the rows copied; numbers, indexes and
+With a database of schema version 5, 6 or 7, items are built again and the rows copied; numbers, indexes and
 comments stay as they are. From version 5 (the output is from the tests,
 `internal/cli/testdata/migrate-v5.golden`) the fixed list of five statuses goes, so the statuses of `[status]`
-can be written, and the table of registered labels is created; from either version the empty report column is
-added. One `--apply` goes all the way.
+can be written, and the table of registered labels is created; from version 5 or 6 the empty report column is
+added, and from all three the empty columns for the due date and the links. One `--apply` goes all the way.
 
 ```console
 $ atask ls
-atask: the database is in an older format (schema version 5; this atask uses 7); nothing was changed
+atask: the database is in an older format (schema version 5; this atask uses 8); nothing was changed
   hint: run `atask migrate` to see what would be moved, then `atask migrate --apply`
 $ atask migrate
-schema version 5: what moving the database to version 7 would change
+schema version 5: what moving the database to version 8 would change
   items          4  kept with their numbers: open 1, waiting 1, review 0, done 1, cancelled 1
   comments       3  kept
   - items.status: the check for the five built-in statuses is lifted, so the statuses of [status] in config.toml can be written
   - label_names: created, empty (labels registered with a description)
   - items.report: added, empty on every item (what was done, written with atask report)
+  - items.due and items.links: added, empty on every item (a due date and web links, written with atask add / edit)
 afterwards an atask that uses version 5 cannot open the database
 nothing was written; to move the data: atask migrate --apply
 $ atask migrate --apply
-schema version 5: what moving the database to version 7 changed
+schema version 5: what moving the database to version 8 changed
   …
-migrated: the database is now schema version 7 (an atask that uses version 5 cannot open it)
+migrated: the database is now schema version 8 (an atask that uses version 5 cannot open it)
 ```
 
-From version 6 only the last change is listed. With a database of schema version 4 (this output is from the tests,
-`internal/cli/testdata/migrate.golden`; such a database goes straight to version 7):
+From version 6 only the last two changes are listed, from version 7 only the last. With a database of schema version 4 (this output is from the tests,
+`internal/cli/testdata/migrate.golden`; such a database goes straight to version 8):
 
 ```console
 $ atask migrate
@@ -1259,16 +1316,16 @@ $ atask help
 atask — a small task list for agents and humans, backed by SQLite
 
 Everyday:
-  atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]
+  atask add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>] [--due <day>] [--link '<url> [<name>]']
       add an item; prints its number
-  atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]
-      list unfinished items: by priority, then the most recently updated (one thread: by number); --who: only items assigned to a person ([assignees] kind = "person"), to anyone else, or to nobody
+  atask ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>] [--due-by <day>] [--sort due]
+      list unfinished items: by priority, then the most recently updated (one thread: by number); --who: only items assigned to a person ([assignees] kind = "person"), to anyone else, or to nobody; --due-by: only items due on or before the day (or today)
   atask board [-l a,b] [--all]
       the unfinished items by whose turn they are: waiting for people (a person's items), waiting for an answer or a check (waiting or review with an agent or nobody), in progress (open with an agent); open items nobody has and parked ones are counted (--all lists the open items nobody has)
   atask show <n>
       show one item with its description and comments
-  atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]
-      change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority)
+  atask edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>] [--due <day>] [--link '<url> [<name>]'] [--unlink <url>]
+      change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority, --due "" the due date; --link adds a link, --unlink removes one)
   atask done <n>... [-m <note>]
       finish items; the note is kept as a comment on each (already done: nothing is written; cancelled: becomes done); of several, one that fails does not stop the others
   atask cancel <n>... -m <reason>
@@ -1302,7 +1359,7 @@ Other:
   atask backup
       copy the database to <workspace>/backups/ (VACUUM INTO); prints the file
   atask migrate [--apply]
-      show what moving an older database (schema version 1 to 6) to the current format would do; --apply moves it
+      show what moving an older database (schema version 1 to 7) to the current format would do; --apply moves it
   atask awaiting <thread>
       for scripts: the name of the thread's newest item when it is waiting or in review (else nothing); --format tsv adds the number (name<TAB>number)
   atask counts

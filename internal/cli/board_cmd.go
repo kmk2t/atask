@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -41,12 +42,12 @@ func cmdBoard(c *ctx, args []string) error {
 		for _, s := range b.Sections {
 			for _, g := range s.Groups {
 				for _, it := range g.Items {
-					writeTSV(c.stdout, append([]string{s.Key, g.Assignee}, itemRow(it.Item())...)...)
+					writeTSV(c.stdout, slices.Concat([]string{s.Key, g.Assignee}, itemRow(it.Item()), extraRow(it.Item()))...)
 				}
 			}
 		}
 		for _, it := range b.NotAssigned {
-			writeTSV(c.stdout, append([]string{"not-assigned", ""}, itemRow(it.Item())...)...)
+			writeTSV(c.stdout, slices.Concat([]string{"not-assigned", ""}, itemRow(it.Item()), extraRow(it.Item()))...)
 		}
 		return nil
 	}

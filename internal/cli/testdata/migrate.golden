@@ -51,7 +51,7 @@ $ atask migrate --format json
   },
   "threads_no_items": [],
   "tickets": 5,
-  "to_version": 7,
+  "to_version": 8,
   "todos": 6
 }
 
@@ -70,7 +70,7 @@ Old database (schema version 4): what became items and comments
   comments       5  from closing notes
 open entries left without an assignee: 3 ([post] names nobody for them); to give them one: atask edit <n> -a <who>
 awaiting, counts, open-count and keep answer as before for every thread
-migrated: the database is now schema version 7
+migrated: the database is now schema version 8
 
 $ atask migrate --apply
 nothing to migrate: the database is already in the current format
@@ -102,26 +102,26 @@ atask-1011    [review] UI +atask-core
 atask-1010    CLI +atask-core +ready
 
 $ atask ls --all --format tsv
-1008	done	0	use fts		decision	api__search	2026-01-11T11:00:00+09:00	2026-01-11T11:30:00+09:00	2026-01-11T11:30:00+09:00
-1007	waiting	0	CI を待つ		wait	api__search	2026-01-11T10:30:00+09:00	2026-01-11T10:30:00+09:00	
-1006	waiting	0	PR 作成		request	api__search	2026-01-11T10:00:00+09:00	2026-01-11T10:00:00+09:00	
-1014	open	0	dev server を動かしている		keep	api__search	2026-01-11T09:00:00+09:00	2026-01-11T09:00:00+09:00	
-12	open	0	Review the login PR	管理		web__login	2026-01-10T00:00:00+09:00	2026-01-10T12:30:00+09:00	
-1005	review	0	Login form done		done	web__login	2026-01-10T12:00:00+09:00	2026-01-10T12:00:00+09:00	
-1004	done	0	PR 作成		request	web__login	2026-01-10T11:00:00+09:00	2026-01-10T11:10:00+09:00	2026-01-10T11:10:00+09:00
-1003	done	0	no reset		decision	web__login	2026-01-10T10:05:00+09:00	2026-01-10T10:05:00+09:00	2026-01-10T10:05:00+09:00
-1002	done	0	Password reset?		question	web__login	2026-01-10T09:30:00+09:00	2026-01-10T10:00:00+09:00	2026-01-10T10:00:00+09:00
-1001	done	0	Login form		start	web__login	2026-01-10T09:00:00+09:00	2026-01-10T09:00:00+09:00	2026-01-10T09:00:00+09:00
-5	cancelled	0	Guide outline		docs		2026-01-06T00:00:00+09:00	2026-01-08T10:00:00+09:00	2026-01-08T00:00:00+09:00
-4	cancelled	0	Old idea				2026-01-06T00:00:00+09:00	2026-01-08T09:00:00+09:00	2026-01-08T00:00:00+09:00
-3	done	0	Ship the login form	session:web/login		web__login	2026-01-06T00:00:00+09:00	2026-01-07T15:00:00+09:00	2026-01-07T00:00:00+09:00
-2	waiting	0	Pick a name	さくら			2026-01-05T00:00:00+09:00	2026-01-06T13:00:00+09:00	
-1	open	0	Write the guide	さくら	docs,urgent	docs__guide	2026-01-05T00:00:00+09:00	2026-01-06T12:00:00+09:00	
-1013	open	0	Docs		atask-core,doing	docs__guide	2026-01-05T10:00:00+09:00	2026-01-05T10:00:00+09:00	
-1012	cancelled	0	Sync		atask-core		2026-01-03T12:00:00+09:00	2026-01-03T12:00:00+09:00	2026-01-03T12:00:00+09:00
-1011	review	0	UI		atask-core		2026-01-03T11:00:00+09:00	2026-01-03T11:00:00+09:00	
-1010	open	0	CLI		atask-core,ready		2026-01-02T11:00:00+09:00	2026-01-02T11:00:00+09:00	
-1009	done	0	Store		atask-core		2026-01-02T10:00:00+09:00	2026-01-02T10:00:00+09:00	2026-01-02T10:00:00+09:00
+1008	done	0	use fts		decision	api__search	2026-01-11T11:00:00+09:00	2026-01-11T11:30:00+09:00	2026-01-11T11:30:00+09:00		
+1007	waiting	0	CI を待つ		wait	api__search	2026-01-11T10:30:00+09:00	2026-01-11T10:30:00+09:00			
+1006	waiting	0	PR 作成		request	api__search	2026-01-11T10:00:00+09:00	2026-01-11T10:00:00+09:00			
+1014	open	0	dev server を動かしている		keep	api__search	2026-01-11T09:00:00+09:00	2026-01-11T09:00:00+09:00			
+12	open	0	Review the login PR	管理		web__login	2026-01-10T00:00:00+09:00	2026-01-10T12:30:00+09:00			
+1005	review	0	Login form done		done	web__login	2026-01-10T12:00:00+09:00	2026-01-10T12:00:00+09:00			
+1004	done	0	PR 作成		request	web__login	2026-01-10T11:00:00+09:00	2026-01-10T11:10:00+09:00	2026-01-10T11:10:00+09:00		
+1003	done	0	no reset		decision	web__login	2026-01-10T10:05:00+09:00	2026-01-10T10:05:00+09:00	2026-01-10T10:05:00+09:00		
+1002	done	0	Password reset?		question	web__login	2026-01-10T09:30:00+09:00	2026-01-10T10:00:00+09:00	2026-01-10T10:00:00+09:00		
+1001	done	0	Login form		start	web__login	2026-01-10T09:00:00+09:00	2026-01-10T09:00:00+09:00	2026-01-10T09:00:00+09:00		
+5	cancelled	0	Guide outline		docs		2026-01-06T00:00:00+09:00	2026-01-08T10:00:00+09:00	2026-01-08T00:00:00+09:00		
+4	cancelled	0	Old idea				2026-01-06T00:00:00+09:00	2026-01-08T09:00:00+09:00	2026-01-08T00:00:00+09:00		
+3	done	0	Ship the login form	session:web/login		web__login	2026-01-06T00:00:00+09:00	2026-01-07T15:00:00+09:00	2026-01-07T00:00:00+09:00		
+2	waiting	0	Pick a name	さくら			2026-01-05T00:00:00+09:00	2026-01-06T13:00:00+09:00			
+1	open	0	Write the guide	さくら	docs,urgent	docs__guide	2026-01-05T00:00:00+09:00	2026-01-06T12:00:00+09:00			
+1013	open	0	Docs		atask-core,doing	docs__guide	2026-01-05T10:00:00+09:00	2026-01-05T10:00:00+09:00			
+1012	cancelled	0	Sync		atask-core		2026-01-03T12:00:00+09:00	2026-01-03T12:00:00+09:00	2026-01-03T12:00:00+09:00		
+1011	review	0	UI		atask-core		2026-01-03T11:00:00+09:00	2026-01-03T11:00:00+09:00			
+1010	open	0	CLI		atask-core,ready		2026-01-02T11:00:00+09:00	2026-01-02T11:00:00+09:00			
+1009	done	0	Store		atask-core		2026-01-02T10:00:00+09:00	2026-01-02T10:00:00+09:00	2026-01-02T10:00:00+09:00		
 
 $ atask show 1
 atask-1 [open] Write the guide
@@ -346,6 +346,8 @@ $ atask show 2 --format json
   "assignee": "さくら",
   "labels": [],
   "thread": "",
+  "due": "",
+  "links": [],
   "created_at": "2026-01-05T00:00:00+09:00",
   "updated_at": "2026-01-06T13:00:00+09:00",
   "closed_at": null,

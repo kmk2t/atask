@@ -31,11 +31,11 @@ atask-3       Plan the offsite +docs +planning +team
 atask-2       Update the CI image @bob
 
 $ atask ls --format tsv
-1	open	1	Write the release notes	alice	docs		2026-01-02T03:05:00+09:00	2026-01-02T03:05:00+09:00	
-6	open	2	あいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえお				2026-01-02T03:10:00+09:00	2026-01-02T03:10:00+09:00	
-4	waiting	3	Fix the login bug	carol		web__login	2026-01-02T03:08:00+09:00	2026-01-02T03:08:00+09:00	
-3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00	
-2	open	0	Update the CI image	bob			2026-01-02T03:06:00+09:00	2026-01-02T03:06:00+09:00	
+1	open	1	Write the release notes	alice	docs		2026-01-02T03:05:00+09:00	2026-01-02T03:05:00+09:00			
+6	open	2	あいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえおあいうえお				2026-01-02T03:10:00+09:00	2026-01-02T03:10:00+09:00			
+4	waiting	3	Fix the login bug	carol		web__login	2026-01-02T03:08:00+09:00	2026-01-02T03:08:00+09:00			
+3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00			
+2	open	0	Update the CI image	bob			2026-01-02T03:06:00+09:00	2026-01-02T03:06:00+09:00			
 
 $ atask ls -a bob --format json
 [
@@ -47,6 +47,8 @@ $ atask ls -a bob --format json
     "assignee": "bob",
     "labels": [],
     "thread": "",
+    "due": "",
+    "links": [],
     "created_at": "2026-01-02T03:06:00+09:00",
     "updated_at": "2026-01-02T03:06:00+09:00",
     "closed_at": null,
@@ -65,13 +67,13 @@ updated:  2026-01-02T03:07:00+09:00
 - when
 
 $ atask show 3 --format tsv
-3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00		- where\n- when	
+3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00		- where\n- when			
 
 $ atask show atask-3 --format tsv
-3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00		- where\n- when	
+3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00		- where\n- when			
 
 $ atask show #3 --format tsv
-3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00		- where\n- when	
+3	open	0	Plan the offsite		docs,planning,team		2026-01-02T03:07:00+09:00	2026-01-02T03:07:00+09:00		- where\n- when			
 
 $ atask edit 1 -s waiting -a bob
 1
@@ -89,7 +91,7 @@ $ atask edit atask-6 -p 0
 6
 
 $ atask edit 2
-! atask: nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --unlabel, --thread
+! atask: nothing to change: give at least one of --title, -b, -s, -a, -p, -l, --unlabel, --thread, --due, --link, --unlink
 !   hint: run `atask edit -h` for usage
 [exit 1]
 
@@ -184,6 +186,8 @@ $ atask show 1 --format json
     "docs"
   ],
   "thread": "",
+  "due": "",
+  "links": [],
   "created_at": "2026-01-02T03:05:00+09:00",
   "updated_at": "2026-01-02T03:21:00+09:00",
   "closed_at": "2026-01-02T03:21:00+09:00",

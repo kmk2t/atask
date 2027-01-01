@@ -75,17 +75,17 @@ var commands []command
 
 func init() {
 	commands = []command{
-		{name: "add", usage: "add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>]",
+		{name: "add", usage: "add <title> [-b <text>|--body-file <path|->] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--thread <name>] [--due <day>] [--link '<url> [<name>]']",
 			summary: "add an item; prints its number", run: cmdAdd},
-		{name: "ls", usage: "ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>]",
-			summary: `list unfinished items: by priority, then the most recently updated (one thread: by number); --who: only items assigned to a person ([assignees] kind = "person"), to anyone else, or to nobody`, run: cmdLs},
+		{name: "ls", usage: "ls [-s <status,…>] [-a <who>|--who people|agents|nobody] [-l a,b] [--thread <name>|--mine] [--all|--closed] [--since <day>] [--grep <text>] [--due-by <day>] [--sort due]",
+			summary: `list unfinished items: by priority, then the most recently updated (one thread: by number); --who: only items assigned to a person ([assignees] kind = "person"), to anyone else, or to nobody; --due-by: only items due on or before the day (or today)`, run: cmdLs},
 		{name: "board", usage: boardUsage,
 			summary: "the unfinished items by whose turn they are: waiting for people (a person's items), waiting for an answer or a check " +
 				"(waiting or review with an agent or nobody), in progress (open with an agent); open items nobody has and parked ones are counted " +
 				"(--all lists the open items nobody has)", run: cmdBoard},
 		{name: "show", usage: "show <n>", summary: "show one item with its description and comments", run: cmdShow},
-		{name: "edit", usage: "edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>]",
-			summary: `change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority)`, run: cmdEdit},
+		{name: "edit", usage: "edit <n> [--title …] [-b …|--body-file …] [-s <status>] [-a <who>] [-p <n>] [-l a,b] [--unlabel a,b] [--thread <name>] [--due <day>] [--link '<url> [<name>]'] [--unlink <url>]",
+			summary: `change one item (-l adds labels, -a "" clears the assignee, -p 0 removes the priority, --due "" the due date; --link adds a link, --unlink removes one)`, run: cmdEdit},
 		{name: "done", usage: "done <n>... [-m <note>]", summary: "finish items; the note is kept as a comment on each (already done: nothing is written; cancelled: becomes done); of several, one that fails does not stop the others", run: closer("done")},
 		{name: "cancel", usage: "cancel <n>... -m <reason>", summary: "close items as not done (already cancelled: nothing is written; done: becomes cancelled); of several, one that fails does not stop the others", run: cmdCancel},
 		{name: "reopen", usage: "reopen <n>", summary: "make a done or cancelled item open again", run: cmdReopen},
@@ -109,7 +109,7 @@ func init() {
 				"(a trailing * on both renames by prefix: 'session:*' 'worker:*'; writes only with --apply; updated_at is kept)", run: cmdAssignees},
 		{name: "backup", usage: "backup", summary: "copy the database to <workspace>/backups/ (VACUUM INTO); prints the file", run: cmdBackup},
 		{name: "migrate", usage: "migrate [--apply]",
-			summary: "show what moving an older database (schema version 1 to 6) to the current format would do; --apply moves it", run: cmdMigrate},
+			summary: "show what moving an older database (schema version 1 to 7) to the current format would do; --apply moves it", run: cmdMigrate},
 		{name: "awaiting", usage: "awaiting <thread>", summary: "for scripts: the name of the thread's newest item when it is waiting or in review (else nothing); --format tsv adds the number (name<TAB>number)", run: cmdAwaiting},
 		{name: "counts", usage: "counts", summary: "for scripts: thread<TAB>number of items posted as waiting or review, for every thread", run: cmdCounts},
 		{name: "open-count", usage: "open-count <thread>", summary: "for scripts: the number of waiting and review items (- if the thread has no items)", run: cmdOpenCount},

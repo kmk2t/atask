@@ -93,6 +93,7 @@ var upgradeChanges = []struct {
 	{6, "items.status: the check for the five built-in statuses is lifted, so the statuses of [status] in config.toml can be written"},
 	{6, "label_names: created, empty (labels registered with a description)"},
 	{7, "items.report: added, empty on every item (what was done, written with atask report)"},
+	{8, "items.due and items.links: added, empty on every item (a due date and web links, written with atask add / edit)"},
 }
 
 func changesFrom(v int) []string {
@@ -105,7 +106,7 @@ func changesFrom(v int) []string {
 	return out
 }
 
-// upgrade moves a database of schema 5 or 6 (an earlier 1.x atask).
+// upgrade moves a database of schema 5 to 7 (an earlier 1.x atask).
 func (c *ctx) upgrade(path string, apply bool) error {
 	bg := context.Background()
 	if !apply {

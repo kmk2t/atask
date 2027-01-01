@@ -58,6 +58,8 @@ type AddInput struct {
 	Priority int
 	Labels   []string
 	Thread   string
+	Due      string // yyyy-MM-dd, or ""
+	Links    []store.Link
 }
 
 // Add creates an item and returns its number.
@@ -86,20 +88,25 @@ func (s *Service) create(ctx context.Context, op string, in AddInput) (int64, er
 		in.Status = config.StatusOpen
 	}
 	if err := firstErr(checkTitle(in.Title), CheckStatus(s.Config, in.Status), CheckAssignee(s.Config, in.Assignee),
-		checkPriority(in.Priority), checkThread(in.Thread), checkLabels(in.Labels)); err != nil {
+		checkPriority(in.Priority), checkThread(in.Thread), checkLabels(in.Labels), checkDue(in.Due)); err != nil {
+		return 0, err
+	}
+	links, err := cleanLinks(in.Links)
+	if err != nil {
 		return 0, err
 	}
 	if err := CheckLabels(s.Config, s.Actor, in.Labels); err != nil {
 		return 0, err
 	}
 	var id int64
-	err := s.write(ctx, op, func(tx *store.Tx, at string) error {
+	err = s.write(ctx, op, func(tx *store.Tx, at string) error {
 		if err := s.checkNewLabels(tx, in.Labels); err != nil {
 			return err
 		}
 		it := store.Item{
 			Title: in.Title, Body: in.Body, Status: in.Status, Assignee: in.Assignee, Priority: in.Priority,
-			Labels: AddLabels(nil, in.Labels), Thread: in.Thread, CreatedAt: at, UpdatedAt: at,
+			Labels: AddLabels(nil, in.Labels), Thread: in.Thread, Due: in.Due, Links: changeLinks(nil, links, nil),
+			CreatedAt: at, UpdatedAt: at,
 		}
 		if Closed(it.Status) {
 			it.ClosedAt = &at
@@ -121,6 +128,25 @@ type EditInput struct {
 	Thread       *string
 	AddLabels    []string
 	RemoveLabels []string
+	Due          *string      // "" takes it off
+	AddLinks     []store.Link // one whose URL is there already changes its name
+	RemoveLinks  []string     // URLs
+}
+
+// Empty reports whether in names nothing to change.
+func (in EditInput) Empty() bool {
+	return in.Title == nil && in.Body == nil && in.Status == nil && in.Assignee == nil && in.Priority == nil &&
+		in.Thread == nil && in.Due == nil && len(in.AddLabels) == 0 && len(in.RemoveLabels) == 0 &&
+		len(in.AddLinks) == 0 && len(in.RemoveLinks) == 0
+}
+
+// onlyReview reports whether in does nothing but put the item in review.
+func (in EditInput) onlyReview() bool {
+	if in.Status == nil || *in.Status != config.StatusReview {
+		return false
+	}
+	in.Status = nil
+	return in.Empty()
 }
 
 // Edit changes one item. It reports false when nothing differed (nothing is
@@ -143,22 +169,27 @@ func (s *Service) Edit(ctx context.Context, id int64, in EditInput) (bool, error
 	if in.Thread != nil {
 		checks = append(checks, checkThread(*in.Thread))
 	}
+	if in.Due != nil {
+		checks = append(checks, checkDue(*in.Due))
+	}
 	checks = append(checks, checkLabels(in.AddLabels))
 	if err := firstErr(checks...); err != nil {
+		return false, err
+	}
+	addLinks, err := cleanLinks(in.AddLinks)
+	if err != nil {
 		return false, err
 	}
 	if err := CheckLabels(s.Config, s.Actor, append(append([]string{}, in.AddLabels...), in.RemoveLabels...)); err != nil {
 		return false, err
 	}
-	onlyReview := in.Status != nil && *in.Status == config.StatusReview && in.Title == nil && in.Body == nil &&
-		in.Assignee == nil && in.Priority == nil && in.Thread == nil && len(in.AddLabels) == 0 && len(in.RemoveLabels) == 0
 	changed := false
-	err := s.write(ctx, config.OpEdit, func(tx *store.Tx, at string) error {
+	err = s.write(ctx, config.OpEdit, func(tx *store.Tx, at string) error {
 		before, err := tx.Item(id)
 		if err != nil {
 			return notFound(err, id)
 		}
-		if err := CheckItem(s.Config, s.Actor, config.OpEdit, before, onlyReview); err != nil {
+		if err := CheckItem(s.Config, s.Actor, config.OpEdit, before, in.onlyReview()); err != nil {
 			return err
 		}
 		var adding []string
@@ -175,6 +206,8 @@ func (s *Service) Edit(ctx context.Context, id int64, in EditInput) (bool, error
 		setStr(&it.Body, in.Body)
 		setStr(&it.Assignee, in.Assignee)
 		setStr(&it.Thread, in.Thread)
+		setStr(&it.Due, in.Due)
+		it.Links = changeLinks(it.Links, addLinks, in.RemoveLinks)
 		if in.Priority != nil {
 			it.Priority = *in.Priority
 		}
